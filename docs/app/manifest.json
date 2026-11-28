@@ -1,5 +1,5 @@
 {
-  "generated": "2026-11-17",
+  "generated": "2026-11-28",
   "branch": "main",
   "raw_url_base": "https://raw.githubusercontent.com/dspl1236/PCM-Forge/main/",
   "core_files": {
@@ -190,11 +190,11 @@
       "files": [
         {
           "path": "README.md",
-          "size": 8730
+          "size": 8874
         },
         {
           "path": "module.json",
-          "size": 5939
+          "size": 6082
         },
         {
           "path": "bin/devn-asix-universal.so",

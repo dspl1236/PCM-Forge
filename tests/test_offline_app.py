@@ -26,6 +26,23 @@ def tree(d):
     return out
 
 
+def same_sticks(cli, gui):
+    """Byte for byte, except pcm-forge-stick.txt: that one names its builder
+    and the minute it was written, so only its other keys must agree."""
+    a, b = tree(cli), tree(gui)
+    assert set(a) == set(b)
+    assert gc.STAMP_NAME in a
+    for rel in a:
+        if rel == gc.STAMP_NAME:
+            continue
+        assert filecmp.cmp(a[rel], b[rel], shallow=False), rel
+    sa, sb = gc.read_stamp(str(cli)), gc.read_stamp(str(gui))
+    for key in ("built", "builder"):
+        sa.pop(key), sb.pop(key)
+    assert sa == sb
+    assert gc.read_stamp(str(gui)) and app.BUILDER == gc.read_stamp(str(gui))["builder"]
+
+
 def test_selftest_builds_both_sticks(tmp_path):
     assert app.selftest(str(tmp_path)) == 0
     assert (tmp_path / "selftest.txt").read_text().startswith("OK")
@@ -44,10 +61,7 @@ def test_activation_stick_matches_cli(tmp_path, model):
                     VIN, str(cli)], check=True, capture_output=True)
     names = {f[0] for f in gc.features_for(gc.MODELS[model][0])}
     app.build_activation(VIN, model, names, str(gui))
-    a, b = tree(cli), tree(gui)
-    assert set(a) == set(b)
-    for rel in a:
-        assert filecmp.cmp(a[rel], b[rel], shallow=False), rel
+    same_sticks(cli, gui)
 
 
 def test_diagnostic_stick_matches_cli(tmp_path):
@@ -55,10 +69,7 @@ def test_diagnostic_stick_matches_cli(tmp_path):
     subprocess.run([sys.executable, os.path.join(ROOT, "generate_codes.py"), "--diag", str(cli)],
                    check=True, capture_output=True)
     app.build_diagnostic(str(gui))
-    a, b = tree(cli), tree(gui)
-    assert set(a) == set(b)
-    for rel in a:
-        assert filecmp.cmp(a[rel], b[rel], shallow=False), rel
+    same_sticks(cli, gui)
 
 
 def test_subset_stick_has_only_ticked_features(tmp_path):

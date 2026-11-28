@@ -32,6 +32,7 @@ except ImportError:
     COMMIT = "dev"
 
 TITLE = "PCM-Forge Offline"
+BUILDER = "%s (%s)" % (TITLE, COMMIT)   # pcm-forge-stick.txt's builder line
 DEFAULT_MODEL = "cayenne-se"           # the web app's default too
 
 # Palette shared with the web app (docs/index.html :root) and PCM-Explorer
@@ -65,8 +66,19 @@ def build_activation(vin, model_key, names, out, variants=None):
     feats = [f for f in gc.features_for(subid, variants) if f[0] in names]
     if not feats:
         raise ValueError("no features selected")
-    gc.write_usb(out, gc.RUN_ACTIVATE, pagswact=gc.build_pagswact(vin, feats))
+    gc.write_usb(out, gc.RUN_ACTIVATE, pagswact=gc.build_pagswact(vin, feats), builder=BUILDER)
     return feats
+
+
+def stamp_text(path):
+    """A line on which build made a returned stick (pcm-forge-stick.txt), or a
+    note that it has none (built before stamps, or by hand)."""
+    st = gc.read_stamp(path)
+    if not st:
+        return "Built by: unknown (no %s on this stick).\n\n" % gc.STAMP_NAME
+    items = st.get("modules") or st.get("features") or "-"
+    return "Built by: %s on %s, %s stick (%s).\n\n" % (
+        st.get("builder", "?"), st.get("built", "?"), st.get("kind", "?"), items)
 
 
 def car_features(path):
@@ -111,7 +123,7 @@ def car_features(path):
 
 
 def build_diagnostic(out):
-    gc.write_usb(out, gc.RUN_DIAG)
+    gc.write_usb(out, gc.RUN_DIAG, builder=BUILDER)
 
 
 def selftest(out):
@@ -121,8 +133,9 @@ def selftest(out):
     act, diag = os.path.join(out, "activation"), os.path.join(out, "diagnostic")
     feats = build_activation(vin, DEFAULT_MODEL, {"ENGINEERING", "UMS", "FeatureLevel"}, act)
     build_diagnostic(diag)
-    need = [os.path.join(act, p) for p in ("copie_scr.sh", "run.sh", "PagSWAct.002")]
-    need += [os.path.join(diag, p) for p in ("copie_scr.sh", "run.sh")]
+    need = [os.path.join(act, p) for p in ("copie_scr.sh", "run.sh", "PagSWAct.002",
+                                           gc.STAMP_NAME)]
+    need += [os.path.join(diag, p) for p in ("copie_scr.sh", "run.sh", gc.STAMP_NAME)]
     for d in (act, diag):
         need += [os.path.join(d, sub, name) for sub, name in gc.SPLASH_ASSETS]
     missing = [p for p in need if not os.path.isfile(p)]
@@ -347,6 +360,7 @@ def run_gui():
         found_vin, src = gc.vin_from_diagnostics(path)
         head = ("VIN stored in the PCM: %s   (from %s)\n\n" % (found_vin, src)) if found_vin else \
                "No VIN found on this stick (it is in pcm_dump_<date>/vin after a diagnostic run).\n\n"
+        head = stamp_text(path) + head
         try:
             rc, out = capture(gc.show_pagswact, path, found_vin)
         except Exception as e:
