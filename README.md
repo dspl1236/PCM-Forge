@@ -121,6 +121,16 @@ All of the following were tested on the car and made **no** difference:
   `System Volume Information` are harmless — a drive full of them works.
 - **Other files on the stick.** Music, photos and unrelated folders do not interfere.
 
+### Which build made a stick
+
+Every stick built by the web app, the offline app or `generate_codes.py` carries a small
+`pcm-forge-stick.txt` at its root: when and by what it was built, what kind of stick it is
+(activation, diagnostic or toolkit) and which features or modules it carries. It never
+holds the VIN or a code. Drop a returned stick's folder on the **Backup** tab, or open it
+with **Open returned stick…** in the offline app, and it says which build made the stick, so
+the logs on it can be matched to it. A stick built before this file existed has no such
+line (the offline app says "unknown").
+
 ### If you build the stick on macOS
 
 Everything works out of the box, but two conveniences:

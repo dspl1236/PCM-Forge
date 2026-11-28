@@ -51,7 +51,7 @@ defaults to 0x0003, 911 (997) Carrera S.
 For unknown models (Macan 95B, GT3/GT2):
   Pass --featlevel-subid 0xNNNN with the known SubID for that vehicle.
 """
-import struct, sys, os, argparse
+import struct, sys, os, argparse, subprocess, time
 
 # RSA parameters recovered from CPPorscheEncrypter::verify in the PCM3Root
 # firmware (research/ALGORITHM_CRACKED.md). N and E sit in the binary as hex
@@ -471,7 +471,65 @@ def build_record(vin, feat_hex, swid, subid):
 CORE_DIR = os.path.join(os.path.dirname(os.path.abspath(__file__)), 'core')
 SPLASH_ASSETS = [('bin', 'forge_splash'), ('lib', 'running.bin'), ('lib', 'done.bin')]
 
-def write_usb(out, run_sh, xor=True, pagswact=None):
+# pcm-forge-stick.txt: which build made a stick, so the logs that come back
+# on it can be matched to it. The web app writes the same keys. It never holds
+# the VIN or a code: features are named, not signed.
+STAMP_NAME = 'pcm-forge-stick.txt'
+
+
+def pagswact_feature_names(data):
+    """Feature names in PagSWAct.002 bytes, in record order (as --show names them)."""
+    known = {f[2]: f[0] for f in features_for(0x0003)}
+    names = []
+    for i in range(0, len(data) - len(data) % 28, 28):
+        swid = struct.unpack_from('<H', data, i + 18)[0]
+        names.append(known.get(swid, f"0x{swid:04x}"))
+    return names
+
+
+def _git_rev():
+    try:
+        out = subprocess.run(['git', '-C', os.path.dirname(os.path.abspath(__file__)), 'rev-parse', '--short', 'HEAD'],
+                             capture_output=True, text=True, timeout=10, check=False)
+        return out.stdout.strip() if out.returncode == 0 else ''
+    except (OSError, subprocess.SubprocessError):
+        return ''
+
+
+def default_builder():
+    rev = _git_rev()
+    return 'generate_codes.py' + (f' (git {rev})' if rev else '')
+
+
+def stick_stamp(kind, items, builder, built=None):
+    """The text of pcm-forge-stick.txt. kind is activation, diagnostic or
+    toolkit; items are feature names, or module names for a toolkit stick."""
+    built = built or time.strftime('%Y-%m-%d %H:%M UTC', time.gmtime())
+    label = 'modules' if kind == 'toolkit' else 'features'
+    return '\n'.join(['PCM-Forge stick',
+                      'built: ' + built,
+                      'builder: ' + builder,
+                      'kind: ' + kind,
+                      label + ': ' + (', '.join(items) if items else '-'),
+                      ''])
+
+
+def read_stamp(path):
+    """The stamp's keys from a stick (a directory), or {} if it has none."""
+    try:
+        with open(os.path.join(path, STAMP_NAME), encoding='utf-8', errors='replace') as f:
+            lines = f.read().splitlines()
+    except OSError:
+        return {}
+    keys = {}
+    for line in lines[1:]:
+        k, sep, v = line.partition(': ')
+        if sep:
+            keys[k.strip()] = v.strip()
+    return keys
+
+
+def write_usb(out, run_sh, xor=True, pagswact=None, builder=None):
     """Write the three-file USB payload plus the splash assets to `out`.
 
     Nothing here deletes: a stick may already hold diagnostic logs, music or
@@ -488,6 +546,10 @@ def write_usb(out, run_sh, xor=True, pagswact=None):
     if pagswact is not None:
         with open(os.path.join(out, 'PagSWAct.002'), 'wb') as f:
             f.write(pagswact)
+    kind = 'diagnostic' if run_sh == RUN_DIAG else 'activation'
+    names = pagswact_feature_names(pagswact) if pagswact is not None else []
+    with open(os.path.join(out, STAMP_NAME), 'w', encoding='utf-8', newline='\n') as f:
+        f.write(stick_stamp(kind, names, builder or default_builder()))
     for subdir, name in SPLASH_ASSETS:
         src_path = os.path.join(CORE_DIR, subdir, name)
         if not os.path.exists(src_path):

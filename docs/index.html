@@ -582,6 +582,8 @@ let backupRecords=[];
 // activation code is checked against that -- so this is the VIN codes for
 // this unit must be made for.
 let backupPcm={vin:'',build:'',source:''};
+// The dropped stick's pcm-forge-stick.txt keys (which build made it), or null.
+let backupStamp=null;
 
 const VIN_RE=/^[A-HJ-NPR-Z0-9]{17}$/;
 function vinHashHex(vin){return vinToNumber(vin).toString(16).padStart(8,'0')}
@@ -679,6 +681,8 @@ async function handleBackupFiles(fileList){
     .sort((a,b)=>(rank(b)-rank(a))||(b.lastModified-a.lastModified));
   const vinFile=files.find(f=>base(_fileName(f))==='vin'&&f.size<=64);
   const logs=files.filter(f=>/^(pcm_debug_.*|sysinfo)\.log$/i.test(base(_fileName(f)))).sort((a,b)=>b.lastModified-a.lastModified);
+  const stampFile=files.find(f=>base(_fileName(f))===STICK_STAMP_NAME&&f.size<=4096);
+  const stamp=stampFile?parseStickStamp(await _readFile(stampFile,true)):null;
   const zone=document.getElementById('drop-zone');
   let recs=null;
   if(backups.length){recs=parseBackup(new Uint8Array(await _readFile(backups[0],false)))}
@@ -700,6 +704,10 @@ async function handleBackupFiles(fileList){
   if(recs)backupRecords=recs;
   if(pcm.vin||pcm.build)backupPcm=pcm;
   else if(recs)backupPcm={vin:'',build:'',source:''};
+  // A whole stick brings its stamp; a new backup or PCM read without one
+  // forgets the old stamp, which belonged to a different stick.
+  if(stamp)backupStamp=stamp;
+  else if(recs||pcm.vin||pcm.build)backupStamp=null;
   renderBackup();
 }
 
@@ -739,6 +747,11 @@ function renderPcmIdentity(){
     h+=row('read from','<code>'+esc(backupPcm.source)+'</code>');
   }else{
     h+=row('VIN stored in the PCM','<span style="color:var(--text2)">not on what you dropped \u2014 it is in <code>pcm_dump_&lt;date&gt;/vin</code> and <code>pcm_debug_&lt;date&gt;.log</code> on a diagnostic stick, or <code>sysinfo_dump/vin</code> and <code>sysinfo.log</code> on a SysInfo stick</span>');
+  }
+  if(backupStamp){
+    const items=backupStamp.modules||backupStamp.features||'-';
+    h+=row('stick made by',esc(backupStamp.builder||'?')+' <span style="color:var(--text2)">on '+esc(backupStamp.built||'?')+'</span>');
+    h+=row('stick kind',esc(backupStamp.kind||'?')+' <span style="color:var(--text2)">('+esc(items)+')</span>');
   }
   if(backupPcm.build)h+=row('software build','<code>'+esc(backupPcm.build)+'</code>'+(/_LOW_/.test(backupPcm.build)?' <span style="color:var(--text2)">(factory no-hard-drive version)</span>':''));
   if(backupRecords.length){
@@ -1024,6 +1037,38 @@ function currentRunSh() {
   return document.getElementById('usb-diag').checked ? RUN_DIAG : RUN_ACTIVATE;
 }
 
+// pcm-forge-stick.txt: which build made a stick, so the logs that come back on
+// it can be matched to it. generate_codes.py writes the same keys. It never
+// holds the VIN or a code: features are named, not signed.
+const STICK_STAMP_NAME = 'pcm-forge-stick.txt';
+function stickStamp(kind, items) {
+  const d = new Date(), p = n => String(n).padStart(2, '0');
+  const built = d.getUTCFullYear() + '-' + p(d.getUTCMonth() + 1) + '-' + p(d.getUTCDate()) + ' ' +
+    p(d.getUTCHours()) + ':' + p(d.getUTCMinutes()) + ' UTC';
+  return ['PCM-Forge stick',
+    'built: ' + built,
+    'builder: web (' + (location.host || 'local file') + ')',
+    'kind: ' + kind,
+    (kind === 'toolkit' ? 'modules: ' : 'features: ') + (items && items.length ? items.join(', ') : '-'),
+    ''].join('\n');
+}
+function parseStickStamp(text) {
+  const lines = String(text).split(/\r?\n/);
+  if (lines[0] !== 'PCM-Forge stick') return null;
+  const out = {};
+  for (const l of lines.slice(1)) { const i = l.indexOf(': '); if (i > 0) out[l.slice(0, i).trim()] = l.slice(i + 2).trim(); }
+  return out;
+}
+// The activation / diagnostic stick's stamp, as usbSaveFiles writes it.
+function usbStickStamp(isDiag, feats) {
+  return stickStamp(isDiag ? 'diagnostic' : 'activation', feats.map(f => f.name));
+}
+function usbDownloadStamp(isDiag, feats) {
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(new Blob([usbStickStamp(isDiag, feats)], {type:'text/plain'}));
+  a.download = STICK_STAMP_NAME; a.click();
+}
+
 let usbFeaturesBuilt = false;
 
 function usbBuildFeatureGrid() {
@@ -1206,6 +1251,10 @@ async function usbSaveFiles() {
       fh = await dh.getFileHandle('run.sh', {create:true});
       w = await fh.createWritable(); await w.write(run); await w.close();
 
+      // Write pcm-forge-stick.txt (which build made this stick; no VIN, no codes)
+      fh = await dh.getFileHandle(STICK_STAMP_NAME, {create:true});
+      w = await fh.createWritable(); await w.write(usbStickStamp(isDiag, feats)); await w.close();
+
       // Write PagSWAct.002 (if features selected)
       if (feats.length) {
         const d = usbBuildPagSWAct(vin, feats);
@@ -1213,7 +1262,7 @@ async function usbSaveFiles() {
         w = await fh.createWritable(); await w.write(d); await w.close();
       }
 
-      let binCount = 3;
+      let binCount = 3 + (feats.length ? 1 : 0);   // copie_scr.sh, run.sh, the stamp, PagSWAct.002
 
       // Write CustomBootscreen_100.bin (if custom boot screen uploaded)
       if (customBootscreenBytes) {
@@ -1255,6 +1304,7 @@ async function usbSaveFiles() {
     usbDownloadScr();
     setTimeout(() => usbDownloadRun(), 300);
     if (feats.length) setTimeout(() => usbDownloadBin(), 600);
+    setTimeout(() => usbDownloadStamp(isDiag, feats), 900);
   }
 }
 
@@ -1612,6 +1662,9 @@ async function tkBuild() {
   // Generate copie_scr.sh (XOR encoded bootstrap)
   files.push({ path: 'copie_scr.sh', bytes: encodeBootstrap() });
 
+  // pcm-forge-stick.txt: which build made this stick and which modules it carries
+  files.push({ path: STICK_STAMP_NAME, bytes: new TextEncoder().encode(stickStamp('toolkit', selected)) });
+
   status.textContent = 'Building USB bundle (' + files.length + ' files)...';
 
   // Save using File System Access API (preferred) or fallback download
@@ -1636,7 +1689,7 @@ async function tkBuild() {
     }
   } else {
     // Fallback: download copie_scr.sh and run.sh
-    for (const f of files.filter(x => x.path === 'copie_scr.sh' || x.path === 'run.sh')) {
+    for (const f of files.filter(x => x.path === 'copie_scr.sh' || x.path === 'run.sh' || x.path === STICK_STAMP_NAME)) {
       const a = document.createElement('a');
       a.href = URL.createObjectURL(new Blob([f.bytes], { type: 'application/octet-stream' }));
       a.download = f.path;
