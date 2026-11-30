@@ -99,6 +99,8 @@ Interface: en5 (same as Audi MMI3G+)
 
 **Compatible chipsets:** ASIX AX88772, AX88772A, AX88772B. The AX88772D is not auto-detected but works with a device ID override: `io-pkt-v4-hc -d asix did=0x772D,vid=0x0B95` ([QNX documentation](https://qnx.com/developers/docs/6.4.0/neutrino/utilities/d/devn-asix.so.html)).
 
+**Wi-Fi instead of a router:** a Wi-Fi-to-USB bridge that presents itself as a plain AX88772 (`0b95:7720`) and hands out addresses by DHCP is handled like any other adapter. It joins a phone hotspot or home Wi-Fi, in place of the adapter, LTE router and SIM. Use the **USB Ethernet** module in DHCP mode; the bridge's car-side subnet must differ from the network it joins. Not car-tested yet.
+
 See [research/PCM31_CONNECTIVITY.md](research/PCM31_CONNECTIVITY.md) for the full LTE restoration guide including hardware list, network architecture, and what online services may still work.
 
 ## Choosing a USB Stick
