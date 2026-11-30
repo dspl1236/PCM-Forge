@@ -128,6 +128,12 @@ network you trust.
 Tested on a 958.2 (PCM 3.1, 15245AS9) with an AX88772A: cold boots with no stick bring up the
 static address, telnet at ~30 s and 2323 at ~60 s after the screen.
 
+## Wi-Fi bridges
+A device that presents itself as a plain **AX88772** (`0b95:7720`), such as a Wi-Fi-to-USB bridge, is driven like
+any adapter: the PCM's own driver already knows that ID. Use **DHCP** (this session or *Every boot*); the module
+takes the default route and DNS from the bridge. The bridge has to serve DHCP with a router and a DNS server, on a
+subnet that differs from the network it joins. No Wi-Fi bridge has been tested in a car yet.
+
 ## Blank-EEPROM clones
 A few ultra-cheap clones ship with **no MAC programmed**, so *any* driver reads a garbage MAC
 (no ARP). For those, use the **MAC-fix variant** (`devn-asix-772b-macfix.so`), which forces a
