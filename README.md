@@ -1,3 +1,5 @@
+<img src="docs/brand/logo.svg" width="112" align="right" alt="PCM-Forge logo">
+
 # PCM-Forge
 
 **Open-source activation code generator and toolkit for Porsche PCM 3.1 infotainment systems.**
