@@ -1,8 +1,17 @@
-<img src="docs/brand/logo.svg" width="112" align="right" alt="PCM-Forge logo">
+<p align="center">
+  <img src="docs/brand/banner.png" alt="PCM-Forge" width="640">
+</p>
 
-# PCM-Forge
+<p align="center"><b>Open-source activation code generator and toolkit for Porsche PCM 3.1 infotainment systems.</b></p>
 
-**Open-source activation code generator and toolkit for Porsche PCM 3.1 infotainment systems.**
+<p align="center">
+  <a href="https://dspl1236.github.io/PCM-Forge/"><img alt="web tool" src="https://img.shields.io/badge/web%20tool-open-c8a44e"></a>
+  <a href="#offline-app-windows"><img alt="offline" src="https://img.shields.io/badge/offline-Windows%20exe-f59e0b"></a>
+  <img alt="unit" src="https://img.shields.io/badge/unit-PCM%203.1-ea7b1c">
+  <img alt="license" src="https://img.shields.io/badge/license-MIT-7c8aa0">
+</p>
+
+---
 
 🔓 **Algorithm fully cracked** — 64-bit RSA modular exponentiation, reverse-engineered from QNX firmware via Ghidra SH4 decompilation. Generate activation codes for any VIN, for free.
 
