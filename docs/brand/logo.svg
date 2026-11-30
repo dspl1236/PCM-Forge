@@ -1,10 +1,9 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 500 200" width="500" height="200" role="img" aria-label="PCM-Forge">
-  <title>PCM-Forge</title>
-  <defs><linearGradient id="wm" x1="0" x2="1" y1="0" y2="0"><stop offset="0" stop-color="#c8a44e"/><stop offset="1" stop-color="#f59e0b"/></linearGradient></defs>
-  <g transform="translate(10,10)">
-  <path d="M24 78 L156 78 L156 98 L126 98 Q112 107 116 123 L133 123 L133 139 L49 139 L49 123 L66 123 Q70 107 56 98 L44 98 Q29 94 24 78 Z" fill="#c8a44e"/>
-  <g stroke="#f59e0b" stroke-width="7" stroke-linecap="round"><line x1="118" y1="58" x2="134" y2="34"/><line x1="100" y1="54" x2="100" y2="26"/><line x1="82" y1="58" x2="66" y2="34"/></g>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 180 180" width="180" height="180" role="img" aria-label="PCM-Forge logo">
+  <rect width="180" height="180" rx="28" fill="#131318"/>
+  <path d="M32 72 L146 72 L146 90 L120 90 Q108 98 111 112 L126 112 L126 126 L54 126 L54 112 L69 112 Q72 98 60 90 L50 90 Q37 86 32 72 Z" fill="#ffffff"/>
+  <g stroke="#e8c85e" stroke-width="5" stroke-linecap="round">
+    <line x1="112" y1="56" x2="126" y2="36"/>
+    <line x1="98" y1="54" x2="98" y2="30"/>
+    <line x1="84" y1="56" x2="70" y2="38"/>
   </g>
-  <text x="220" y="104" font-family="'Segoe UI', 'Inter', 'Helvetica Neue', Arial, sans-serif" font-size="92" font-weight="700" letter-spacing="-2" fill="url(#wm)">Forge</text>
-  <text x="224" y="154" font-family="'Segoe UI', 'Inter', 'Helvetica Neue', Arial, sans-serif" font-size="38" font-weight="400" letter-spacing="6" fill="#7c8aa0">PCM·3.1</text>
 </svg>

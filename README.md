@@ -1,5 +1,5 @@
 <p align="center">
-  <img src="docs/brand/logo.svg" alt="PCM-Forge" width="380">
+  <img src="docs/brand/banner.png" alt="PCM-Forge" width="640">
 </p>
 
 <p align="center"><b>Open-source activation code generator and toolkit for Porsche PCM 3.1 infotainment systems.</b></p>

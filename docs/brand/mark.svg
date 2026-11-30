@@ -1,7 +1,0 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 200 200" width="200" height="200" role="img" aria-label="PCM-Forge">
-  <title>PCM-Forge</title>
-  <g transform="translate(10,10)">
-  <path d="M24 78 L156 78 L156 98 L126 98 Q112 107 116 123 L133 123 L133 139 L49 139 L49 123 L66 123 Q70 107 56 98 L44 98 Q29 94 24 78 Z" fill="#c8a44e"/>
-  <g stroke="#f59e0b" stroke-width="7" stroke-linecap="round"><line x1="118" y1="58" x2="134" y2="34"/><line x1="100" y1="54" x2="100" y2="26"/><line x1="82" y1="58" x2="66" y2="34"/></g>
-  </g>
-</svg>
