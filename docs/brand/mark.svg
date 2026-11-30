@@ -1,11 +1,7 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 200 200" width="200" height="200" role="img" aria-label="PCM-Forge">
   <title>PCM-Forge</title>
-  <path d="M104.61,12.12 A88,88 0 0 1 173.80,52.07 L148.64,68.41 A58,58 0 0 0 103.04,42.08 Z" fill="#c8a44e"/>
-  <path d="M178.41,60.05 A88,88 0 0 1 178.41,139.95 L151.68,126.33 A58,58 0 0 0 151.68,73.67 Z" fill="#e8c85e"/>
-  <path d="M173.80,147.93 A88,88 0 0 1 104.61,187.88 L103.04,157.92 A58,58 0 0 0 148.64,131.59 Z" fill="#f5b83d"/>
-  <path d="M95.39,187.88 A88,88 0 0 1 26.20,147.93 L51.36,131.59 A58,58 0 0 0 96.96,157.92 Z" fill="#f59e0b"/>
-  <path d="M21.59,139.95 A88,88 0 0 1 21.59,60.05 L48.32,73.67 A58,58 0 0 0 48.32,126.33 Z" fill="#ea7b1c"/>
-  <path d="M26.20,52.07 A88,88 0 0 1 95.39,12.12 L96.96,42.08 A58,58 0 0 0 51.36,68.41 Z" fill="#d9a441"/>
-  <circle cx="100" cy="100" r="54" fill="#0f172a"/>
-  <g transform="translate(100,112) scale(0.56) translate(-89,-99)"><path d="M32 72 L146 72 L146 90 L120 90 Q108 98 111 112 L126 112 L126 126 L54 126 L54 112 L69 112 Q72 98 60 90 L50 90 Q37 86 32 72 Z" fill="#ffffff"/><g stroke="#e8c85e" stroke-width="9" stroke-linecap="round"><line x1="114" y1="54" x2="128" y2="32"/><line x1="98" y1="50" x2="98" y2="24"/><line x1="82" y1="54" x2="68" y2="32"/></g></g>
+  <g transform="translate(10,10)">
+  <path d="M24 78 L156 78 L156 98 L126 98 Q112 107 116 123 L133 123 L133 139 L49 139 L49 123 L66 123 Q70 107 56 98 L44 98 Q29 94 24 78 Z" fill="#c8a44e"/>
+  <g stroke="#f59e0b" stroke-width="7" stroke-linecap="round"><line x1="118" y1="58" x2="134" y2="34"/><line x1="100" y1="54" x2="100" y2="26"/><line x1="82" y1="58" x2="66" y2="34"/></g>
+  </g>
 </svg>
