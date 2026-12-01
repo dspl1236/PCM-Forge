@@ -110,5 +110,18 @@ if [ "$SHELL2323" = "1" ]; then
         echo "forge_net: shell on 2323 already running" >> "$LOG"
     fi
 fi
+# 4. internet check with the nettest the stick left (the PCM has no ping):
+#    DNS + a TCP connection, one result in this log. It runs from RAM, and
+#    /dev/shmem/nettest stays there for this boot: "/dev/shmem/nettest host [port]"
+NT=/HBpersistence/forge_bin/nettest
+if [ -f "$NT" ] && cp "$NT" /dev/shmem/nettest 2>> "$LOG" && chmod 755 /dev/shmem/nettest; then
+    if route -n show 2>/dev/null | grep -q "^default"; then
+        echo "forge_net: internet check:" >> "$LOG"
+        /dev/shmem/nettest www.google.com 80 >> "$LOG" 2>&1
+        echo "forge_net: internet check exit $?" >> "$LOG"
+    else
+        echo "forge_net: no default route -- internet check skipped" >> "$LOG"
+    fi
+fi
 echo "forge_net: done" >> "$LOG"
 exit 0

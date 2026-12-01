@@ -205,7 +205,7 @@
       "files": [
         {
           "path": "README.md",
-          "size": 10118
+          "size": 10575
         },
         {
           "path": "module.json",
@@ -221,15 +221,15 @@
         },
         {
           "path": "scripts/forge_net.sh",
-          "size": 5036
+          "size": 5731
         },
         {
           "path": "scripts/net_boot_setup.sh",
-          "size": 5641
+          "size": 6495
         },
         {
           "path": "scripts/usb_net_run.sh",
-          "size": 11171
+          "size": 11960
         }
       ]
     }

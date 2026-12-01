@@ -14,7 +14,27 @@ import pytest
 
 MOD = Path(__file__).resolve().parents[1] / "modules" / "usb-net"
 RUN = MOD / "scripts" / "usb_net_run.sh"
-SH = shutil.which("sh") or shutil.which("bash")
+
+
+def _posix_shell():
+    """A shell that passes positional arguments through. (On Windows, bash.exe
+    from WindowsApps/System32 is the WSL launcher, which re-parses the command
+    line and loses $1...: probe for that instead of trusting the name.)"""
+    for name in ("sh", "bash"):
+        path = shutil.which(name)
+        if not path:
+            continue
+        try:
+            out = subprocess.run([path, "-c", 'echo "$1"', "x", "ok"],
+                                 capture_output=True, text=True, timeout=30)
+        except (OSError, subprocess.TimeoutExpired):
+            continue
+        if out.stdout.strip() == "ok":
+            return path
+    return None
+
+
+SH = _posix_shell()
 
 
 def parse(*args):
@@ -28,7 +48,7 @@ def parse(*args):
     return out.stdout.strip().split("|")
 
 
-@pytest.mark.skipif(SH is None, reason="no POSIX shell")
+@pytest.mark.skipif(SH is None, reason="no usable POSIX shell")
 @pytest.mark.parametrize("mode,boot", [("iris", ""), ("boot-iris", "static")])
 def test_iris_modes_use_the_fixed_car_side(mode, boot):
     # the web app also passes the hidden static fields: Iris must override them
@@ -36,7 +56,7 @@ def test_iris_modes_use_the_fixed_car_side(mode, boot):
     assert got == ["static", boot, "10.42.0.2", "255.255.255.0", "10.42.0.1", "1.1.1.1"]
 
 
-@pytest.mark.skipif(SH is None, reason="no POSIX shell")
+@pytest.mark.skipif(SH is None, reason="no usable POSIX shell")
 def test_plain_static_keeps_its_fields_and_dns_follows_the_gateway():
     got = parse("boot-static", "192.168.0.95", "255.255.255.0", "192.168.0.1", "auto")
     assert got == ["static", "static", "192.168.0.95", "255.255.255.0", "192.168.0.1", ""]
@@ -61,3 +81,42 @@ def test_the_web_app_offers_both_iris_choices():
         assert "not tested" in vals[v]["note"]
     assert vals["boot-iris"]["group"] == vals["boot-static"]["group"]
     assert "boot-iris" in meta["options"]["adapter"]["show_when"]["mode"]
+
+
+@pytest.mark.skipif(SH is None, reason="no usable POSIX shell")
+def test_every_boot_leaves_nettest_and_remove_takes_it_out(tmp_path):
+    """net_boot_setup.sh against a scratch /HBpersistence (FORGE_P): the install
+    leaves forge_bin/nettest and the DNS, a second run rewrites nothing, and
+    Remove deletes the tool with the rest."""
+    import os
+    p, t, src = tmp_path / "hbp", tmp_path / "tmp", tmp_path / "stick"
+    for d in (p, t, src):
+        d.mkdir()
+    (p / "debugTools.sh").write_bytes(b"#!/bin/ksh\n")
+    (src / "forge_net.sh").write_bytes((MOD / "scripts" / "forge_net.sh").read_bytes())
+    (src / "nettest").write_bytes(b"\x7fELF" + b"\0" * 1000)
+    env = dict(os.environ, FORGE_P=str(p).replace("\\", "/"), FORGE_TMP=str(t).replace("\\", "/"))
+    setup = str(MOD / "scripts" / "net_boot_setup.sh").replace("\\", "/")
+
+    def run(*args):
+        out = subprocess.run([SH, setup, *args], capture_output=True, text=True, timeout=60, env=env)
+        assert out.returncode == 0, out.stderr
+        return out.stdout.strip()
+
+    install = ("install", "/dev/null", "stock", "static", "10.42.0.2", "255.255.255.0",
+               "10.42.0.1", str(src).replace("\\", "/"), "1.1.1.1")
+    assert run(*install) == "installed"
+    assert (p / "forge_bin" / "nettest").read_bytes() == (src / "nettest").read_bytes()
+    assert "\nDNS=1.1.1.1\n" in (p / "forge_net.conf").read_text()
+    assert run(*install) == "unchanged"
+    assert run("remove", "/dev/null") == "removed"
+    assert not (p / "forge_bin").exists() and not (p / "forge_net.conf").exists()
+    assert run("remove", "/dev/null") == "notinstalled"
+
+
+def test_forge_net_checks_the_internet_at_boot():
+    boot = (MOD / "scripts" / "forge_net.sh").read_text(encoding="utf-8")
+    assert "NT=/HBpersistence/forge_bin/nettest" in boot
+    assert "/dev/shmem/nettest www.google.com 80" in boot
+    # after the 2323 shell, so a slow lookup never holds up the shell
+    assert boot.index("inetd_2323.conf") < boot.index("internet check:")

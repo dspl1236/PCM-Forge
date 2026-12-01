@@ -92,6 +92,10 @@ adapter, sets the address, opens the 2323 shell, and exits.
   minute. These need the adapter plugged in at boot. A boot setup installed with the
   universal driver also works with a 772 / 772A: the PCM's own driver brings it up first, so
   the universal one is never loaded.
+- **Internet check at boot:** the stick also leaves `nettest` (67 KB; skipped if `/HBpersistence` has less than
+  512 KB free) in `/HBpersistence/forge_bin/`. The PCM has no `ping` or `telnet` client, so `forge_net.sh` copies it
+  to `/dev/shmem/nettest` and checks DNS + a connection to www.google.com after setting the address. The result is
+  in `/dev/shmem/forge_net.log`; run `/dev/shmem/nettest <host> [port]` yourself over telnet. Remove deletes it.
 - **Telnet at boot:** the stick creates `/HBpersistence/DBGModeActive` if it's missing. That
   flag is what makes the PCM start telnet.
 - **Writes only what changed:** inserting the stick again with the same settings rewrites
