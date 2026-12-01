@@ -186,6 +186,14 @@ prog "5/6 Checking the internet"
         chmod +x "${TMPD}/nettest"
         echo "internet check:"; "${TMPD}/nettest" www.google.com 80 2>&1
     fi
+    # ping and fetch (tools/sh4-toolchain) stay in RAM for this session too
+    TOOLS=""
+    for t in nettest ping fetch; do
+        for c in "${USBROOT}/bin/$t" "${USBROOT}/scripts/USBNet/$t"; do
+            [ -f "$c" ] && cp "$c" "${TMPD}/$t" 2>/dev/null && chmod +x "${TMPD}/$t" && { TOOLS="$TOOLS ${TMPD}/$t"; break; }
+        done
+    done
+    [ -n "$TOOLS" ] && echo "tools for this session (telnet):$TOOLS"
     echo ""
     echo "If you have an inet address: telnet <that IP>  (port 23 login root, or 2323 raw shell)."
     [ -z "$BOOT" ] && echo "This session only: re-insert the stick after a restart (or use an 'every boot' mode)."
@@ -222,9 +230,12 @@ if [ -n "$BOOT" ]; then
         mkdir -p "$TMPD/forge_boot"
         cp "$SCR/forge_net.sh" "$TMPD/forge_boot/" 2>>"$LOG"
         cp "$DRVPATH" "$TMPD/forge_boot/" 2>>"$LOG"
-        # nettest stays on the unit too: forge_net checks the internet with it at every boot
-        for c in "${USBROOT}/bin/nettest" "${USBROOT}/scripts/USBNet/nettest"; do
-            [ -f "$c" ] && { cp "$c" "$TMPD/forge_boot/nettest" 2>>"$LOG"; break; }
+        # the network tools stay on the unit too: forge_net checks the internet
+        # with them at every boot (nettest, ping) and leaves them in /dev/shmem
+        for t in nettest ping fetch; do
+            for c in "${USBROOT}/bin/$t" "${USBROOT}/scripts/USBNet/$t"; do
+                [ -f "$c" ] && { cp "$c" "$TMPD/forge_boot/$t" 2>>"$LOG"; break; }
+            done
         done
         R=$(ksh "$SCR/net_boot_setup.sh" install "$LOG" "$DRIVER" "$BOOT" "$STATIC_IP" "$STATIC_MASK" "$STATIC_GW" "$TMPD/forge_boot" "$DNS" 2>>"$LOG")
         rm -rf "$TMPD/forge_boot"

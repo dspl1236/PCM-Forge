@@ -110,17 +110,28 @@ if [ "$SHELL2323" = "1" ]; then
         echo "forge_net: shell on 2323 already running" >> "$LOG"
     fi
 fi
-# 4. internet check with the nettest the stick left (the PCM has no ping):
-#    DNS + a TCP connection, one result in this log. It runs from RAM, and
-#    /dev/shmem/nettest stays there for this boot: "/dev/shmem/nettest host [port]"
-NT=/HBpersistence/forge_bin/nettest
-if [ -f "$NT" ] && cp "$NT" /dev/shmem/nettest 2>> "$LOG" && chmod 755 /dev/shmem/nettest; then
-    if route -n show 2>/dev/null | grep -q "^default"; then
+# 4. the network tools the stick left (the PCM has none) go to RAM for this
+#    boot: /dev/shmem/nettest host [port], /dev/shmem/ping [-c n] host,
+#    /dev/shmem/fetch url [file]. Then a check, one result each in this log:
+#    ping the gateway (is the adapter's far end there?) and nettest (DNS + a
+#    TCP connection: the internet check; some networks drop ping).
+for t in nettest ping fetch; do
+    [ -f /HBpersistence/forge_bin/$t ] && cp /HBpersistence/forge_bin/$t /dev/shmem/$t 2>> "$LOG" && chmod 755 /dev/shmem/$t
+done
+set -- $(route -n show 2>/dev/null | sed -n 's/^default  *\([0-9][0-9.]*\).*/\1/p')
+DGW="$1"
+if [ -z "$DGW" ]; then
+    [ -x /dev/shmem/nettest ] && echo "forge_net: no default route -- internet check skipped" >> "$LOG"
+else
+    if [ -x /dev/shmem/ping ]; then
+        echo "forge_net: gateway check:" >> "$LOG"
+        /dev/shmem/ping -c 2 "$DGW" >> "$LOG" 2>&1
+        echo "forge_net: gateway check exit $?" >> "$LOG"
+    fi
+    if [ -x /dev/shmem/nettest ]; then
         echo "forge_net: internet check:" >> "$LOG"
         /dev/shmem/nettest www.google.com 80 >> "$LOG" 2>&1
         echo "forge_net: internet check exit $?" >> "$LOG"
-    else
-        echo "forge_net: no default route -- internet check skipped" >> "$LOG"
     fi
 fi
 echo "forge_net: done" >> "$LOG"

@@ -205,31 +205,39 @@
       "files": [
         {
           "path": "README.md",
-          "size": 10575
+          "size": 11130
         },
         {
           "path": "module.json",
-          "size": 8520
+          "size": 8625
         },
         {
           "path": "bin/devn-asix-universal.so",
           "size": 75540
         },
         {
+          "path": "bin/fetch",
+          "size": 67532
+        },
+        {
           "path": "bin/nettest",
           "size": 67024
         },
         {
+          "path": "bin/ping",
+          "size": 67524
+        },
+        {
           "path": "scripts/forge_net.sh",
-          "size": 5731
+          "size": 6215
         },
         {
           "path": "scripts/net_boot_setup.sh",
-          "size": 6495
+          "size": 6664
         },
         {
           "path": "scripts/usb_net_run.sh",
-          "size": 11960
+          "size": 12491
         }
       ]
     }

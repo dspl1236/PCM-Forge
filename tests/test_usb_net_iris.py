@@ -94,7 +94,8 @@ def test_every_boot_leaves_nettest_and_remove_takes_it_out(tmp_path):
         d.mkdir()
     (p / "debugTools.sh").write_bytes(b"#!/bin/ksh\n")
     (src / "forge_net.sh").write_bytes((MOD / "scripts" / "forge_net.sh").read_bytes())
-    (src / "nettest").write_bytes(b"\x7fELF" + b"\0" * 1000)
+    for tool, n in (("nettest", 1000), ("ping", 1100), ("fetch", 1200)):
+        (src / tool).write_bytes(b"\x7fELF" + b"\0" * n)
     env = dict(os.environ, FORGE_P=str(p).replace("\\", "/"), FORGE_TMP=str(t).replace("\\", "/"))
     setup = str(MOD / "scripts" / "net_boot_setup.sh").replace("\\", "/")
 
@@ -106,7 +107,8 @@ def test_every_boot_leaves_nettest_and_remove_takes_it_out(tmp_path):
     install = ("install", "/dev/null", "stock", "static", "10.42.0.2", "255.255.255.0",
                "10.42.0.1", str(src).replace("\\", "/"), "1.1.1.1")
     assert run(*install) == "installed"
-    assert (p / "forge_bin" / "nettest").read_bytes() == (src / "nettest").read_bytes()
+    for tool in ("nettest", "ping", "fetch"):
+        assert (p / "forge_bin" / tool).read_bytes() == (src / tool).read_bytes()
     assert "\nDNS=1.1.1.1\n" in (p / "forge_net.conf").read_text()
     assert run(*install) == "unchanged"
     assert run("remove", "/dev/null") == "removed"
@@ -116,7 +118,23 @@ def test_every_boot_leaves_nettest_and_remove_takes_it_out(tmp_path):
 
 def test_forge_net_checks_the_internet_at_boot():
     boot = (MOD / "scripts" / "forge_net.sh").read_text(encoding="utf-8")
-    assert "NT=/HBpersistence/forge_bin/nettest" in boot
+    assert "for t in nettest ping fetch; do" in boot
+    assert '/dev/shmem/ping -c 2 "$DGW"' in boot
     assert "/dev/shmem/nettest www.google.com 80" in boot
     # after the 2323 shell, so a slow lookup never holds up the shell
     assert boot.index("inetd_2323.conf") < boot.index("internet check:")
+
+
+def test_the_shipped_tools_are_qnx_sh4_programs():
+    """bin/ping and bin/fetch: 32-bit little-endian SH ELF executables that load
+    through the QNX loader (built by tools/sh4-toolchain/build.sh)."""
+    meta = json.loads((MOD / "module.json").read_text(encoding="utf-8"))
+    listed = {f["path"] for f in meta["files"]}
+    for t in ("nettest", "ping", "fetch"):
+        assert "bin/" + t in listed
+        data = (MOD / "bin" / t).read_bytes()
+        assert data[:4] == b"\x7fELF" and data[4] == 1 and data[5] == 1   # 32-bit, little-endian
+        assert int.from_bytes(data[18:20], "little") == 42                 # EM_SH
+        assert b"/usr/lib/ldqnx.so.2" in data and b"libsocket.so.2" in data
+    src = Path(__file__).resolve().parents[1] / "tools" / "sh4-toolchain"
+    assert (src / "ping.c").exists() and (src / "fetch.c").exists()

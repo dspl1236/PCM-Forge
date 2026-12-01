@@ -11,8 +11,9 @@
 # Writes only to /HBpersistence, and only what is missing or changed, so a stick
 # left in (or inserted again) rewrites nothing. What it changes:
 #   forge_net.sh, forge_net.conf          the boot script and its settings
-#   forge_bin/nettest                     DNS + TCP check (the PCM has no ping);
-#                                         forge_net runs it at every boot
+#   forge_bin/{nettest,ping,fetch}        network tools (the PCM has none): DNS +
+#                                         TCP check, ICMP echo, HTTP GET; forge_net
+#                                         copies them to /dev/shmem at every boot
 #   devn-asix-universal.so                only for a 772B/772C
 #   debugTools.sh                         one line added (backup: debugTools.sh.forge-orig)
 #   DBGModeActive                         created if missing (it starts telnet at boot)
@@ -73,20 +74,22 @@ MASK=$MASK
 GW=$GW
 DNS=$DNS
 SHELL2323=1"
-    # nettest (67 KB): skipped, not failed, when the stick lacks it or
-    # /HBpersistence is nearly full (df -k: the last line's 4th field is free KB)
-    if [ -f "$SRC/nettest" ]; then
-        set -- $(df -k $P 2>/dev/null | sed -n '$p')
-        FREE="$4"
-        case "$FREE" in ''|*[!0-9]*) FREE="" ;; esac
-        if [ -n "$FREE" ] && [ "$FREE" -lt 512 ] && [ ! -f $P/forge_bin/nettest ]; then
-            note "skipped nettest: only ${FREE} KB free in /HBpersistence"
-        else
-            mkdir -p $P/forge_bin
-            putbin "$SRC/nettest" $P/forge_bin/nettest
-            chmod 755 $P/forge_bin/nettest 2>/dev/null
+    # the network tools (about 67 KB each): skipped, not failed, when the stick
+    # lacks one or /HBpersistence is nearly full (df -k: the last line's 4th
+    # field is free KB). One already there is kept and updated in place.
+    set -- $(df -k $P 2>/dev/null | sed -n '$p')
+    FREE="$4"
+    case "$FREE" in ''|*[!0-9]*) FREE="" ;; esac
+    for t in nettest ping fetch; do
+        [ -f "$SRC/$t" ] || continue
+        if [ -n "$FREE" ] && [ "$FREE" -lt 512 ] && [ ! -f $P/forge_bin/$t ]; then
+            note "skipped $t: only ${FREE} KB free in /HBpersistence"
+            continue
         fi
-    fi
+        mkdir -p $P/forge_bin
+        putbin "$SRC/$t" $P/forge_bin/$t
+        chmod 755 $P/forge_bin/$t 2>/dev/null
+    done
     if [ "$DRIVER" = "universal" ]; then
         if [ -f "$SRC/devn-asix-universal.so" ]; then putbin "$SRC/devn-asix-universal.so" $P/devn-asix-universal.so
         else note "FAILED: devn-asix-universal.so not on the stick"; exit 1; fi
