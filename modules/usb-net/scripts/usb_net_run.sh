@@ -1,10 +1,10 @@
 #!/bin/ksh
 # ============================================================
-# PCM-Forge  usb-net  —  Universal ASIX USB-Ethernet bring-up
+# PCM-Forge  usb-net  â€”  Universal ASIX USB-Ethernet bring-up
 # ------------------------------------------------------------
 # Loads a universal devn-asix driver (AX88772 / 772A / 772B / 772C
 # + 88178/Linksys/NetGear rebadges) into the running io-net, gets an
-# IP, and enables telnet. Runs as root from the copie_scr.sh autorun —
+# IP, and enables telnet. Runs as root from the copie_scr.sh autorun â€”
 # NO modification of the read-only firmware (loads from /tmp), so a
 # bad run just needs a reboot. Result is written back to the USB.
 #
@@ -61,7 +61,7 @@ TMPD=/tmp; [ -d /fs/tmpfs ] && TMPD=/fs/tmpfs
 # status screen: forge_splash shows this line ("n/m step") under its progress bar
 prog() { echo "$1" > "$TMPD/forge_progress" 2>/dev/null; }
 
-echo "PCM-Forge usb-net (universal) — $(date 2>/dev/null)" > "$LOG"
+echo "PCM-Forge usb-net (universal) â€” $(date 2>/dev/null)" > "$LOG"
 echo "driver=$DRVPATH  mode=$MODE" >> "$LOG"
 
 SCR="${USBROOT}/scripts"
@@ -91,10 +91,10 @@ if [ -n "$STOCK_IF" ]; then
     echo "[OK] $STOCK_IF already up: the PCM's own driver has the adapter -- not loading the universal one" >> "$LOG"
     ifconfig "$STOCK_IF" >> "$LOG" 2>&1
 elif [ -e /dev/io-net ]; then
-    echo "[OK] io-net present — mounting universal ASIX driver (verbose)" >> "$LOG"
+    echo "[OK] io-net present â€” mounting universal ASIX driver (verbose)" >> "$LOG"
     mount -T io-net -o "verbose" "${TMPD}/${DRV}" >> "$LOG" 2>&1
 elif [ -x /sbin/io-pkt-v4-hc ]; then
-    echo "[OK] io-pkt present — mounting via stack" >> "$LOG"
+    echo "[OK] io-pkt present â€” mounting via stack" >> "$LOG"
     mount -T io-pkt -o "verbose" "${TMPD}/${DRV}" >> "$LOG" 2>&1
 else
     echo "[ERR] no io-net / io-pkt network stack found" >> "$LOG"
@@ -123,6 +123,13 @@ net_internet() {    # $1 gateway (empty: take the DHCP one), $2 DNS (empty: the 
     if [ -z "$G" ]; then
         echo "[..] internet: no gateway -- local network only (static: fill in the gateway for internet)" >> "$LOG"
         return
+    fi
+    # a fixed gateway replaces a default route left by an earlier setup (seen on
+    # a car: the old 192.168.0.1 default stayed and the internet check failed)
+    OLDGW=$(default_gw)
+    if [ -n "$1" ] && [ -n "$OLDGW" ] && [ "$OLDGW" != "$G" ]; then
+        route delete default >> "$LOG" 2>&1
+        echo "[..] replaced the old default route via $OLDGW" >> "$LOG"
     fi
     route -n show 2>/dev/null | grep -q "^default" || route add default "$G" >> "$LOG" 2>&1
     N="${2:-$G}"
@@ -156,7 +163,7 @@ if [ -n "$IFACE" ]; then
             net_internet ""
         else
             ifconfig "$IFACE" 172.16.42.1 netmask 255.255.255.0 up
-            echo "[..] no DHCP lease — fell back to static 172.16.42.1/24 (no internet)" >> "$LOG"
+            echo "[..] no DHCP lease â€” fell back to static 172.16.42.1/24 (no internet)" >> "$LOG"
         fi
     fi
 fi
@@ -186,6 +193,14 @@ prog "5/6 Checking the internet"
         chmod +x "${TMPD}/nettest"
         echo "internet check:"; "${TMPD}/nettest" www.google.com 80 2>&1
     fi
+    # ping and fetch (tools/sh4-toolchain) stay in RAM for this session too
+    TOOLS=""
+    for t in nettest ping fetch; do
+        for c in "${USBROOT}/bin/$t" "${USBROOT}/scripts/USBNet/$t"; do
+            [ -f "$c" ] && cp "$c" "${TMPD}/$t" 2>/dev/null && chmod +x "${TMPD}/$t" && { TOOLS="$TOOLS ${TMPD}/$t"; break; }
+        done
+    done
+    [ -n "$TOOLS" ] && echo "tools for this session (telnet):$TOOLS"
     echo ""
     echo "If you have an inet address: telnet <that IP>  (port 23 login root, or 2323 raw shell)."
     [ -z "$BOOT" ] && echo "This session only: re-insert the stick after a restart (or use an 'every boot' mode)."
@@ -222,9 +237,12 @@ if [ -n "$BOOT" ]; then
         mkdir -p "$TMPD/forge_boot"
         cp "$SCR/forge_net.sh" "$TMPD/forge_boot/" 2>>"$LOG"
         cp "$DRVPATH" "$TMPD/forge_boot/" 2>>"$LOG"
-        # nettest stays on the unit too: forge_net checks the internet with it at every boot
-        for c in "${USBROOT}/bin/nettest" "${USBROOT}/scripts/USBNet/nettest"; do
-            [ -f "$c" ] && { cp "$c" "$TMPD/forge_boot/nettest" 2>>"$LOG"; break; }
+        # the network tools stay on the unit too: forge_net checks the internet
+        # with them at every boot (nettest, ping) and leaves them in /dev/shmem
+        for t in nettest ping fetch; do
+            for c in "${USBROOT}/bin/$t" "${USBROOT}/scripts/USBNet/$t"; do
+                [ -f "$c" ] && { cp "$c" "$TMPD/forge_boot/$t" 2>>"$LOG"; break; }
+            done
         done
         R=$(ksh "$SCR/net_boot_setup.sh" install "$LOG" "$DRIVER" "$BOOT" "$STATIC_IP" "$STATIC_MASK" "$STATIC_GW" "$TMPD/forge_boot" "$DNS" 2>>"$LOG")
         rm -rf "$TMPD/forge_boot"

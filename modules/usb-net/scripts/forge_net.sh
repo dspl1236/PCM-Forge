@@ -31,6 +31,14 @@ net_internet() {    # $1 gateway (empty: take the DHCP one). Default route + DNS
         echo "forge_net: no gateway -- local network only (static: fill in the gateway for internet)" >> "$LOG"
         return
     fi
+    # a fixed gateway replaces any other default route already there
+    if [ -n "$1" ]; then
+        set -- $(route -n show 2>/dev/null | sed -n 's/^default  *\([0-9][0-9.]*\).*/\1/p')
+        if [ -n "$1" ] && [ "$1" != "$G" ]; then
+            route delete default >> "$LOG" 2>&1
+            echo "forge_net: replaced the old default route via $1" >> "$LOG"
+        fi
+    fi
     route -n show 2>/dev/null | grep -q "^default" || route add default "$G" >> "$LOG" 2>&1
     # DNS: DNS from the conf if set (Iris: 1.1.1.1, it has no DNS server of its
     # own), else the router (routers forward DNS); then 8.8.8.8. /etc is read-only,
@@ -110,17 +118,28 @@ if [ "$SHELL2323" = "1" ]; then
         echo "forge_net: shell on 2323 already running" >> "$LOG"
     fi
 fi
-# 4. internet check with the nettest the stick left (the PCM has no ping):
-#    DNS + a TCP connection, one result in this log. It runs from RAM, and
-#    /dev/shmem/nettest stays there for this boot: "/dev/shmem/nettest host [port]"
-NT=/HBpersistence/forge_bin/nettest
-if [ -f "$NT" ] && cp "$NT" /dev/shmem/nettest 2>> "$LOG" && chmod 755 /dev/shmem/nettest; then
-    if route -n show 2>/dev/null | grep -q "^default"; then
+# 4. the network tools the stick left (the PCM has none) go to RAM for this
+#    boot: /dev/shmem/nettest host [port], /dev/shmem/ping [-c n] host,
+#    /dev/shmem/fetch url [file]. Then a check, one result each in this log:
+#    ping the gateway (is the adapter's far end there?) and nettest (DNS + a
+#    TCP connection: the internet check; some networks drop ping).
+for t in nettest ping fetch; do
+    [ -f /HBpersistence/forge_bin/$t ] && cp /HBpersistence/forge_bin/$t /dev/shmem/$t 2>> "$LOG" && chmod 755 /dev/shmem/$t
+done
+set -- $(route -n show 2>/dev/null | sed -n 's/^default  *\([0-9][0-9.]*\).*/\1/p')
+DGW="$1"
+if [ -z "$DGW" ]; then
+    [ -x /dev/shmem/nettest ] && echo "forge_net: no default route -- internet check skipped" >> "$LOG"
+else
+    if [ -x /dev/shmem/ping ]; then
+        echo "forge_net: gateway check:" >> "$LOG"
+        /dev/shmem/ping -c 2 "$DGW" >> "$LOG" 2>&1
+        echo "forge_net: gateway check exit $?" >> "$LOG"
+    fi
+    if [ -x /dev/shmem/nettest ]; then
         echo "forge_net: internet check:" >> "$LOG"
         /dev/shmem/nettest www.google.com 80 >> "$LOG" 2>&1
         echo "forge_net: internet check exit $?" >> "$LOG"
-    else
-        echo "forge_net: no default route -- internet check skipped" >> "$LOG"
     fi
 fi
 echo "forge_net: done" >> "$LOG"

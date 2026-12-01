@@ -1,6 +1,6 @@
 {
     "name": "usb-net",
-    "version": "1.4.0",
+    "version": "1.5.0",
     "description": "Universal ASIX USB-Ethernet driver for PCM 3.1 / MMI3G+ / RNS-850. Supports AX88772 / 772A / 772B / 772C (and 88178 + Linksys/NetGear rebadges) by activating Harman's own AX88772B init path from later firmware. Brings up the link, gets DHCP (or your static address, or the fixed Iris Wi-Fi dongle profile), sets up internet (default route + DNS) when there is a gateway, and enables telnet. 'This session only' loads from USB and never modifies the firmware: a restart undoes it. 'Every boot' (beta, PCM 3.1) also keeps the network and telnet after every restart with no stick, by adding a few small files to /HBpersistence; 'Remove the boot setup' takes them out again.",
     "author": "dspl1236",
     "status": "tested",
@@ -28,6 +28,12 @@
         },
         {
             "path": "bin/nettest"
+        },
+        {
+            "path": "bin/ping"
+        },
+        {
+            "path": "bin/fetch"
         }
     ],
     "options": {
