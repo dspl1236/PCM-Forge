@@ -1540,11 +1540,16 @@ function tkGenerateRunSh(selected, manifest) {
     '',
   ];
 
-  // Each module: call its standalone script
+  // Each module: call its standalone script. The status screen shows which
+  // module is running (a sweeping bar) until the module reports its own steps.
+  const runnable = selected.filter(m => manifest.modules[m] && manifest.modules[m].run_script);
   for (const modName of selected) {
     const mod = manifest.modules[modName];
     if (!mod || !mod.run_script) continue;
     lines.push('# --- Module: ' + modName + ' ---');
+    const title = (TK_NAMES[modName] || modName).replace(/[^A-Za-z0-9 ._-]/g, '');
+    const nth = runnable.length > 1 ? ' (' + (runnable.indexOf(modName) + 1) + ' of ' + runnable.length + ')' : '';
+    lines.push('echo "' + title + nth + '" > "${TMPD}/forge_progress" 2>/dev/null');
     lines.push('if [ -f "${USBROOT}/scripts/' + mod.run_script + '" ]; then');
     // Pass module options as script arguments
     let extraArgs = '';

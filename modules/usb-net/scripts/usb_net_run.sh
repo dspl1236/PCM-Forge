@@ -58,6 +58,8 @@ fi
 DTSTAMP=$(date +%Y%m%d_%H%M%S 2>/dev/null || echo nodate)
 LOG="${USBROOT}/pcm_usbnet_${DTSTAMP}.txt"
 TMPD=/tmp; [ -d /fs/tmpfs ] && TMPD=/fs/tmpfs
+# status screen: forge_splash shows this line ("n/m step") under its progress bar
+prog() { echo "$1" > "$TMPD/forge_progress" 2>/dev/null; }
 
 echo "PCM-Forge usb-net (universal) — $(date 2>/dev/null)" > "$LOG"
 echo "driver=$DRVPATH  mode=$MODE" >> "$LOG"
@@ -65,6 +67,7 @@ echo "driver=$DRVPATH  mode=$MODE" >> "$LOG"
 SCR="${USBROOT}/scripts"
 [ -f "$SCR/net_boot_setup.sh" ] || SCR="${USBROOT}/scripts/USBNet"
 if [ "$MODE" = "remove" ]; then
+    prog "1/1 Removing the boot setup"
     R=$(ksh "$SCR/net_boot_setup.sh" remove "$LOG" 2>>"$LOG")
     case "$R" in
         removed)      M="boot setup removed: after the next restart the PCM is back to how it was" ;;
@@ -77,6 +80,7 @@ if [ "$MODE" = "remove" ]; then
 fi
 if [ -z "$DRVPATH" ]; then echo "[ERR] ${DRV} not found on USB" >> "$LOG"; exit 1; fi
 
+prog "1/6 Loading the USB network driver"
 # --- an AX88772 / 772A is loaded by the PCM itself on plug-in (its own
 #     devn-asix.so, netif=5 -> en5, 192.168.0.90): then use that, load nothing ---
 STOCK_IF=""
@@ -104,6 +108,7 @@ IFACE="$STOCK_IF"
     ifconfig "$ifc" >/dev/null 2>&1 && IFACE="$ifc" && break
 done
 echo "[..] interface=${IFACE:-NONE}" >> "$LOG"
+if [ -n "$IFACE" ]; then prog "2/6 Adapter found: $IFACE"; else prog "2/6 No adapter plugged in"; fi
 [ -n "$IFACE" ] && echo "[..] MAC: $(ifconfig "$IFACE" 2>/dev/null | sed -n 's/.*address: *//p')" >> "$LOG"
 
 # --- internet: default route + DNS, in every mode. The PCM has sed and grep
@@ -129,6 +134,7 @@ net_internet() {    # $1 gateway (empty: take the DHCP one), $2 DNS (empty: the 
 # --- address: static | dhcp (lte = dhcp: every mode now sets up internet) ---
 if [ -n "$IFACE" ]; then
     if [ "$MODE" = "static" ]; then
+        prog "3/6 Setting address $STATIC_IP"
         # a DHCP client still running (the PCM's own after a DHCP boot, or an
         # earlier stick) would put its address back at the next lease renewal
         if pidin -p dhcp.client arg 2>/dev/null | grep -q "dhcp.client"; then
@@ -140,6 +146,7 @@ if [ -n "$IFACE" ]; then
         echo "[..] static $STATIC_IP/$STATIC_MASK" >> "$LOG"
         net_internet "$STATIC_GW" "$DNS"
     else
+        prog "3/6 Getting an address (DHCP)"
         # -m: the router's DNS servers go to memory (/etc is read-only)
         dhcp.client -i "$IFACE" -m >> "$LOG" 2>&1 &
         k=0
@@ -155,12 +162,14 @@ if [ -n "$IFACE" ]; then
 fi
 
 # --- enable telnet: inetd (port 23) + raw root shell on 2323 (session only) ---
+prog "4/6 Starting telnet"
 slay -f inetd 2>/dev/null; sleep 1
 /usr/sbin/inetd 2>/dev/null &
 echo "2323 stream tcp nowait root /bin/ksh ksh -i" > /dev/shmem/inetd_2323.conf
 /usr/sbin/inetd /dev/shmem/inetd_2323.conf 2>/dev/null &
 
 # --- record result back to the USB ---
+prog "5/6 Checking the internet"
 {
     echo ""; echo "--- ifconfig ---"; ifconfig 2>&1
     echo ""; echo "--- driver log ---"
@@ -205,6 +214,7 @@ if [ -n "$BOOT" ]; then
             echo "[..] no adapter plugged in: installing with the universal driver (works for any supported adapter)" >> "$LOG"
         fi
     fi
+    prog "6/6 Saving the every-boot setup"
     if [ -z "$DRIVER" ]; then
         DONE="boot setup NOT installed: no driver chosen"
     else
