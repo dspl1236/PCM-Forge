@@ -78,7 +78,7 @@ def test_the_web_app_offers_both_iris_choices():
     for v in ("iris", "boot-iris"):
         assert "10.42.0.2" in vals[v]["label"] and "1.1.1.1" in vals[v]["label"]
         assert "pages.hausofdub.com/dspl1236/Iris-AirASIX/" in vals[v]["note"]
-        assert "not tested" in vals[v]["note"]
+        assert "Tested online in a PCM 3.1" in vals[v]["note"]
     assert vals["boot-iris"]["group"] == vals["boot-static"]["group"]
     assert "boot-iris" in meta["options"]["adapter"]["show_when"]["mode"]
 

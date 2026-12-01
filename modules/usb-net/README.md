@@ -144,14 +144,13 @@ static address, telnet at ~30 s and 2323 at ~60 s after the screen.
 A device that presents itself as a plain **AX88772** (`0b95:7720`), such as a Wi-Fi-to-USB bridge, is driven like
 any adapter: the PCM's own driver already knows that ID. Use **DHCP** (this session or *Every boot*); the module
 takes the default route and DNS from the bridge. The bridge has to serve DHCP with a router and a DNS server, on a
-subnet that differs from the network it joins. No Wi-Fi bridge has been tested in a car yet.
+subnet that differs from the network it joins.
 
-One such bridge is **Iris-AirASIX**, an ESP32-S3 dongle (car side `10.42.0.1/24`, so the unit gets `10.42.0.2`): [web installer](https://pages.hausofdub.com/dspl1236/Iris-AirASIX/) (Chrome or Edge on a computer), [user guide](https://pages.hausofdub.com/dspl1236/Iris-AirASIX/guide.html) and [source](https://github.com/dspl1236/Iris-AirASIX). It works as a USB network adapter on a PC.
+One such bridge is **Iris-AirASIX**, an ESP32-S3 dongle (car side `10.42.0.1/24`, so the unit gets `10.42.0.2`): [web installer](https://pages.hausofdub.com/dspl1236/Iris-AirASIX/) (Chrome or Edge on a computer), [user guide](https://pages.hausofdub.com/dspl1236/Iris-AirASIX/guide.html) and [source](https://github.com/dspl1236/Iris-AirASIX). Tested online in a Porsche PCM 3.1 (958.2 Cayenne) with **Every boot · Iris**: ping 1.1.1.1 about 18 ms, HTTP OK, about 4 Mbit/s to the LAN.
 
 The **Iris** choice (this session or *Every boot*) sets that fixed address: `10.42.0.2/24` with Iris as the
 gateway (`10.42.0.1`) and `1.1.1.1` for DNS, as Iris has no DNS server of its own (`8.8.8.8` is the fallback).
-DHCP works with Iris too; the fixed `.2` also keeps Iris's remote telnet forward working. The USB link is proven
-on a PCM 3.1; internet through Iris in a car is not tested yet.
+DHCP works with Iris too; the fixed `.2` also keeps Iris's remote telnet forward working.
 
 ## Blank-EEPROM clones
 A few ultra-cheap clones ship with **no MAC programmed**, so *any* driver reads a garbage MAC
