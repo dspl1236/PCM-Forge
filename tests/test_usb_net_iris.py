@@ -138,3 +138,14 @@ def test_the_shipped_tools_are_qnx_sh4_programs():
         assert b"/usr/lib/ldqnx.so.2" in data and b"libsocket.so.2" in data
     src = Path(__file__).resolve().parents[1] / "tools" / "sh4-toolchain"
     assert (src / "ping.c").exists() and (src / "fetch.c").exists()
+
+
+def test_a_fixed_gateway_replaces_a_stale_default_route():
+    # seen on a car: the default route from an earlier static setup stayed, so a
+    # new gateway (Iris) was never used and the internet check failed
+    for name in ("usb_net_run.sh", "forge_net.sh"):
+        text = (MOD / "scripts" / name).read_text(encoding="utf-8")
+        body = text[text.index("net_internet() {"):]
+        body = body[:body.index("\n}\n")]
+        assert "route delete default" in body, name
+        assert body.index("route delete default") < body.index("route add default"), name

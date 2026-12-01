@@ -31,6 +31,14 @@ net_internet() {    # $1 gateway (empty: take the DHCP one). Default route + DNS
         echo "forge_net: no gateway -- local network only (static: fill in the gateway for internet)" >> "$LOG"
         return
     fi
+    # a fixed gateway replaces any other default route already there
+    if [ -n "$1" ]; then
+        set -- $(route -n show 2>/dev/null | sed -n 's/^default  *\([0-9][0-9.]*\).*/\1/p')
+        if [ -n "$1" ] && [ "$1" != "$G" ]; then
+            route delete default >> "$LOG" 2>&1
+            echo "forge_net: replaced the old default route via $1" >> "$LOG"
+        fi
+    fi
     route -n show 2>/dev/null | grep -q "^default" || route add default "$G" >> "$LOG" 2>&1
     # DNS: DNS from the conf if set (Iris: 1.1.1.1, it has no DNS server of its
     # own), else the router (routers forward DNS); then 8.8.8.8. /etc is read-only,

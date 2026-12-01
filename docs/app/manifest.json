@@ -229,7 +229,7 @@
         },
         {
           "path": "scripts/forge_net.sh",
-          "size": 6215
+          "size": 6594
         },
         {
           "path": "scripts/net_boot_setup.sh",
@@ -237,7 +237,7 @@
         },
         {
           "path": "scripts/usb_net_run.sh",
-          "size": 12491
+          "size": 12896
         }
       ]
     }
