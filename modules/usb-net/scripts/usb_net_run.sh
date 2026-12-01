@@ -11,7 +11,10 @@
 #   usb_net_run.sh USBROOT MODE [IP] [MASK] [GATEWAY] [ADAPTER]
 #   MODE: dhcp | static (lte = dhcp)       this session only (until a restart)
 #         every mode sets the default route + DNS when there is a gateway
-#         boot-dhcp | boot-static          also at every boot, with no stick
+#         iris                             static for the Iris Wi-Fi dongle:
+#                                          10.42.0.2/24, gw 10.42.0.1, DNS 1.1.1.1
+#         boot-dhcp | boot-static | boot-iris
+#                                          also at every boot, with no stick
 #                                          (net_boot_setup.sh: small files in
 #                                          /HBpersistence, undone by "remove")
 #         remove                           undo the boot setup
@@ -25,10 +28,20 @@ STATIC_MASK="${4:-${STATIC_MASK:-255.255.255.0}}"
 STATIC_GW="${5:-${STATIC_GW:-}}"
 ADAPTER="${6:-auto}"
 BOOT=""
+DNS=""                                         # empty: the gateway, then 8.8.8.8
+IRIS=0
 case "$MODE" in
     boot-dhcp)   BOOT=dhcp;   MODE=dhcp ;;
     boot-static) BOOT=static; MODE=static ;;
+    iris)        MODE=static; IRIS=1 ;;
+    boot-iris)   BOOT=static; MODE=static; IRIS=1 ;;
 esac
+# Iris (Wi-Fi-to-USB dongle, an AX88772 to the PCM): its car side is fixed at
+# 10.42.0.1/24 and its remote-access forward goes to .2. It has no DNS server
+# of its own (its DHCP hands out 1.1.1.1), so DNS must not point at 10.42.0.1.
+if [ $IRIS -eq 1 ]; then
+    STATIC_IP=10.42.0.2; STATIC_MASK=255.255.255.0; STATIC_GW=10.42.0.1; DNS=1.1.1.1
+fi
 USBROOT="$1"
 [ -z "$USBROOT" ] && USBROOT="/fs/usb0"
 
@@ -100,16 +113,17 @@ default_gw() {
     set -- $(route -n show 2>/dev/null | sed -n 's/^default  *\([0-9][0-9.]*\).*/\1/p')
     echo "$1"
 }
-net_internet() {    # $1 gateway (empty: take the DHCP one)
+net_internet() {    # $1 gateway (empty: take the DHCP one), $2 DNS (empty: the gateway)
     G="$1"; [ -z "$G" ] && G=$(default_gw)
     if [ -z "$G" ]; then
         echo "[..] internet: no gateway -- local network only (static: fill in the gateway for internet)" >> "$LOG"
         return
     fi
     route -n show 2>/dev/null | grep -q "^default" || route add default "$G" >> "$LOG" 2>&1
-    { echo "nameserver $G"; echo "nameserver 8.8.8.8"; } > /dev/shmem/forge_resolv.conf
+    N="${2:-$G}"
+    { echo "nameserver $N"; echo "nameserver 8.8.8.8"; } > /dev/shmem/forge_resolv.conf
     grep -q nameserver /etc/resolv.conf 2>/dev/null || ln -sP /dev/shmem/forge_resolv.conf /etc/resolv.conf >> "$LOG" 2>&1
-    echo "[..] internet: via $G (DNS $G, 8.8.8.8)" >> "$LOG"
+    echo "[..] internet: via $G (DNS $N, 8.8.8.8)" >> "$LOG"
 }
 
 # --- address: static | dhcp (lte = dhcp: every mode now sets up internet) ---
@@ -124,7 +138,7 @@ if [ -n "$IFACE" ]; then
         fi
         ifconfig "$IFACE" "$STATIC_IP" netmask "$STATIC_MASK" up
         echo "[..] static $STATIC_IP/$STATIC_MASK" >> "$LOG"
-        net_internet "$STATIC_GW"
+        net_internet "$STATIC_GW" "$DNS"
     else
         # -m: the router's DNS servers go to memory (/etc is read-only)
         dhcp.client -i "$IFACE" -m >> "$LOG" 2>&1 &
@@ -198,7 +212,7 @@ if [ -n "$BOOT" ]; then
         mkdir -p "$TMPD/forge_boot"
         cp "$SCR/forge_net.sh" "$TMPD/forge_boot/" 2>>"$LOG"
         cp "$DRVPATH" "$TMPD/forge_boot/" 2>>"$LOG"
-        R=$(ksh "$SCR/net_boot_setup.sh" install "$LOG" "$DRIVER" "$BOOT" "$STATIC_IP" "$STATIC_MASK" "$STATIC_GW" "$TMPD/forge_boot" 2>>"$LOG")
+        R=$(ksh "$SCR/net_boot_setup.sh" install "$LOG" "$DRIVER" "$BOOT" "$STATIC_IP" "$STATIC_MASK" "$STATIC_GW" "$TMPD/forge_boot" "$DNS" 2>>"$LOG")
         rm -rf "$TMPD/forge_boot"
         case "$R" in
             installed) DONE="boot setup installed ($DRIVER driver, $ADESC): network + telnet come back after every restart"

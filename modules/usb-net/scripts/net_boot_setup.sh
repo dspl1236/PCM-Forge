@@ -1,7 +1,7 @@
 #!/bin/ksh
 # net_boot_setup.sh -- install or remove usb-net's "every boot" setup.
 #
-#   net_boot_setup.sh install LOG DRIVER ADDR IP MASK GW SRCDIR
+#   net_boot_setup.sh install LOG DRIVER ADDR IP MASK GW SRCDIR [DNS]
 #   net_boot_setup.sh remove  LOG
 #
 # DRIVER = stock (772/772A, loaded by the PCM itself) | universal (772B/772C)
@@ -49,7 +49,7 @@ putbin() {
 
 case "$ACT" in
 install)
-    DRIVER="$3"; ADDR="$4"; IP="$5"; MASK="${6:-255.255.255.0}"; GW="$7"; SRC="$8"
+    DRIVER="$3"; ADDR="$4"; IP="$5"; MASK="${6:-255.255.255.0}"; GW="$7"; SRC="$8"; DNS="$9"
     [ -f "$SRC/forge_net.sh" ] || { note "FAILED: forge_net.sh not on the stick"; exit 1; }
 
     # how the car was before the very first install (kept across reinstalls)
@@ -69,6 +69,7 @@ ADDR=$ADDR
 IP=$IP
 MASK=$MASK
 GW=$GW
+DNS=$DNS
 SHELL2323=1"
     if [ "$DRIVER" = "universal" ]; then
         if [ -f "$SRC/devn-asix-universal.so" ]; then putbin "$SRC/devn-asix-universal.so" $P/devn-asix-universal.so

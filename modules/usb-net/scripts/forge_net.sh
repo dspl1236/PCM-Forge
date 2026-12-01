@@ -14,7 +14,7 @@
 CONF=/HBpersistence/forge_net.conf
 LOG=/dev/shmem/forge_net.log
 SLEEP=sleep; [ -x /proc/boot/sleep ] && SLEEP=/proc/boot/sleep
-DRIVER=stock; ADDR=static; IP=192.168.0.95; MASK=255.255.255.0; GW=""; SHELL2323=1
+DRIVER=stock; ADDR=static; IP=192.168.0.95; MASK=255.255.255.0; GW=""; DNS=""; SHELL2323=1
 [ -f "$CONF" ] && . "$CONF"
 UDRV=/HBpersistence/devn-asix-universal.so
 
@@ -32,12 +32,14 @@ net_internet() {    # $1 gateway (empty: take the DHCP one). Default route + DNS
         return
     fi
     route -n show 2>/dev/null | grep -q "^default" || route add default "$G" >> "$LOG" 2>&1
-    # DNS: the router first (routers forward DNS), then 8.8.8.8. /etc is read-only,
+    # DNS: DNS from the conf if set (Iris: 1.1.1.1, it has no DNS server of its
+    # own), else the router (routers forward DNS); then 8.8.8.8. /etc is read-only,
     # so the file lives in RAM and a pathname link puts it at /etc/resolv.conf
     # (gone after a restart; this script makes it again at every boot)
-    { echo "nameserver $G"; echo "nameserver 8.8.8.8"; } > /dev/shmem/forge_resolv.conf
+    N="${DNS:-$G}"
+    { echo "nameserver $N"; echo "nameserver 8.8.8.8"; } > /dev/shmem/forge_resolv.conf
     grep -q nameserver /etc/resolv.conf 2>/dev/null || ln -sP /dev/shmem/forge_resolv.conf /etc/resolv.conf >> "$LOG" 2>&1
-    echo "forge_net: internet via $G (DNS $G, 8.8.8.8)" >> "$LOG"
+    echo "forge_net: internet via $G (DNS $N, 8.8.8.8)" >> "$LOG"
 }
 
 findif() {          # the adapter's interface, if one is up

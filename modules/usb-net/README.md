@@ -55,11 +55,11 @@ In the web app's Toolkit, **What to do** picks one of:
 
 | Choice | What it does |
 |---|---|
-| **This session only**: DHCP / Static | Loads from the stick, nothing written to the PCM. A restart undoes it; insert the stick again after each restart. |
-| **Every boot**: Auto adapter · DHCP / Auto adapter · static (beta, PCM 3.1) | The same, and it stays after every restart with no stick. |
+| **This session only**: DHCP / Static / Iris | Loads from the stick, nothing written to the PCM. A restart undoes it; insert the stick again after each restart. |
+| **Every boot**: Auto adapter · DHCP / static / Iris (beta, PCM 3.1) | The same, and it stays after every restart with no stick. |
 | **Remove the boot setup** | Undoes *Every boot* and puts the PCM's own settings back. |
 
-Static shows the IP address, netmask and an optional gateway. Under **Advanced**, the adapter
+Static shows the IP address, netmask and an optional gateway. **Iris** is a fixed static profile for the Iris Wi-Fi dongle (see [Wi-Fi bridges](#wi-fi-bridges)): `10.42.0.2/24`, gateway `10.42.0.1`, DNS `1.1.1.1`. Under **Advanced**, the adapter
 driver can be forced (Auto-detect is the default).
 
 With Auto-detect, the stick checks the adapter that's plugged in. If none is, it installs with
@@ -135,6 +135,11 @@ takes the default route and DNS from the bridge. The bridge has to serve DHCP wi
 subnet that differs from the network it joins. No Wi-Fi bridge has been tested in a car yet.
 
 One such bridge is **Iris-AirASIX**, an ESP32-S3 dongle (car side `10.42.0.1/24`, so the unit gets `10.42.0.2`): [web installer](https://pages.hausofdub.com/dspl1236/Iris-AirASIX/) (Chrome or Edge on a computer), [user guide](https://pages.hausofdub.com/dspl1236/Iris-AirASIX/guide.html) and [source](https://github.com/dspl1236/Iris-AirASIX). It works as a USB network adapter on a PC.
+
+The **Iris** choice (this session or *Every boot*) sets that fixed address: `10.42.0.2/24` with Iris as the
+gateway (`10.42.0.1`) and `1.1.1.1` for DNS, as Iris has no DNS server of its own (`8.8.8.8` is the fallback).
+DHCP works with Iris too; the fixed `.2` also keeps Iris's remote telnet forward working. The USB link is proven
+on a PCM 3.1; internet through Iris in a car is not tested yet.
 
 ## Blank-EEPROM clones
 A few ultra-cheap clones ship with **no MAC programmed**, so *any* driver reads a garbage MAC
