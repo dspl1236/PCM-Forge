@@ -205,11 +205,11 @@
       "files": [
         {
           "path": "README.md",
-          "size": 10275
+          "size": 10575
         },
         {
           "path": "module.json",
-          "size": 8678
+          "size": 8520
         },
         {
           "path": "bin/devn-asix-universal.so",
@@ -221,15 +221,15 @@
         },
         {
           "path": "scripts/forge_net.sh",
-          "size": 5036
+          "size": 5731
         },
         {
           "path": "scripts/net_boot_setup.sh",
-          "size": 5641
+          "size": 6495
         },
         {
           "path": "scripts/usb_net_run.sh",
-          "size": 11688
+          "size": 11960
         }
       ]
     }

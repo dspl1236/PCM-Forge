@@ -81,3 +81,42 @@ def test_the_web_app_offers_both_iris_choices():
         assert "not tested" in vals[v]["note"]
     assert vals["boot-iris"]["group"] == vals["boot-static"]["group"]
     assert "boot-iris" in meta["options"]["adapter"]["show_when"]["mode"]
+
+
+@pytest.mark.skipif(SH is None, reason="no usable POSIX shell")
+def test_every_boot_leaves_nettest_and_remove_takes_it_out(tmp_path):
+    """net_boot_setup.sh against a scratch /HBpersistence (FORGE_P): the install
+    leaves forge_bin/nettest and the DNS, a second run rewrites nothing, and
+    Remove deletes the tool with the rest."""
+    import os
+    p, t, src = tmp_path / "hbp", tmp_path / "tmp", tmp_path / "stick"
+    for d in (p, t, src):
+        d.mkdir()
+    (p / "debugTools.sh").write_bytes(b"#!/bin/ksh\n")
+    (src / "forge_net.sh").write_bytes((MOD / "scripts" / "forge_net.sh").read_bytes())
+    (src / "nettest").write_bytes(b"\x7fELF" + b"\0" * 1000)
+    env = dict(os.environ, FORGE_P=str(p).replace("\\", "/"), FORGE_TMP=str(t).replace("\\", "/"))
+    setup = str(MOD / "scripts" / "net_boot_setup.sh").replace("\\", "/")
+
+    def run(*args):
+        out = subprocess.run([SH, setup, *args], capture_output=True, text=True, timeout=60, env=env)
+        assert out.returncode == 0, out.stderr
+        return out.stdout.strip()
+
+    install = ("install", "/dev/null", "stock", "static", "10.42.0.2", "255.255.255.0",
+               "10.42.0.1", str(src).replace("\\", "/"), "1.1.1.1")
+    assert run(*install) == "installed"
+    assert (p / "forge_bin" / "nettest").read_bytes() == (src / "nettest").read_bytes()
+    assert "\nDNS=1.1.1.1\n" in (p / "forge_net.conf").read_text()
+    assert run(*install) == "unchanged"
+    assert run("remove", "/dev/null") == "removed"
+    assert not (p / "forge_bin").exists() and not (p / "forge_net.conf").exists()
+    assert run("remove", "/dev/null") == "notinstalled"
+
+
+def test_forge_net_checks_the_internet_at_boot():
+    boot = (MOD / "scripts" / "forge_net.sh").read_text(encoding="utf-8")
+    assert "NT=/HBpersistence/forge_bin/nettest" in boot
+    assert "/dev/shmem/nettest www.google.com 80" in boot
+    # after the 2323 shell, so a slow lookup never holds up the shell
+    assert boot.index("inetd_2323.conf") < boot.index("internet check:")

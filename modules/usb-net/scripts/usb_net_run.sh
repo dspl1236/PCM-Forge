@@ -222,6 +222,10 @@ if [ -n "$BOOT" ]; then
         mkdir -p "$TMPD/forge_boot"
         cp "$SCR/forge_net.sh" "$TMPD/forge_boot/" 2>>"$LOG"
         cp "$DRVPATH" "$TMPD/forge_boot/" 2>>"$LOG"
+        # nettest stays on the unit too: forge_net checks the internet with it at every boot
+        for c in "${USBROOT}/bin/nettest" "${USBROOT}/scripts/USBNet/nettest"; do
+            [ -f "$c" ] && { cp "$c" "$TMPD/forge_boot/nettest" 2>>"$LOG"; break; }
+        done
         R=$(ksh "$SCR/net_boot_setup.sh" install "$LOG" "$DRIVER" "$BOOT" "$STATIC_IP" "$STATIC_MASK" "$STATIC_GW" "$TMPD/forge_boot" "$DNS" 2>>"$LOG")
         rm -rf "$TMPD/forge_boot"
         case "$R" in
