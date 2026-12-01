@@ -134,6 +134,8 @@ any adapter: the PCM's own driver already knows that ID. Use **DHCP** (this sess
 takes the default route and DNS from the bridge. The bridge has to serve DHCP with a router and a DNS server, on a
 subnet that differs from the network it joins. No Wi-Fi bridge has been tested in a car yet.
 
+One such bridge is **Iris-AirASIX**, an ESP32-S3 dongle (car side `10.42.0.1/24`, so the unit gets `10.42.0.2`): [web installer](https://pages.hausofdub.com/dspl1236/Iris-AirASIX/) (Chrome or Edge on a computer) and [user guide](https://pages.hausofdub.com/dspl1236/Iris-AirASIX/guide.html). It works as a USB network adapter on a PC.
+
 ## Blank-EEPROM clones
 A few ultra-cheap clones ship with **no MAC programmed**, so *any* driver reads a garbage MAC
 (no ARP). For those, use the **MAC-fix variant** (`devn-asix-772b-macfix.so`), which forces a
