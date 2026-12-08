@@ -133,6 +133,11 @@ So the first time another module needs to run at boot, move to a shared layout:
 Moving existing usb-net installs over is a normal reinstall: `net_boot_setup.sh` already writes
 only what changed. Teach it to replace the old `forge_net.sh` line with the shared one.
 
+**online-services** (the second boot feature) does not need that yet: it adds its own line
+(`aha_hook.sh`) with its own backup (`debugTools.sh.aha-orig`), needs no flag (no telnet), and
+each module's Remove strips only its own line, so neither undoes the other. The shared layout is
+still the plan for the first module that needs a shared flag.
+
 Only the firmware images are never touched. **Every boot leaves telnet (23) and a root shell
 (2323) open with no password** on whatever network the adapter is cabled to; use it only on a
 network you trust.

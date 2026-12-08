@@ -95,6 +95,7 @@ def build_manifest():
             'script_dir': mod_meta.get('script_dir'),
             'installs_to_flash': mod_meta.get('installs_to_flash', False),
             'compatible': mod_meta.get('compatible', []),
+            'requires': mod_meta.get('requires', []),
             'options': mod_meta.get('options', {}),
             'files': files,
         }

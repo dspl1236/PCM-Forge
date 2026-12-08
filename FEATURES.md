@@ -18,7 +18,7 @@ All 28 features the Porsche PCM 3.1 can unlock and what each one actually does i
 | 8 | Satellite Radio (SDARS) | 0x0108 | SiriusXM tuner (US-spec cars) |
 | 9 | HD Radio Tuner | 0x010f | HD Radio tuner (US-spec cars) |
 | 10 | DAB Digital Radio | 0x0110 | DAB tuner (EU-spec cars) |
-| 11 | Online Services | 0x0111 | Telematics module + SIM |
+| 11 | Online Services | 0x0111 | Internet on the PCM (the Online Services module) |
 | 12 | Individual Memory (INDMEM) | 0x010d | Memory-seat hardware |
 | 13 | Compass (KOMP) | 0x0106 | None — software-only |
 | 14 | Electronic Logbook (FB) | 0x0103 | None — software-only |
@@ -150,12 +150,12 @@ DAB+/DAB digital radio for EU and select Asia-Pacific markets.
 
 **SWID/SubID:** `0x0111` / `0x0001` (Google) or `0x0002` (Bing)
 
-Porsche Connect / Car Connect services: remote door lock, remote start (where legal), POI search, traffic overlays on nav.
+The PCM's online POI search (NAVI › POI › Online search), online weather and, in some countries, online traffic. They were never a connection of the PCM's own: the PCM asked Harman's **Aha** app on the driver's phone (over Bluetooth), and that app and its servers are gone, so the Online search button stays greyed out. The **Online Services** toolkit module ([modules/online-services](modules/online-services/README.md)) puts a stand-in for the app on the PCM itself and answers the search and the weather over the PCM's own internet (USB Ethernet). Porsche Car Connect (remote lock, the app) is a separate telematics module, not this feature.
 
 **Search provider:** activating it also turns on the Aha app link over the iPhone connection (`/HBpersistence/ipod/eaf-aha-enabled.cfg`), and the SubID picks the provider its search uses: `0x0001` Google, `0x0002` Bing. Any other value falls back to Google (5 factory records carry `0x0000`).
 
 
-**Hardware check:** Requires telematics control unit (TCU) with cellular modem + SIM. Most PCM 3.1 cars have hardware; SIM provisioning is the hard part now that 3G networks are sunset in the US.
+**Hardware check:** none for the activation itself; the firmware has to offer it (the facelift's v4.76 does). To use it today: internet on the PCM (the USB Ethernet module) and the Online Services module.
 
 ## 12. Individual Memory (INDMEM)
 

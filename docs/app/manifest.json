@@ -1,5 +1,5 @@
 {
-  "generated": "2026-12-01",
+  "generated": "2026-12-08",
   "branch": "main",
   "raw_url_base": "https://raw.githubusercontent.com/dspl1236/PCM-Forge/main/",
   "core_files": {
@@ -23,6 +23,7 @@
       "compatible": [
         "PCM3.1"
       ],
+      "requires": [],
       "options": {},
       "files": [
         {
@@ -39,6 +40,70 @@
         }
       ]
     },
+    "online-services": {
+      "status": "beta",
+      "description": "Brings the PCM 3.1's own online services back with no phone: <b>NAVI &gt; POI &gt; Online search</b> (places from OpenStreetMap, with routes to them) and the online weather. The PCM asked Harman's Aha phone app for these, and that app and its servers are gone; this module puts a small stand-in for it on the PCM itself, which answers over the PCM's own internet. <b>Needs the USB Ethernet module</b> with internet (for every boot: its <i>Every boot</i> mode), and the <b>Online Services</b> activation (Codes tab, on firmware that has it). 'Every boot' adds a few small files and one line in /HBpersistence (never the firmware); 'Remove' takes them out again.",
+      "standalone": true,
+      "run_script": "online_run.sh",
+      "script_dir": "/scripts/OnlineServices",
+      "installs_to_flash": true,
+      "compatible": [
+        "PCM3.1"
+      ],
+      "requires": [
+        "usb-net"
+      ],
+      "options": {
+        "mode": {
+          "label": "What to do",
+          "type": "select",
+          "default": "install",
+          "values": [
+            {
+              "value": "install",
+              "label": "Every boot \u2014 stays after a restart",
+              "short": "Every boot",
+              "note": "Copies aha_online (about 150 KB) and aha_hook.sh to /HBpersistence and adds one line to debugTools.sh (backup: debugTools.sh.aha-orig). At every boot it waits up to 10 minutes for internet (an address on the USB Ethernet adapter and a gateway), then starts. Set up <b>USB Ethernet \u00b7 Every boot</b> too (on this stick or an earlier one), or there is no internet after a restart.<br><br><b>Privacy:</b> what you search for and the car's rough position (to about 10 m, never the VIN) go to OpenStreetMap's Nominatim over HTTPS; the same position, for the forecast, to Open-Meteo (plain HTTP). Both are free public services with fair-use limits (about one search a second)."
+            },
+            {
+              "value": "session",
+              "label": "This session only (until a restart)",
+              "short": "This session",
+              "note": "Runs from RAM: nothing is written to the PCM, and a restart undoes it. Needs internet now: tick USB Ethernet on this stick too, or have its Every boot set up.<br><br><b>Privacy:</b> what you search for and the car's rough position (to about 10 m, never the VIN) go to OpenStreetMap's Nominatim over HTTPS; the same position, for the forecast, to Open-Meteo (plain HTTP)."
+            },
+            {
+              "value": "remove",
+              "label": "Remove",
+              "short": "Remove",
+              "group": "Undo",
+              "note": "Stops aha_online, takes its files out of /HBpersistence and its line out of debugTools.sh (only that line: USB Ethernet's own boot setup stays). After the next restart the online search is greyed out again, as stock."
+            }
+          ]
+        }
+      },
+      "files": [
+        {
+          "path": "README.md",
+          "size": 4110
+        },
+        {
+          "path": "module.json",
+          "size": 3325
+        },
+        {
+          "path": "bin/aha_online",
+          "size": 153936
+        },
+        {
+          "path": "scripts/aha_hook.sh",
+          "size": 1692
+        },
+        {
+          "path": "scripts/online_run.sh",
+          "size": 7940
+        }
+      ]
+    },
     "sysinfo": {
       "status": "ready",
       "description": "Full system dump: takes several minutes, so wait for DONE on the screen before pulling the stick (each finished section is listed in pcm_ran.txt, so an early pull shows how far it got). For a quick VIN and activation check, use the USB Stick tab's Diagnostic mode instead. Comprehensive PCM 3.1 diagnostic. Captures the system log (full + severity-filtered) with boot sequence, boot gates, errors and amplifier detection; the crash record; storage map with partition tables and drive geometry; amplifier resolution (which sound profile is actually live, and whether it matches the flag); odometer and vehicle data; activation codes; software identity and update history; service manager and listening ports; a full restorable /HBpersistence backup; plus the hardware/IPC/CAN/DSI device-tree probe. Read-only -- nothing on the car is modified. Also dumps the DSI service registry from /srv/servicebroker -- the broker's entire live list of registered interfaces and their versions, which no devctl can enumerate -- and the Bluetooth bring-up chain (serfpga, phone-db gate, scp_pss, address-book size, boot-hook and trace-profile presence), which is what determines whether the unit can pick Bluetooth at startup at all.",
@@ -49,6 +114,7 @@
       "compatible": [
         "PCM3.1"
       ],
+      "requires": [],
       "options": {},
       "files": [
         {
@@ -77,6 +143,7 @@
         "MMI3G+",
         "RNS850"
       ],
+      "requires": [],
       "options": {
         "mode": {
           "label": "What to do",
@@ -205,11 +272,11 @@
       "files": [
         {
           "path": "README.md",
-          "size": 11096
+          "size": 11615
         },
         {
           "path": "module.json",
-          "size": 8587
+          "size": 8751
         },
         {
           "path": "bin/devn-asix-universal.so",

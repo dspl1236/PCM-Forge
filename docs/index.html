@@ -1347,6 +1347,7 @@ async function tkFetchManifest() {
       'sysinfo': { status: 'ready', description: 'Full system dump: takes several minutes, so wait for DONE on the screen before pulling the stick (each finished section is listed in pcm_ran.txt, so an early pull shows how far it got). For a quick VIN and activation check, use the USB Stick tab’s Diagnostic mode instead. Complete PCM 3.1 diagnostic: version, VIN, processes, network, credentials, CVALUE/persistence backup, display stack, boot screens, debug tools. Read-only, no changes to car.', run_script: 'sysinfo_run.sh', script_dir: '/scripts/SysInfo', files: [{path:'scripts/sysinfo_run.sh'},{path:'scripts/sysinfo_dump.sh'}] },
       'flash-backup': { status: 'beta', description: 'Takes about 1–2 minutes: leave the stick in until DONE. Copies the PCM’s whole 64 MB flash to the stick as pcm_flash.bin, plus the activation file and stored VIN. Read-only (the same read as the engineering menu’s CustomerService option 05). Make one before any update; check it with PCM-Explorer.', run_script: 'flash_backup.sh', script_dir: '/scripts/FlashBackup', files: [{path:'scripts/flash_backup.sh'},{path:'bin/fcopy'}] },
       'usb-net': { status: 'tested', description: 'Universal ASIX USB-Ethernet (AX88772 / 772A / 772B / 772C) + telnet. This session: DHCP / static, internet included, loaded from USB. Every boot (beta): stays after a restart; remove with the same stick.', run_script: 'usb_net_run.sh', script_dir: '/scripts/USBNet', files: [{path:'scripts/usb_net_run.sh'},{path:'scripts/net_boot_setup.sh'},{path:'scripts/forge_net.sh'},{path:'bin/devn-asix-universal.so'},{path:'bin/nettest'},{path:'bin/ping'},{path:'bin/fetch'}] },
+      'online-services': { status: 'beta', requires: ['usb-net'], description: 'PCM 3.1: brings back NAVI &gt; POI &gt; Online search (OpenStreetMap) and the online weather with no phone. Needs USB Ethernet with internet and the Online Services activation.', run_script: 'online_run.sh', script_dir: '/scripts/OnlineServices', options: { mode: { label: 'What to do', type: 'select', default: 'install', values: [{value:'install', label:'Every boot — stays after a restart', short:'Every boot'}, {value:'session', label:'This session only (until a restart)', short:'This session'}, {value:'remove', label:'Remove', short:'Remove', group:'Undo'}] } }, files: [{path:'scripts/online_run.sh'},{path:'scripts/aha_hook.sh'},{path:'bin/aha_online'}] },
 
     }, raw_url_base: TK_RAW_BASE };
   }
@@ -1355,12 +1356,27 @@ async function tkFetchManifest() {
 
 const TK_ICONS = {
   'sysinfo': '\u{1F4C4}',
-  'usb-net': '\u{1F310}', 'flash-backup': '\u{1F4BE}'
+  'usb-net': '\u{1F310}', 'flash-backup': '\u{1F4BE}',
+  'online-services': '\u{1F50E}'
 };
 const TK_NAMES = {
   'sysinfo': 'System Info',
-  'usb-net': 'USB Ethernet', 'flash-backup': 'Flash Backup'
+  'usb-net': 'USB Ethernet', 'flash-backup': 'Flash Backup',
+  'online-services': 'Online Services'
 };
+// module.json "requires": modules this one needs (shown on its card; on a stick
+// that carries both, the needed one runs first)
+function tkRunOrder(selected, manifest) {
+  const out = [];
+  const add = (m, seen) => {
+    if (out.includes(m) || seen.includes(m)) return;
+    const mod = manifest.modules[m];
+    for (const r of (mod && mod.requires) || []) if (selected.includes(r)) add(r, seen.concat(m));
+    out.push(m);
+  };
+  for (const m of selected) add(m, []);
+  return out;
+}
 
 async function tkRenderModules() {
   if (tkRendered) return;
@@ -1394,6 +1410,7 @@ async function tkRenderModules() {
       + '<span style="font-size:10px;font-weight:700;color:' + color + ';border:1px solid ' + color + ';padding:2px 6px;border-radius:4px;margin-left:8px;vertical-align:middle">' + label + '</span>'
       + '</div>'
       + '<div style="font-size:12px;color:var(--text2);line-height:1.5">' + mod.description + '</div>'
+      + ((mod.requires && mod.requires.length) ? '<div style="font-size:12px;color:var(--accent);margin-top:6px">Needs: ' + mod.requires.map(r => TK_NAMES[r] || r).join(', ') + ' (on this stick, or already set up for every boot)</div>' : '')
       + (hasOpts ? '<div id="tk-sum-' + id + '" style="font-size:12px;color:var(--accent);font-family:var(--mono);margin-top:6px"></div>' : '')
       + '</div></label>'
       + panel
@@ -1508,6 +1525,7 @@ async function tkFetchBinary(url) {
 }
 
 function tkGenerateRunSh(selected, manifest) {
+  selected = tkRunOrder(selected, manifest);
   const lines = [
     '#!/bin/ksh',
     '# ============================================================',
