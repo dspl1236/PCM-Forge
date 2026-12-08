@@ -73,13 +73,15 @@ def test_shipped_scripts_are_lf():
 
 
 # -- dry runs ------------------------------------------------------------------------------
+# The PCM's commands, as shell functions defined before the script is sourced: functions win
+# over PATH in every shell, where a PATH of stand-in files did not on every CI runner.
 FAKES = {
-    "ifconfig": "exit 1",                 # no adapter: the script logs a hint, nothing more
-    "route": "exit 0",
+    "ifconfig": "return 1",               # no adapter: the script logs a hint, nothing more
+    "route": "return 0",
     "df": 'echo "Filesystem 1K-blocks Used Available"; echo "/dev/fs0p1 15104 5000 10104 34% /HBpersistence"',
-    "slay": "exit 0",
-    "pidin": "exit 0",
-    "sleep": "exit 0",
+    "slay": "return 0",
+    "pidin": "return 0",
+    "sleep": "return 0",
 }
 USB_NET_LINE = "[ -f /HBpersistence/forge_net.sh ] && /bin/ksh /HBpersistence/forge_net.sh > /dev/null 2>&1 &   # PCM-Forge usb-net"
 FACTORY = "#!/bin/ksh\nsleep 40\nsloginfo -t > /dev/shmem/startup.slog\n"
@@ -87,24 +89,21 @@ FACTORY = "#!/bin/ksh\nsleep 40\nsloginfo -t > /dev/shmem/startup.slog\n"
 
 @pytest.fixture
 def car(tmp_path):
-    p, t, usb, fb = (tmp_path / d for d in ("HBpersistence", "shmem", "usb", "fakebin"))
-    for d in (p, t, usb / "bin", usb / "scripts", fb):
+    p, t, usb = (tmp_path / d for d in ("HBpersistence", "shmem", "usb"))
+    for d in (p, t, usb / "bin", usb / "scripts"):
         d.mkdir(parents=True)
     shutil.copy(BIN, usb / "bin" / "aha_online")
     for s in ("online_run.sh", "aha_hook.sh"):
         shutil.copy(MOD / "scripts" / s, usb / "scripts" / s)
-    for name, body in FAKES.items():
-        f = fb / name
-        f.write_bytes(("#!/bin/sh\n" + body + "\n").encode())
-        f.chmod(0o755)
     (p / "debugTools.sh").write_bytes((FACTORY + USB_NET_LINE + "\n").encode())
 
-    def run(mode):
-        env = dict(os.environ, FORGE_P=str(p), FORGE_TMP=str(t),
-                   PATH=str(fb) + os.pathsep + os.environ.get("PATH", ""))
-        out = subprocess.run([SH, str(usb / "scripts" / "online_run.sh"), str(usb), mode],
+    def run(mode, rc=0, **fakes):
+        pre = "".join("%s() { %s; }\n" % (k, v) for k, v in dict(FAKES, **fakes).items())
+        env = dict(os.environ, FORGE_P=str(p), FORGE_TMP=str(t))
+        script = (usb / "scripts" / "online_run.sh").as_posix()
+        out = subprocess.run([SH, "-c", pre + '. "$0"', script, str(usb), mode],
                              capture_output=True, text=True, timeout=60, env=env)
-        assert out.returncode == 0, out.stdout + out.stderr
+        assert out.returncode == rc, out.stdout + out.stderr
         return (usb / "pcm_ran.txt").read_text().splitlines()[-1]
     return p, usb, run
 
@@ -159,13 +158,6 @@ def test_session_writes_nothing_to_hbpersistence(car):
 @pytest.mark.skipif(SH is None, reason="no usable POSIX shell")
 def test_install_refuses_when_hbpersistence_is_nearly_full(car):
     p, usb, run = car
-    fake_df = p.parent / "fakebin" / "df"
-    fake_df.write_bytes(b'#!/bin/sh\necho "/dev/fs0p1 15104 14800 300 98% /HBpersistence"\n')
-    # (run() wants exit 0; a refusal exits 1, so the script is called directly)
-    env = dict(os.environ, FORGE_P=str(p), FORGE_TMP=str(p.parent / "shmem"),
-               PATH=str(p.parent / "fakebin") + os.pathsep + os.environ.get("PATH", ""))
-    out = subprocess.run([SH, str(usb / "scripts" / "online_run.sh"), str(usb), "install"],
-                         capture_output=True, text=True, timeout=60, env=env)
-    assert out.returncode == 1
-    assert "only 300 KB free" in (usb / "pcm_ran.txt").read_text()
+    last = run("install", rc=1, df='echo "/dev/fs0p1 15104 14800 300 98% /HBpersistence"')
+    assert last.startswith("online-services: FAILED: only 300 KB free")
     assert not (p / "aha_online").exists() and "aha_hook" not in dt(p)
