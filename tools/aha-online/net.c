@@ -137,7 +137,7 @@ static int exchange(struct conn *c, const char *host, const char *path, char *bo
     char hdr[160];
     int i, k, n = 0, got, line = 0, hl = 0, inhdr = 1, status = 0, len = 0;
     const char *parts[] = { "GET ", path, " HTTP/1.0\r\nHost: ", host,
-                            "\r\nUser-Agent: PCM-Forge-online-services/1.1 (Porsche PCM 3.1; +https://github.com/dspl1236/PCM-Forge)\r\n"
+                            "\r\nUser-Agent: PCM-Forge-online-services/1.2 (Porsche PCM 3.1; +https://github.com/dspl1236/PCM-Forge)\r\n"
                             "Accept: application/json\r\nConnection: close\r\n\r\n" };
     for (k = 0; k < 5; k++) for (i = 0; parts[k][i] && n < (int)sizeof req; i++) req[n++] = parts[k][i];
     if (c_write(c, req, n) != n) { aha_plat_log("net: send failed"); return -1; }

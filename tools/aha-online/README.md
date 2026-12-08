@@ -53,7 +53,7 @@ After a rebuild, copy `build/aha_online` to `modules/online-services/bin/`, set 
   checks, and logged.
 - The HMI sends the VIN in its session start; it is neither logged nor forwarded.
 - Nominatim's usage policy: at most one request a second and an identifying User-Agent
-  (`PCM-Forge-online-services/1.1`, pointing at this repo). A repeated search at the same
+  (`PCM-Forge-online-services/1.2`, pointing at this repo). A repeated search at the same
   place within 60 s is answered from memory; a forecast is reused for 10 minutes.
 
 BearSSL is © Thomas Pornin, MIT licence; it is built from its own source, not copied here.

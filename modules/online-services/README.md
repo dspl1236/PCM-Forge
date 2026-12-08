@@ -6,6 +6,9 @@ Brings the PCM 3.1's own online services back, with no phone:
   with their street, city, phone and distance, and *Calculate routes* to one. Places come from
   OpenStreetMap (Nominatim), searched within about 40 km of the car; the ten nearest are listed,
   titled "name - street" so branches of one chain can be told apart.
+  Roads are left out of the list. The speller has no apostrophe key, so when a search finds
+  few places it is also tried with one ("LOWES" as "LOWE'S", "WENDYS" as "WENDY'S"), a second
+  later, and the answer with more places is shown.
 - **Online weather** (INFO): current conditions and a three-day forecast from Open-Meteo.
 
 ## Why it was dead, and what this does
@@ -59,7 +62,7 @@ Open-Meteo.com (CC BY 4.0).
 958.2 Cayenne, PCM 3.1 v4.76, Iris Wi-Fi dongle (usb-net *Every boot · Iris*), installed by
 hand with the same files: cold boot → aha_online up, NAVI online search lists ten places with
 streets, details, route calculation and guidance; online weather shown. HTTPS to Nominatim in
-0.6–2 s. The stick install itself is new in this module (beta).
+0.6–2 s. Stick install (Every boot) tested on the same car on 12-08: it replaced the hand-installed copy, kept the hand-made boot line, and the new copy answered searches. The 1.2 upgrade (roads out, apostrophe retry) went on through the same script.
 
 The screens still say "powered by Google" (the HMI's own artwork). The search logo the HMI
 asks for is served but was not seen on screen.

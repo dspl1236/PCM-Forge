@@ -84,7 +84,7 @@
       "files": [
         {
           "path": "README.md",
-          "size": 4110
+          "size": 4181
         },
         {
           "path": "module.json",
@@ -92,7 +92,7 @@
         },
         {
           "path": "bin/aha_online",
-          "size": 153936
+          "size": 154080
         },
         {
           "path": "scripts/aha_hook.sh",
