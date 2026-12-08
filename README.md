@@ -78,6 +78,7 @@ Modular USB toolkit for PCM 3.1 diagnostics and utilities. Select modules and bu
 | **System Info** | ✅ Ready | Full PCM dump: version, VIN, mounts, processes, network, partitions, IPC, engineering screens |
 | **Flash Backup** | 🧪 Beta | Copies the whole 64 MB flash to the stick in about a minute; check it with PCM-Explorer. Read-only |
 | **USB Ethernet** | ✅ Tested | Universal ASIX driver (AX88772 / 772A / 772B / 772C) + telnet (23) and a root shell (2323). DHCP / static for this session (internet included: default route + DNS), or *Every boot* (beta) to keep it after restarts, with a Remove option |
+| **Online Services** | 🧪 Beta | PCM 3.1: brings back **NAVI › POI › Online search** (places from OpenStreetMap, with routes) and the online weather with no phone. A small stand-in for the retired Aha phone app runs on the PCM and answers over USB Ethernet's internet. Needs USB Ethernet and the Online Services activation. Every boot, this session only, or Remove ([details](modules/online-services/README.md)) |
 | **BT / AUX Fix** | 🧪 Experimental | Stops the PCM defaulting to FM at startup — routes a connected phone to Bluetooth (A2DP). Self-locating runtime patch, reboot-reverts |
 | **Service Reset** | 🧪 Alpha | Oil / service interval reset via UDS/BAP CAN. No PIWIS needed |
 | **LTE Setup** | ⚠️ Deprecated | Superseded by USB Ethernet (every mode sets up internet through your router) |
@@ -102,6 +103,8 @@ Interface: en5 (same as Audi MMI3G+)
 **Wi-Fi instead of a router:** a Wi-Fi-to-USB bridge that presents itself as a plain AX88772 (`0b95:7720`) and hands out addresses by DHCP is handled like any other adapter. It joins a phone hotspot or home Wi-Fi, in place of the adapter, LTE router and SIM. Use the **USB Ethernet** module in DHCP mode; the bridge's car-side subnet must differ from the network it joins. One such bridge is **Iris-AirASIX**, an ESP32-S3 dongle (car side `10.42.0.1/24`, so the unit gets `10.42.0.2`): [web installer](https://pages.hausofdub.com/dspl1236/Iris-AirASIX/) (Chrome or Edge on a computer), [user guide](https://pages.hausofdub.com/dspl1236/Iris-AirASIX/guide.html) and [source](https://github.com/dspl1236/Iris-AirASIX). Tested online in a Porsche PCM 3.1 (958.2 Cayenne) with **Every boot · Iris**: ping 1.1.1.1 about 18 ms, HTTP OK, about 4 Mbit/s to the LAN.
 
 See [research/PCM31_CONNECTIVITY.md](research/PCM31_CONNECTIVITY.md) for the full LTE restoration guide including hardware list, network architecture, and what online services may still work.
+
+**Online services:** with internet on the PCM, the **Online Services** module brings back the NAVI online POI search and the online weather (they were requests to Harman's Aha phone app, now gone): see [modules/online-services](modules/online-services/README.md).
 
 ## Choosing a USB Stick
 
@@ -350,6 +353,7 @@ PCM-Forge/
 │   └── fonts/                   #   Self-hosted webfonts
 ├── modules/                     # Toolkit modules — each a self-contained USB tool
 │   ├── usb-net/                 #   universal ASIX USB-ethernet
+│   ├── online-services/         #   online POI search + weather (aha_online)
 │   └── sysinfo/ flash-backup/
 ├── builder/generate_manifest.py # Regenerates docs/app/manifest.json from modules/
 ├── core/                        # Shared USB payload assets

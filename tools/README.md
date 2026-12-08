@@ -22,6 +22,14 @@ the custom on-glass UI apps (`app_oil`, `app_forge`). One command:
 displays — the GUI also inspects a blob and compares channel orders to fix a
 color swap.
 
+## Online services stand-in — [`aha-online/`](aha-online/)
+
+Source of `modules/online-services/bin/aha_online`: the PCM 3.1's Aha app
+stand-in (online POI search from OpenStreetMap, weather from Open-Meteo),
+freestanding C + BearSSL for HTTPS. `build.sh` (sh4-linux-gnu, BearSSL from
+source), `test.sh` (host test of the protocol core), `tlstest` (one HTTPS GET
+from the unit). See its [README](aha-online/README.md).
+
 ## Firmware extraction & analysis — [`firmware-re/`](firmware-re/)
 
 Pull `PCM3Root` out of a `PCM31<REGION><VER>.rar` package and analyse it:

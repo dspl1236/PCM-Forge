@@ -1,0 +1,56 @@
+{
+    "name": "online-services",
+    "version": "1.1.0",
+    "description": "Brings the PCM 3.1's own online services back with no phone: <b>NAVI &gt; POI &gt; Online search</b> (places from OpenStreetMap, with routes to them) and the online weather. The PCM asked Harman's Aha phone app for these, and that app and its servers are gone; this module puts a small stand-in for it on the PCM itself, which answers over the PCM's own internet. <b>Needs the USB Ethernet module</b> with internet (for every boot: its <i>Every boot</i> mode), and the <b>Online Services</b> activation (Codes tab, on firmware that has it). 'Every boot' adds a few small files and one line in /HBpersistence (never the firmware); 'Remove' takes them out again.",
+    "author": "dspl1236",
+    "status": "beta",
+    "compatible": [
+        "PCM3.1"
+    ],
+    "requires": [
+        "usb-net"
+    ],
+    "standalone": true,
+    "run_script": "online_run.sh",
+    "script_dir": "/scripts/OnlineServices",
+    "installs_to_flash": true,
+    "files": [
+        {
+            "path": "scripts/online_run.sh"
+        },
+        {
+            "path": "scripts/aha_hook.sh"
+        },
+        {
+            "path": "bin/aha_online"
+        }
+    ],
+    "options": {
+        "mode": {
+            "label": "What to do",
+            "type": "select",
+            "default": "install",
+            "values": [
+                {
+                    "value": "install",
+                    "label": "Every boot — stays after a restart",
+                    "short": "Every boot",
+                    "note": "Copies aha_online (about 150 KB) and aha_hook.sh to /HBpersistence and adds one line to debugTools.sh (backup: debugTools.sh.aha-orig). At every boot it waits up to 10 minutes for internet (an address on the USB Ethernet adapter and a gateway), then starts. Set up <b>USB Ethernet · Every boot</b> too (on this stick or an earlier one), or there is no internet after a restart.<br><br><b>Privacy:</b> what you search for and the car's rough position (to about 10 m, never the VIN) go to OpenStreetMap's Nominatim over HTTPS; the same position, for the forecast, to Open-Meteo (plain HTTP). Both are free public services with fair-use limits (about one search a second)."
+                },
+                {
+                    "value": "session",
+                    "label": "This session only (until a restart)",
+                    "short": "This session",
+                    "note": "Runs from RAM: nothing is written to the PCM, and a restart undoes it. Needs internet now: tick USB Ethernet on this stick too, or have its Every boot set up.<br><br><b>Privacy:</b> what you search for and the car's rough position (to about 10 m, never the VIN) go to OpenStreetMap's Nominatim over HTTPS; the same position, for the forecast, to Open-Meteo (plain HTTP)."
+                },
+                {
+                    "value": "remove",
+                    "label": "Remove",
+                    "short": "Remove",
+                    "group": "Undo",
+                    "note": "Stops aha_online, takes its files out of /HBpersistence and its line out of debugTools.sh (only that line: USB Ethernet's own boot setup stays). After the next restart the online search is greyed out again, as stock."
+                }
+            ]
+        }
+    }
+}
