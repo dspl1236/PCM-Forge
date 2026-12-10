@@ -7,12 +7,14 @@
 # (software 4.76). See the Maps tab of the web app.
 #
 # It writes map_check_report.txt to the stick and shows the verdict on the
-# status screen for 20 seconds. Nothing on the PCM is changed.
+# status screen for 20 seconds. The check only reads: it changes no maps, settings
+# or software. (The PCM's own stick launcher keeps a copy of the stick's 82-byte
+# start file, as it does for every Toolkit stick.)
 #
-# What it reads: the size of PCM3Reload (which software release), named fields
-# of /UpdateHistory (release, hardware ID, hard disk model, active map code
-# level), /HBpersistence/CVALUE0002032d.CVA (map region) and the file list of
-# /mnt/nav. It never reads the VIN, the activation file or any personal data.
+# What it reads: the size of PCM3Reload and the release named in /UpdateHistory
+# (which software), named fields of /UpdateHistory (hardware ID, hard disk
+# model, active map code level), /HBpersistence/CVALUE0002032d.CVA (map
+# region), the file list of /mnt/nav and its size from df. It never reads the VIN, the activation file or any personal data.
 #
 # Usage (the Toolkit's run.sh calls it):  ksh map_check.sh <stick path>
 # MAPCHECK_* variables point the checks at a test tree (tests/test_map_check.py).
@@ -34,25 +36,42 @@ NEED4=34300      # MB for the 4.xx set
 prog() { echo "$1" > "$TMPD/forge_progress" 2>/dev/null; }
 rep()  { echo "$*" >> "$R"; }
 size_of() { set -- $(ls -lL "$1" 2>/dev/null); echo "${5:-0}"; }
+oneline() { set -- $("$@" 2>&1); echo "$*"; }      # a command's output on one line (the unit has no tr)
 mb() { s=$1; [ ${#s} -gt 6 ] && echo ${s%??????} || echo 0; }    # bytes -> decimal MB (ksh ints are 32-bit)
 val() { sed -n "s/.*VersionName=$1 *: *Version=\([^ :]*\).*/\1/p" "$UH/release.cfg" 2>/dev/null; }
 
 prog "1/3 Reading the software version"
-echo "PCM-Forge Map Update Check. Read only: nothing on the PCM was changed." > "$R"
+echo "PCM-Forge Map Update Check. The check only reads: no maps, settings or software were changed." > "$R"
 rep "stick: $U"
 
-# --- software: the size of PCM3Reload identifies the release ---
+# --- software ---
+# 1. The size of PCM3Reload identifies the release exactly, when the file can be
+#    listed. On a real 4.76 unit (958.2, 2026-12-10) it could not be, at either path.
+# 2. Only then the update history names the release (SystemReleaseID V3.43 / V4.76).
 sz=$(size_of "$EXE")
 [ "$sz" = 0 ] && sz=$(size_of /mnt/ifs_app/HBproject/PCM3Reload)
+REL=$(val SystemReleaseID)
+HOW="program size"
 case $sz in
   22876160) SW=3.43; FAM=3;;
   24682496) SW=4.76; FAM=4;;
   24956928) SW="4.76 (Arabic release)"; FAM=4;;
-  0)        SW="unknown (PCM3Reload not found)"; FAM=0;;
-  *)        SW="other ($sz bytes, not 3.43 or 4.76)"; FAM=1;;
+  0) HOW="update history"
+     case $REL in
+       V3.43) SW=3.43; FAM=3;;
+       V4.76) SW=4.76; FAM=4;;
+       "")    SW="unknown (no update history, PCM3Reload not found)"; FAM=0; HOW="";;
+       *)     SW="other (${REL#V}, not 3.43 or 4.76)"; FAM=1;;
+     esac;;
+  *) SW="other ($sz bytes, not 3.43 or 4.76)"; FAM=1;;
 esac
-rep "software: $SW"
-rep "update history: SystemReleaseID $(val SystemReleaseID), HeadunitReleaseID $(val HeadunitReleaseID)"
+rep "software: $SW${HOW:+ (from the $HOW)}"
+rep "update history: SystemReleaseID $REL, HeadunitReleaseID $(val HeadunitReleaseID)"
+if [ "$sz" = 0 ]; then
+  rep "PCM3Reload: not listed at $EXE or /mnt/ifs_app/HBproject"
+  rep "  folders: $(oneline ls -ld /HBproject /mnt/ifs_app/HBproject)"
+  rep "  files: $(oneline ls -l /HBproject/PCM3Reload /mnt/ifs_app/HBproject/PCM3Reload)"
+fi
 
 # versioninfolist holds binary "NAME\0;VALUE\0;" records. The unit's sed and grep
 # stop at NUL bytes, so take the ASCII column of hd -v (from column 56, where NUL
@@ -68,13 +87,21 @@ vl() { echo "$VLT" | sed -n "s/.*$1\.;\([^;]*\)\.;.*/\1/p"; }
 HW=$(vl HWID_PCM3)
 rep "hardware ID: ${HW:-not readable}"
 rep "hard disk model: $(vl HDD_MODEL | sed 's/\./ /g')"
-rep "active map code (NavDB North America): $(vl 'NavDB_NA_SWID.(active)')"
+SWID=$(vl 'NavDB_NA_SWID.(active)')
+rep "active map code (NavDB North America): ${SWID:-not listed}"
 
 # --- navigation drive and partition ---
 prog "2/3 Reading the installed map"
 HDD=1
 [ -d "$N/pkgdb" ] || HDD=0
 psz=${MAPCHECK_NAVBYTES:-$(size_of "$NAVDEV")}; PMB=$(mb "$psz")
+# the device node gave no size on a real unit: ask df (1 KB blocks: device, total, used, free)
+DFL=""
+if [ "$PMB" = 0 ] && [ -z "$MAPCHECK_NAVBYTES" ]; then
+  DFL=$(df -k "$N" 2>/dev/null | grep "$N")
+  set -- $DFL
+  case $2 in ''|*[!0-9]*) ;; *) [ ${#2} -gt 3 ] && PMB=${2%???};; esac
+fi
 used=0
 if [ $HDD = 1 ]; then
   ls -lR "$N" > "$TMPD/mapcheck_ls.txt" 2>/dev/null
@@ -82,9 +109,13 @@ if [ $HDD = 1 ]; then
     case $a in -*) used=$((used + $(mb $e)));; esac
   done < "$TMPD/mapcheck_ls.txt"
   rm -f "$TMPD/mapcheck_ls.txt"
+  # a partition cannot be smaller than the files on it: then the size was misread, do not judge by it
+  [ "$PMB" -gt 0 ] && [ "$PMB" -lt "$used" ] && PMB=0
   rep "navigation drive: present ($N/pkgdb)"
   if [ "$PMB" -gt 0 ]; then rep "nav partition: $PMB MB, used by files about $used MB, free about $((PMB - used)) MB"
   else rep "nav partition: size not readable; used by files about $used MB"; fi
+  [ -n "$DFL" ] && rep "df: $DFL"
+  [ "$PMB" = 0 ] && rep "disk devices: $(oneline ls /dev/hd0 /dev/hd0t*)"
 else
   rep "navigation drive: NOT FOUND ($N/pkgdb missing)"
 fi

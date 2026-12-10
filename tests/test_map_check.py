@@ -194,9 +194,37 @@ def test_software_decides_the_set(unit, size, want):
 
 
 @needs_shell
-def test_not_ready_cases(unit):
+@pytest.mark.parametrize("release, want", [
+    ("V3.43", "READY: use the 3.xx set (this PCM runs software 3.43)."),
+    ("V4.76", "READY: use the 4.xx set (this PCM runs software 4.76)."),
+    ("V2.47", "NOT READY: the software is not 3.43 or 4.76."),
+])
+def test_update_history_decides_when_the_program_cannot_be_listed(unit, release, want):
+    """A real 4.76 unit (958.2, 2026-12-10) listed no PCM3Reload at either path; its
+    update history named the release."""
     unit.exe.unlink()
+    (unit.uh / "release.cfg").write_text(RELEASE_CFG.replace("V3.43", release), encoding="utf-8", newline="\n")
+    text, verdict = unit.run()[:2]
+    assert verdict.startswith(want)
+    if release != "V2.47":
+        assert "(from the update history)" in text
+    assert "PCM3Reload: not listed" in text
+
+
+@needs_shell
+def test_a_listed_program_of_unknown_size_is_not_overruled_by_the_update_history(unit):
+    unit.software(12345678)
+    assert unit.run()[1].startswith("NOT READY: the software is not 3.43 or 4.76.")
+
+
+@needs_shell
+def test_not_ready_cases(unit):
+    # PCM3Reload cannot be listed and there is no update history either
+    unit.exe.unlink()
+    cfg = unit.uh / "release.cfg"
+    cfg.unlink()
     assert unit.run()[1].startswith("NOT READY: unknown software")
+    cfg.write_text(RELEASE_CFG, encoding="utf-8", newline="\n")
     unit.software(SW343)
 
     shutil.rmtree(unit.pkgdb)
