@@ -296,9 +296,10 @@ body::before{content:'';position:fixed;inset:0;background-image:linear-gradient(
     </div>
 
     <div class="card">
-      <div class="card-title">1 &middot; Pick your set</div>
+      <div class="card-title">1 &middot; Check your PCM and pick your set</div>
       <div class="maps-body">
-        <p>There are two sets, and the right one depends on the PCM software. To check it, press <strong>INFO</strong> &rarr; <strong>Option</strong> &rarr; <strong>Show System Version</strong>.</p>
+        <div class="maps-note"><strong>Run the Map Update Check first.</strong> It is a small USB stick you build on the <a href="#" onclick="switchTab('toolkit');return false" style="color:var(--accent)">Toolkit</a> tab (module <strong>Map Update Check</strong>). Plug it in with the PCM running. After about 40 seconds the screen names your set (<code>READY: use the 4.xx map set</code>) or says why the PCM is not ready: other software, no navigation drive, not a North America map, Porsche&rsquo;s map data missing, or too little space. The details are in <code>map_check_report.txt</code> on the stick. The check only reads: it changes no maps, settings or software. Experimental: it has run on one real 4.76 car and in an emulator of the 3.43 and 4.76 units; not yet on a real 3.43 unit.</div>
+        <p>There are two sets, and the right one depends on the PCM software. The check tells you which; you can also read it yourself: press <strong>INFO</strong> &rarr; <strong>Option</strong> &rarr; <strong>Show System Version</strong>.</p>
       </div>
       <div class="maps-pick">
         <button class="maps-opt" id="maps-opt-3xx" onclick="mapsPick('3xx')"><b>Software 3.43</b><span>Earlier units (hardware ID with <code>01</code>). Use the 3.xx set, then the USB step.</span></button>
@@ -310,7 +311,6 @@ body::before{content:'';position:fixed;inset:0;background-image:linear-gradient(
           <li><strong>Older software</strong> (1.xx, 2.xx, or a 3.xx / 4.xx below these): update the PCM software with Porsche&rsquo;s update disc first, then come back. <a href="https://github.com/dspl1236/PCM-Forge/blob/main/VERSIONS.md" style="color:var(--accent)">Which software fits which unit</a>.</li>
           <li><strong>No hard drive</strong> (hardware ID ending <code>1220</code>, the &ldquo;LOW&rdquo; units): not supported. These units have no navigation drive to install to.</li>
           <li><strong>Other regions:</strong> this is the North America map only.</li>
-          <li><strong>Not sure, or the drive has been replaced?</strong> The <a href="#" onclick="switchTab('toolkit');return false" style="color:var(--accent)">Toolkit</a> has a read-only <strong>Map Update Check</strong> stick. Plug it in and the PCM tells you which set fits, or why it is not ready. It is new: tested in an emulator only so far.</li>
         </ul>
       </div>
     </div>
@@ -320,7 +320,7 @@ body::before{content:'';position:fixed;inset:0;background-image:linear-gradient(
       <div class="maps-body">
         <ul>
           <li><strong>Six blank single-layer DVDs</strong> (DVD-R or DVD+R, 4.7 GB) and a DVD burner.</li>
-          <li><strong>Software 3.43 only: a USB stick</strong> (FAT32, any size) for the zoom add-on in step 5.</li>
+          <li><strong>A USB stick</strong> (FAT32, any size) for the Map Update Check in step 1. Software 3.43 uses it again for the zoom add-on in step 5.</li>
           <li><strong>Navigation that works today</strong> on a North America car. That means the North America map activation is already in the PCM. If the PCM asks for a map code, the <strong>Codes</strong> tab makes one that unlocks every map level.</li>
           <li><strong>Porsche&rsquo;s own map still on the drive.</strong> The update reuses the terrain data that only Porsche&rsquo;s map discs carry. A replaced or blank drive needs a Porsche map (or a restore set, below) installed first.</li>
           <li><strong>Power for the whole install:</strong> engine running or a battery charger connected. The PCM copies six discs and must not switch off in between.</li>
@@ -345,6 +345,7 @@ body::before{content:'';position:fixed;inset:0;background-image:linear-gradient(
       <div class="card-title">4 &middot; Install</div>
       <div class="maps-body">
         <ol>
+          <li>The Map Update Check (step 1) should have said <code>READY</code> for the set you burned.</li>
           <li>Start the engine or connect the charger. Switch the PCM on and wait about two minutes until navigation has fully started.</li>
           <li>Insert <strong>disc 1</strong> and confirm the update question. The version screen should read <code id="maps-screen">PCM31 NA 6.24 v6 for 3.xx (1/6)</code><span id="maps-screen-alt"> (or <code>for 4.xx</code> with the 4.xx set)</span>. If it names the other software family, eject the disc: that is the wrong set.</li>
           <li>The PCM restarts once, removes the old map and copies disc 1.</li>
@@ -359,7 +360,7 @@ body::before{content:'';position:fixed;inset:0;background-image:linear-gradient(
     <div class="card">
       <div class="card-title">5 &middot; Software 3.43 only: the zoom add-on</div>
       <div class="maps-body">
-        <p>After the discs, a 3.43 unit draws the new map only when zoomed in: from the 2 km zoom step outward the map is blank. 3.xx software cannot read the second map file by itself. A small USB stick installs an add-on that lets it, and the map then has full detail at every zoom step. 4.76 units skip this step.</p>
+        <p>After the discs, a 3.43 unit draws the new map only when zoomed in. Zoomed out, the map is blank: from the 400 m to the 2 km zoom step outward, depending on the area. 3.xx software cannot read the second map file by itself. A small USB stick installs an add-on that lets it, and the map then has full detail at every zoom step. 4.76 units skip this step.</p>
         <ul>
           <li>The stick is plugged in with the PCM running and installs by itself. The map is complete after the next PCM restart.</li>
           <li>It is the one part of this update that is not a plain map install: it adds a small start-up file to the PCM&rsquo;s own memory. A second stick removes it again.</li>
@@ -372,7 +373,7 @@ body::before{content:'';position:fixed;inset:0;background-image:linear-gradient(
       <div class="card-title">Good to know</div>
       <div class="maps-body">
         <ul>
-          <li><strong>Zoom on 3.43:</strong> full detail when zoomed out needs the USB add-on from step 5. Without it the map is blank from the 2 km zoom step outward. 4.76 has full detail at every step with the discs alone.</li>
+          <li><strong>Zoom on 3.43:</strong> full detail when zoomed out needs the USB add-on from step 5. Without it the map is blank when zoomed out (from the 400 m to the 2 km step, depending on the area). 4.76 has full detail at every step with the discs alone.</li>
           <li><strong>Saved destinations</strong> from the old map may not open. If address entry is greyed out after the update, pick the country again.</li>
           <li><strong>POI categories</strong> include an Audi dealer group. It comes with the source data.</li>
           <li><strong>POI search by phone number</strong> finds one place per number, so a number shared by a whole chain leads to one of its branches.</li>
@@ -382,7 +383,7 @@ body::before{content:'';position:fixed;inset:0;background-image:linear-gradient(
           <summary>I installed the wrong set</summary>
           <ul>
             <li><strong>3.xx set on a 4.76 unit:</strong> the map draws but address entry has no countries. Install the 4.xx set over it; that repaired it in the emulator.</li>
-            <li><strong>4.xx set on a 3.43 unit:</strong> everything works except that the map is blank from the 2 km zoom step outward, and it uses 7.6 GB more of the drive. The 3.xx set is not expected to install over it. The simple answer is to keep it. Going back to Porsche&rsquo;s maps first (below) and then installing the 3.xx set should work, but has not been run.</li>
+            <li><strong>4.xx set on a 3.43 unit:</strong> everything works except that the map is blank when zoomed out (from the 400 m to the 2 km step, depending on the area), and it uses 7.6 GB more of the drive. The 3.xx set is not expected to install over it. The simple answer is to keep it. Going back to Porsche&rsquo;s maps first (below) and then installing the 3.xx set should work, but has not been run.</li>
             <li><strong>The same set twice:</strong> installing a set over itself is expected to stop at disc 1 without changing anything.</li>
           </ul>
         </details>
@@ -1517,7 +1518,7 @@ async function tkFetchManifest() {
       'flash-backup': { status: 'beta', description: 'Takes about 1–2 minutes: leave the stick in until DONE. Copies the PCM’s whole 64 MB flash to the stick as pcm_flash.bin, plus the activation file and stored VIN. Read-only (the same read as the engineering menu’s CustomerService option 05). Make one before any update; check it with PCM-Explorer.', run_script: 'flash_backup.sh', script_dir: '/scripts/FlashBackup', files: [{path:'scripts/flash_backup.sh'},{path:'bin/fcopy'}] },
       'usb-net': { status: 'tested', description: 'Universal ASIX USB-Ethernet (AX88772 / 772A / 772B / 772C) + telnet. This session: DHCP / static, internet included, loaded from USB. Every boot (beta): stays after a restart; remove with the same stick.', run_script: 'usb_net_run.sh', script_dir: '/scripts/USBNet', files: [{path:'scripts/usb_net_run.sh'},{path:'scripts/net_boot_setup.sh'},{path:'scripts/forge_net.sh'},{path:'bin/devn-asix-universal.so'},{path:'bin/nettest'},{path:'bin/ping'},{path:'bin/fetch'}] },
       'online-services': { status: 'beta', requires: ['usb-net'], description: 'PCM 3.1: brings back NAVI &gt; POI &gt; Online search (OpenStreetMap) and the online weather with no phone. Needs USB Ethernet with internet and the Online Services activation.', run_script: 'online_run.sh', script_dir: '/scripts/OnlineServices', options: { mode: { label: 'What to do', type: 'select', default: 'install', values: [{value:'install', label:'Every boot — stays after a restart', short:'Every boot'}, {value:'session', label:'This session only (until a restart)', short:'This session'}, {value:'remove', label:'Remove', short:'Remove', group:'Undo'}] } }, files: [{path:'scripts/online_run.sh'},{path:'scripts/aha_hook.sh'},{path:'bin/aha_online'}] },
-      'map-check': { status: 'experimental', description: 'Run this before the North America 2021/2022 map update (Maps tab): it tells you which set fits this PCM, or why the PCM is not ready. Read-only; the verdict shows on screen and in map_check_report.txt on the stick. Tested in an emulator only, not yet on a real PCM.', run_script: 'map_check.sh', script_dir: '/scripts/MapCheck', files: [{path: 'scripts/map_check.sh'}] },
+      'map-check': { status: 'experimental', description: 'Run this before the North America 2021/2022 map update (Maps tab): it tells you which set fits this PCM, or why the PCM is not ready. It only reads; the verdict shows on screen and in map_check_report.txt on the stick. Experimental: it has run on one real 4.76 car and in an emulator of the 3.43 and 4.76 units; not yet on a real 3.43 unit.', run_script: 'map_check.sh', script_dir: '/scripts/MapCheck', files: [{path: 'scripts/map_check.sh'}] },
 
     }, raw_url_base: TK_RAW_BASE };
   }

@@ -179,7 +179,7 @@ elif [ "$V6" = 3 ]; then
   W="WRONG SET: the 3.xx set is installed, but this PCM runs software $SW. Install the 4.xx set over it."
   S="WRONG SET: install the 4.xx set"
 elif [ "$V6" = 4 ]; then
-  W="WRONG SET: the 4.xx set is installed on software $SW. It works, but the map is blank from the 2 km zoom step outward. See 'I installed the wrong set' on the Maps tab before changing anything."
+  W="WRONG SET: the 4.xx set is installed on software $SW. It works, but the map is blank when zoomed out. See 'I installed the wrong set' on the Maps tab before changing anything."
   S="WRONG SET: see the Maps tab"
 else
   W="READY: use the $FAM.xx set (this PCM runs software $SW)."
