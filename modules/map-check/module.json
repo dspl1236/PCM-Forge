@@ -1,0 +1,19 @@
+{
+    "name": "map-check",
+    "version": "1.0.0",
+    "description": "Run this before the North America 2021/2022 map update (see the <b>Maps</b> tab). It tells you which set fits this PCM: the 3.xx set (software 3.43) or the 4.xx set (software 4.76), or why the PCM is not ready: older software, no navigation drive, not a North America map, Porsche's terrain data missing, or a nav partition that is too small. The verdict shows on the status screen for 20 seconds and is written to <code>map_check_report.txt</code> on the stick with the details. Read-only: nothing on the PCM is changed, and it never reads the VIN or the activation file. <b>Tested in an emulator of the 3.43 and 4.76 units only, not yet on a real PCM.</b>",
+    "author": "dspl1236",
+    "status": "experimental",
+    "compatible": [
+        "PCM3.1"
+    ],
+    "standalone": true,
+    "run_script": "map_check.sh",
+    "script_dir": "/scripts/MapCheck",
+    "installs_to_flash": false,
+    "files": [
+        {
+            "path": "scripts/map_check.sh"
+        }
+    ]
+}

@@ -310,6 +310,7 @@ body::before{content:'';position:fixed;inset:0;background-image:linear-gradient(
           <li><strong>Older software</strong> (1.xx, 2.xx, or a 3.xx / 4.xx below these): update the PCM software with Porsche&rsquo;s update disc first, then come back. <a href="https://github.com/dspl1236/PCM-Forge/blob/main/VERSIONS.md" style="color:var(--accent)">Which software fits which unit</a>.</li>
           <li><strong>No hard drive</strong> (hardware ID ending <code>1220</code>, the &ldquo;LOW&rdquo; units): not supported. These units have no navigation drive to install to.</li>
           <li><strong>Other regions:</strong> this is the North America map only.</li>
+          <li><strong>Not sure, or the drive has been replaced?</strong> The <a href="#" onclick="switchTab('toolkit');return false" style="color:var(--accent)">Toolkit</a> has a read-only <strong>Map Update Check</strong> stick. Plug it in and the PCM tells you which set fits, or why it is not ready. It is new: tested in an emulator only so far.</li>
         </ul>
       </div>
     </div>
@@ -1516,6 +1517,7 @@ async function tkFetchManifest() {
       'flash-backup': { status: 'beta', description: 'Takes about 1–2 minutes: leave the stick in until DONE. Copies the PCM’s whole 64 MB flash to the stick as pcm_flash.bin, plus the activation file and stored VIN. Read-only (the same read as the engineering menu’s CustomerService option 05). Make one before any update; check it with PCM-Explorer.', run_script: 'flash_backup.sh', script_dir: '/scripts/FlashBackup', files: [{path:'scripts/flash_backup.sh'},{path:'bin/fcopy'}] },
       'usb-net': { status: 'tested', description: 'Universal ASIX USB-Ethernet (AX88772 / 772A / 772B / 772C) + telnet. This session: DHCP / static, internet included, loaded from USB. Every boot (beta): stays after a restart; remove with the same stick.', run_script: 'usb_net_run.sh', script_dir: '/scripts/USBNet', files: [{path:'scripts/usb_net_run.sh'},{path:'scripts/net_boot_setup.sh'},{path:'scripts/forge_net.sh'},{path:'bin/devn-asix-universal.so'},{path:'bin/nettest'},{path:'bin/ping'},{path:'bin/fetch'}] },
       'online-services': { status: 'beta', requires: ['usb-net'], description: 'PCM 3.1: brings back NAVI &gt; POI &gt; Online search (OpenStreetMap) and the online weather with no phone. Needs USB Ethernet with internet and the Online Services activation.', run_script: 'online_run.sh', script_dir: '/scripts/OnlineServices', options: { mode: { label: 'What to do', type: 'select', default: 'install', values: [{value:'install', label:'Every boot — stays after a restart', short:'Every boot'}, {value:'session', label:'This session only (until a restart)', short:'This session'}, {value:'remove', label:'Remove', short:'Remove', group:'Undo'}] } }, files: [{path:'scripts/online_run.sh'},{path:'scripts/aha_hook.sh'},{path:'bin/aha_online'}] },
+      'map-check': { status: 'experimental', description: 'Run this before the North America 2021/2022 map update (Maps tab): it tells you which set fits this PCM, or why the PCM is not ready. Read-only; the verdict shows on screen and in map_check_report.txt on the stick. Tested in an emulator only, not yet on a real PCM.', run_script: 'map_check.sh', script_dir: '/scripts/MapCheck', files: [{path: 'scripts/map_check.sh'}] },
 
     }, raw_url_base: TK_RAW_BASE };
   }
@@ -1525,12 +1527,12 @@ async function tkFetchManifest() {
 const TK_ICONS = {
   'sysinfo': '\u{1F4C4}',
   'usb-net': '\u{1F310}', 'flash-backup': '\u{1F4BE}',
-  'online-services': '\u{1F50E}'
+  'online-services': '\u{1F50E}', 'map-check': '\u{1F5FA}'
 };
 const TK_NAMES = {
   'sysinfo': 'System Info',
   'usb-net': 'USB Ethernet', 'flash-backup': 'Flash Backup',
-  'online-services': 'Online Services'
+  'online-services': 'Online Services', 'map-check': 'Map Update Check'
 };
 // module.json "requires": modules this one needs (shown on its card; on a stick
 // that carries both, the needed one runs first)
