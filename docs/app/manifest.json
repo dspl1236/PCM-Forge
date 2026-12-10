@@ -56,11 +56,11 @@
       "files": [
         {
           "path": "module.json",
-          "size": 1353
+          "size": 1334
         },
         {
           "path": "scripts/map_check.sh",
-          "size": 20237
+          "size": 21435
         }
       ]
     },

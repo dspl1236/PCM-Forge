@@ -23,7 +23,7 @@
 # MAPCHECK_* variables point the checks at a test tree (tests/test_map_check.py).
 
 U="${1:-/fs/usb0}"
-export PATH="/proc/boot:/mnt/ifs_app/bin:/mnt/ifs_app/usr/bin:/mnt/ifs_app/usr/sbin:/bin:/usr/bin:/sbin:/usr/sbin:$PATH"
+export PATH="${MAPCHECK_BIN:+$MAPCHECK_BIN:}/proc/boot:/mnt/ifs_app/bin:/mnt/ifs_app/usr/bin:/mnt/ifs_app/usr/sbin:/bin:/usr/bin:/sbin:/usr/sbin:$PATH"
 P=${MAPCHECK_P:-/HBpersistence}
 UH=${MAPCHECK_UH:-/UpdateHistory}
 N=${MAPCHECK_NAV:-/mnt/nav}
@@ -126,6 +126,29 @@ if [ $HDD = 1 ]; then
 else
   rep "navigation drive: NOT FOUND ($N/pkgdb missing)"
 fi
+
+# --- nav partition mount state, read only. Evidence for the 4.76 "Error code 1038" question: on a
+#     PCM with no map, an update stops with 1038 (nothing written) when /mnt/nav is not yet mounted at
+#     the moment the update starts. The check runs at about the time an owner inserts disc 1. ---
+case $DFL in
+  /dev/hd*) set -- $DFL; NM="mounted from $1"
+            if [ -w "$N" ]; then NM="$NM, writable"; else NM="$NM, read-only"; fi;;
+  *)        NM="NOT mounted";;
+esac
+rep "nav mount: $NM"
+BT=$(pidin info < /dev/null 2>/dev/null | sed -n 's/.*BootTime:/BootTime:/p')
+rep "time: ${BT:-boot time not readable}, now $(date 2>/dev/null)"
+# the unit's own log lines about the nav partition (a RAM ring buffer: recent lines only, at most 8)
+sloginfo < /dev/null 2>/dev/null | grep -i "mnt/nav" > "$TMPD/mapcheck_slog.txt" 2>/dev/null
+I=0
+while read l; do I=$((I + 1)); done < "$TMPD/mapcheck_slog.txt"
+if [ $I = 0 ]; then rep "system log, /mnt/nav: no lines"
+else
+  rep "system log, /mnt/nav ($I lines, the last 8):"
+  J=0
+  while read l; do J=$((J + 1)); [ $J -gt $((I - 8)) ] && rep "  $l"; done < "$TMPD/mapcheck_slog.txt"
+fi
+rm -f "$TMPD/mapcheck_slog.txt"
 
 # --- map region (navigation writes it from the installed map) ---
 C=$P/CVALUE0002032d.CVA
