@@ -112,6 +112,8 @@ extern int  gf_context_free(void*);
 
 #include "font8x16.h"
 #include "font12x24.h"
+#include "font8x16b.h"
+#include "font12x24b.h"
 #include "font24x48.h"
 
 #define SIGHUP   1
@@ -509,13 +511,15 @@ static void rct(unsigned c,int x1,int y1,int x2,int y2){
 }
 /* one row of a glyph, leftmost pixel in bit 31 */
 static unsigned frow(int f,int g,int row){
-  return f==2? (FONT24X48[g][row]<<8) : f==1? ((unsigned)FONT12X24[g][row]<<16) : ((unsigned)FONT8X16[g][row]<<24);
+  return f==2? (FONT24X48[g][row]<<8)
+       : f==4? ((unsigned)FONT12X24B[g][row]<<16) : f==1? ((unsigned)FONT12X24[g][row]<<16)
+       : f==3? ((unsigned)FONT8X16B[g][row]<<24) : ((unsigned)FONT8X16[g][row]<<24);
 }
-/* one glyph of font f (0: 8x16, 1: 12x24, 2: 24x48 bold) at scale s, in the colour
+/* one glyph of font f (0: 8x16, 1: 12x24, 2: 24x48 bold, 3: 8x16 bold, 4: 12x24 bold) at scale s, in the colour
    already set. Each horizontal run of pixels is one rectangle; equal rows below
    are merged. */
 static void glyph(int f,int s,int gx,int gy,int code){
-  int W=f==2?FONT24_W:f?FONT12_W:FONT_W, H=f==2?FONT24_H:f?FONT12_H:FONT_H, row,cx,start,rep;
+  int big=f==1||f==4, W=f==2?FONT24_W:big?FONT12_W:FONT_W, H=f==2?FONT24_H:big?FONT12_H:FONT_H, row,cx,start,rep;
   if(code<FONT_FIRST||code>FONT_LAST) code='?';
   code-=FONT_FIRST;
   for(row=0;row<H;row+=rep){
@@ -537,10 +541,12 @@ static void glyph(int f,int s,int gx,int gy,int code){
 #define FM 1                   /* 12x24 */
 #define FB 2                   /* 24x48 bold: the state word, a short headline */
 static int adv(int f,int s){ return (f==2?25:f?13:9)*s; }
-/* text; bold = drawn twice, one pixel (times scale) apart; sp = extra letter spacing */
+/* text; bold = the font's bold form (8x16 and 12x24; the 24x48 font is bold already and is drawn
+   twice, one pixel apart), with one pixel (times scale) more advance; sp = extra letter spacing */
 static int text_sp(int f,int s,int x,int y,unsigned col,const char*t,int bold,int sp){
+  int fb= bold&&f==FS? 3 : bold&&f==FM? 4 : f;
   gf_context_set_fgcolor(G_ctx,col);
-  while(*t){ if(*t!=' '){ glyph(f,s,x,y,(unsigned char)*t); if(bold) glyph(f,s,x+s,y,(unsigned char)*t); }
+  while(*t){ if(*t!=' '){ glyph(fb,s,x,y,(unsigned char)*t); if(bold&&f==FB) glyph(f,s,x+s,y,(unsigned char)*t); }
     x+=adv(f,s)+(bold?s:0)+sp; t++; }
   return x;
 }
