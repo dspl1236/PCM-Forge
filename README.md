@@ -58,7 +58,7 @@ Check your version: press **INFO** → **Option** → **Show System Version**.
 
 ## Web App
 
-The web app at [dspl1236.github.io/PCM-Forge](https://dspl1236.github.io/PCM-Forge/) has four tabs:
+The web app at [dspl1236.github.io/PCM-Forge](https://dspl1236.github.io/PCM-Forge/) has five tabs:
 
 ### Tab 1: Activation Codes
 Enter your VIN → generates all 28 activation codes instantly. No server, no account, runs entirely in your browser.
@@ -87,6 +87,9 @@ Modular USB toolkit for PCM 3.1 diagnostics and utilities. Select modules and bu
 
 ### Tab 4: Backup
 Upload the `PagSWAct_backup.002` that Diagnostic mode pulls off the PCM to see exactly what's currently activated (and, for the four features above, which setting each has), then add features on top and download a **merged** `PagSWAct.002` — so you keep every existing activation instead of overwriting them.
+
+### Tab 5: Maps
+Guide to the North America 2021/2022 map update for PCM 3.1 units with a hard drive: which of the two sets fits your software (3.43 or 4.76), what you need, the disc-by-disc install, known limits, and how to go back to Porsche's maps. **In testing:** the sets install and work in an emulator of both units, but the current build has not run on real hardware yet, so the download links are not posted.
 
 ## Data Connectivity & LTE Restoration
 
