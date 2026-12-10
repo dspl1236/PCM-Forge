@@ -4,7 +4,9 @@
 # ============================================================
 # Checks a PCM 3.1 before the North America 2021/2022 (NAR 6.24) map update and
 # says which of the two sets fits: the 3.xx set (software 3.43) or the 4.xx set
-# (software 4.76). See the Maps tab of the web app.
+# (software 4.76). See the Maps tab of the web app. It also checks every map pack
+# of the installed map (its folder, its data file and that file's size) and says
+# which disc brings back a pack that is missing or incomplete.
 #
 # It writes map_check_report.txt to the stick and shows the verdict on the
 # status screen for 20 seconds. The check only reads: it changes no maps, settings
@@ -14,7 +16,8 @@
 # What it reads: the size of PCM3Reload and the release named in /UpdateHistory
 # (which software), named fields of /UpdateHistory (hardware ID, hard disk
 # model, active map code level), /HBpersistence/CVALUE0002032d.CVA (map
-# region), the file list of /mnt/nav and its size from df. It never reads the VIN, the activation file or any personal data.
+# region), the file list of /mnt/nav, the sizes of the map pack files and the
+# partition size from df. It never reads the VIN, the activation file or any personal data.
 #
 # Usage (the Toolkit's run.sh calls it):  ksh map_check.sh <stick path>
 # MAPCHECK_* variables point the checks at a test tree (tests/test_map_check.py).
@@ -39,6 +42,7 @@ size_of() { set -- $(ls -lL "$1" 2>/dev/null); echo "${5:-0}"; }
 oneline() { set -- $("$@" 2>&1); echo "$*"; }      # a command's output on one line (the unit has no tr)
 mb() { s=$1; [ ${#s} -gt 6 ] && echo ${s%??????} || echo 0; }    # bytes -> decimal MB (ksh ints are 32-bit)
 val() { sed -n "s/.*VersionName=$1 *: *Version=\([^ :]*\).*/\1/p" "$UH/release.cfg" 2>/dev/null; }
+has() { for f in "$@"; do [ -f "$f" ] && return 0; done; return 1; }      # has <glob>: a file matches
 
 prog "1/3 Reading the software version"
 echo "PCM-Forge Map Update Check. The check only reads: no maps, settings or software were changed." > "$R"
@@ -92,13 +96,15 @@ rep "active map code (NavDB North America): ${SWID:-not listed}"
 
 # --- navigation drive and partition ---
 prog "2/3 Reading the installed map"
-HDD=1
-[ -d "$N/pkgdb" ] || HDD=0
+# df (1 KB blocks: device, total, used, free). A /dev/hd line means the nav partition is mounted.
+DFL=$(df -k "$N" 2>/dev/null | grep "$N")
+HDD=0
+[ -d "$N/pkgdb" ] && HDD=1
+[ -e "$NAVDEV" ] && HDD=1
+case $DFL in /dev/hd*) HDD=1;; esac
 psz=${MAPCHECK_NAVBYTES:-$(size_of "$NAVDEV")}; PMB=$(mb "$psz")
-# the device node gave no size on a real unit: ask df (1 KB blocks: device, total, used, free)
-DFL=""
+# the device node gave no size on a real unit: take it from df
 if [ "$PMB" = 0 ] && [ -z "$MAPCHECK_NAVBYTES" ]; then
-  DFL=$(df -k "$N" 2>/dev/null | grep "$N")
   set -- $DFL
   case $2 in ''|*[!0-9]*) ;; *) [ ${#2} -gt 3 ] && PMB=${2%???};; esac
 fi
@@ -111,7 +117,8 @@ if [ $HDD = 1 ]; then
   rm -f "$TMPD/mapcheck_ls.txt"
   # a partition cannot be smaller than the files on it: then the size was misread, do not judge by it
   [ "$PMB" -gt 0 ] && [ "$PMB" -lt "$used" ] && PMB=0
-  rep "navigation drive: present ($N/pkgdb)"
+  if [ -d "$N/pkgdb" ]; then rep "navigation drive: present ($N/pkgdb)"
+  else rep "navigation drive: present, but it has no map folder ($N/pkgdb)"; fi
   if [ "$PMB" -gt 0 ]; then rep "nav partition: $PMB MB, used by files about $used MB, free about $((PMB - used)) MB"
   else rep "nav partition: size not readable; used by files about $used MB"; fi
   [ -n "$DFL" ] && rep "df: $DFL"
@@ -130,63 +137,238 @@ rep "map region: $REG"
 
 # --- installed map packages ---
 MAP="none"; V6=""; TER=0
+H311=0; H314=0; H324=0; HOTH=0; HSAT=0
 if [ $HDD = 1 ]; then
   rep "installed packages:"
   for f in "$N"/pkgdb/*.pkg; do
     [ -f "$f" ] || continue
     b=${f##*/}
     case $b in
-      PCM31_NA_N311_1212_*) w="Porsche North America 2012"; MAP="Porsche North America 2012";;
-      PCM31_NA_N314_1511_*) w="Porsche North America 2015"; MAP="Porsche North America 2015";;
-      PCM31_NA_N324_3X_*)   w="6.24 update, 3.xx set";      MAP="6.24 update"; V6=3;;
-      PCM31_NA_N324_4X_*)   w="6.24 update, 4.xx set";      MAP="6.24 update"; V6=4;;
-      PCM31_NA_N324_SH_*)   w="6.24 update, shared discs";;
-      PCM31_NA_*)           w="North America, other";       [ "$MAP" = none ] && MAP="North America, other";;
-      PCM31_World_*)        w="satellite (world)";;
+      PCM31_NA_N311_1212_*) w="Porsche North America 2012"; MAP="Porsche North America 2012"; H311=1;;
+      PCM31_NA_N314_1511_*) w="Porsche North America 2015"; MAP="Porsche North America 2015"; H314=1;;
+      PCM31_NA_N324_3X_*)   w="6.24 update, 3.xx set";      MAP="6.24 update"; V6=3; H324=1;;
+      PCM31_NA_N324_4X_*)   w="6.24 update, 4.xx set";      MAP="6.24 update"; V6=4; H324=1;;
+      PCM31_NA_N324_SH_*)   w="6.24 update, shared discs";  H324=1;;
+      PCM31_NA_*)           w="North America, other";       HOTH=1; [ "$MAP" = none ] && MAP="North America, other";;
+      PCM31_World_*)        w="satellite (world)";          HSAT=1;;
       *)                    w="other";;
     esac
     rep "  $b  ($w)"
   done
+  [ $((H311 + H314 + H324 + HOTH)) = 0 ] && rep "  (no North America map package)"
+  # only the update's shared-disc packages: an update that stopped part way
+  if [ $H324 = 1 ] && [ -z "$V6" ] && [ $FAM -ge 3 ]; then V6=$FAM; MAP="6.24 update (part of it)"; fi
   rep "current map: $MAP"
-  [ -d "$N/pkgdb/Terrain_NA_4_0_2A" ] && [ -d "$N/pkgdb/Terrain_NA_4_0_2B" ] && [ -d "$N/pkgdb/Terrain_NA_4_0_2C" ] && TER=1
-  [ $TER = 1 ] && rep "Porsche terrain data (Terrain_NA_4_0_2 A/B/C): present" || rep "Porsche terrain data (Terrain_NA_4_0_2 A/B/C): MISSING"
+fi
+NREL=$((H311 + H314 + H324))
+NOMAPS=0; [ $HDD = 1 ] && [ $((NREL + HOTH)) = 0 ] && NOMAPS=1
+
+# --- map packs ---
+# One line per pack folder of the known releases: REL FOLDER DATAFILE SIZE DISC, from the
+# real sets (Porsche's 2012 and 2015 maps as installed by the factory, our 6.24 sets, the
+# satellite package). REL: N311 / N314 = Porsche 2012 / 2015, T = Porsche terrain (both),
+# U3 / U3G / U4 = the 6.24 3.xx set, its two-file variant, the 4.xx set, SH = its discs 5-6,
+# SAT = satellite. DISC = the DVD of that release's own set that carries the folder
+# (T: the 2-disc Porsche terrain set). Every folder holds its data file and FOLDER.conf.
+packs() {
+  if [ -n "$MAPCHECK_PACKS" ]; then while read a b c d e; do pk "$a" "$b" "$c" "$d" "$e"; done < "$MAPCHECK_PACKS"; return; fi
+  while read a b c d e; do pk "$a" "$b" "$c" "$d" "$e"; done <<'EOF'
+N311 Attention_NA_4_4_1 PN1109NA00A1141A490.5_1.ATLAS 584926240 2
+N311 Attention_NA_OLD_4_4_1 NA_Q3_2011_R0.lwd 1005568 2
+N311 City_NA_4_4_1 PN1109NA00A11403487.4_2.ATLAS 310797232 2
+N311 GDB_NA_4_4_2 AN131_v36c.gdb 1302584635 1
+N311 LABEL_PCM3_4_0_2 LABELdata.DB 2048 1
+N311 LIT_NA_4_4_1_A AN131_a_L1.DB 1999992832 2
+N311 LIT_NA_4_4_1_B AN131_a_L2.DB 1081276416 2
+N311 SDB_PCM3_4_0_2 SP_1884WP_01.DB 11812864 1
+N311 SDS_NA_4_4_1 SDS_Data.iso 116883456 2
+N311 TMC_NA_4_4_1 kN113NAx01t01t01.DB 5955584 2
+N311 XAC_NA_4_4_1 kN113NAx01t01.db 1992142848 1
+N314 Attention_NA_4_7_1 APN143NA1510P30961b.5_1.ATLAS 641166112 3
+N314 Attention_NA_OLD_4_7_1 NA_Q314_PCM31_DBX00738.lwd 1112064 3
+N314 City_NA_4_7_0 3PN143NA1443P30960a.4_2.ATLAS 1145013264 4
+N314 GDB_NA_4_7_1 AN432_v36b.gdb 1834008906 1
+N314 LABEL_NA_4_5_1 LABELdata.DB 2048 1
+N314 LIT3_NA_4_7_2_A AN432a_L1.DB3 1999978496 2
+N314 LIT3_NA_4_7_2_B AN432a_L2.DB3 1999992832 2
+N314 LIT3_NA_4_7_2_C AN432a_L3.DB3 456749056 2
+N314 LIT_NA_4_7_2_A AN432z_L1.DB_LIT 1999992832 4
+N314 LIT_NA_4_7_2_B AN432z_L2.DB_LIT 1422721024 4
+N314 SDB_NA_4_5_1 SP_1884WP_01.DB 11812864 1
+N314 SDS_NA_4_7_1 SDS_Data.iso 128497664 2
+N314 TMC_NA_4_7_1 kN143NAx12t01.db 6275072 2
+N314 XAC_NA_4_7_1_A kN143NAx12_0.db 2141562880 1
+N314 XAC_NA_4_7_1_B kN143NAx12_1.db 195035136 1
+T Terrain_NA_4_0_2A 86_DTM_3G_NT_NAR.4_4.0.ATLAS 2097143696 1
+T Terrain_NA_4_0_2B 86_DTM_3G_NT_NAR.4_4.1.ATLAS 2097149808 1
+T Terrain_NA_4_0_2C 86_DTM_3G_NT_NAR.4_4.2.ATLAS 1202786576 2
+SAT Satellite_World_1_0_4A PN0809WO00B0926I263.4_4.0.ATLAS 2097122496 1
+SAT Satellite_World_1_0_4B PN0809WO00B0926I263.4_4.1.ATLAS 1240262752 1
+U3 GDB_NA_6_24_0 AJ031_v36a.gdb 2133257978 4
+U3 LIT_NA_6_24_0_A AJ031Ga_L1.DB_LIT 2146977792 1
+U3 LIT_NA_6_24_0_B AJ031Ga_L2.DB_LIT 2146981888 2
+U3 LIT_NA_6_24_0_C AJ031Ga_L3.DB_LIT 2146998272 3
+U3 LIT_NA_6_24_0_D AJ031Ga_L4.DB_LIT 328812544 2
+U3G GDB2_NA_6_24_0 AJ031_v36a.gd2 782338350 4
+U3G GDB_NA_6_24_0 AJ031_v36a.gdb 2147358156 4
+U3G LIT_NA_6_24_0_A AJ031Ga_L1.DB_LIT 2146977792 1
+U3G LIT_NA_6_24_0_B AJ031Ga_L2.DB_LIT 2146981888 2
+U3G LIT_NA_6_24_0_C AJ031Ga_L3.DB_LIT 2146998272 3
+U3G LIT_NA_6_24_0_D AJ031Ga_L4.DB_LIT 328812544 2
+U4 GDB2_NA_6_24_0 AJ031_v36a.gd2 782338350 4
+U4 GDB_NA_6_24_0 AJ031_v36a.gdb 2147358156 4
+U4 LIT3_NA_6_24_0_A AJ031Pa_L1.DB3 2146977792 1
+U4 LIT3_NA_6_24_0_B AJ031Pa_L2.DB3 2146985984 1
+U4 LIT3_NA_6_24_0_C AJ031Pa_L3.DB3 2147002368 2
+U4 LIT3_NA_6_24_0_D AJ031Pa_L4.DB3 1151293440 4
+U4 LIT_NA_6_24_0_A AJ031Ga_L1.DB_LIT 2146977792 3
+U4 LIT_NA_6_24_0_B AJ031Ga_L2.DB_LIT 2146981888 3
+U4 LIT_NA_6_24_0_C AJ031Ga_L3.DB_LIT 2146998272 2
+U4 LIT_NA_6_24_0_D AJ031Ga_L4.DB_LIT 328812544 4
+SH Attention_NA_6_24_0_A APN203NA20343P1595a.5_1.0.ATLAS 2097141456 5
+SH Attention_NA_6_24_0_B APN203NA20343P1595a.5_1.1.ATLAS 684799712 6
+SH City_NA_6_24_0 3PN203NA20343H1596a.4_2.ATLAS 950208160 6
+SH LABEL_NA_6_24_0 LABELdata.DB 2048 6
+SH PIT_NA_6_24_0 AJ031a.PIT 11290519 6
+SH SDB_NA_6_24_0 SP_1884WP_01.DB 11812864 6
+SH SDS_NA_6_24_0 SDS_Data.iso 464660480 6
+SH TMC_NA_6_24_0 kN203NAx01t01.db 10115072 6
+SH XAC_NA_6_24_0_A kN203NAx01_0.db 2141927424 5
+SH XAC_NA_6_24_0_B kN203NAx01_1.db 837376000 6
+EOF
+}
+
+# which disc brings a pack back, in the owner's terms
+R12="the Porsche 2012 restore set"; R15="the Porsche 2015 restore set"; RT="the Porsche terrain discs"
+fix() {   # fix REL DISC
+  case $1 in
+    N311) echo "$R12 (disc $2 of 3)";;
+    N314) echo "$R15 (disc $2 of 5)";;
+    T)    echo "$RT (disc $2 of 2)";;
+    U3|U3G) echo "the 3.xx set again (disc $2 of 6, or its USB stick)";;
+    U4)     echo "the 4.xx set again (disc $2 of 6, or its USB stick)";;
+    SH)     echo "the ${V6:-$FAM}.xx set again (disc $2 of 6, or its USB stick)";;
+    SAT)    echo "the satellite disc";;
+  esac
+}
+
+# which releases to check
+CHK=" T "
+[ $H311 = 1 ] && CHK="$CHK N311 "
+[ $H314 = 1 ] && CHK="$CHK N314 "
+[ $HSAT = 1 ] && CHK="$CHK SAT "
+if [ $H324 = 1 ]; then
+  if [ "$V6" = 4 ]; then CHK="$CHK U4 SH "
+  # the 3.xx set comes in two forms: the two-file one has GDB2 and a larger GDB
+  elif [ -d "$N/pkgdb/GDB2_NA_6_24_0" ] || [ "$(size_of "$N/pkgdb/GDB_NA_6_24_0/AJ031_v36a.gdb")" = 2147358156 ]; then CHK="$CHK U3G SH "
+  else CHK="$CHK U3 SH "; fi
+fi
+BADP=0; BADU=0; BADT=0; BADS=0; RESTORE=0; TERFIX=0
+pk() {   # pk REL FOLDER DATAFILE SIZE DISC: one pack
+  case "$CHK" in *" $1 "*) ;; *) return;; esac
+  d="$N/pkgdb/$2"
+  if [ ! -d "$d" ]; then st="MISSING"
+  elif [ ! -f "$d/$3" ]; then st="INCOMPLETE ($3 is not there)"
+  elif s=$(size_of "$d/$3"); [ "$s" != "$4" ]; then st="INCOMPLETE ($3 has $s bytes, should have $4)"
+  elif [ ! -f "$d/$2.conf" ]; then st="INCOMPLETE ($2.conf is not there)"
+  else st=OK; fi
+  rep "  $2: $st"
+  [ "$st" = OK ] && return
+  rep "    fix: install $(fix "$1" "$5")"
+  case $1 in
+    N311|N314) BADP=$((BADP + 1)); RESTORE=1;;
+    T) BADT=$((BADT + 1)); TERFIX=1;;
+    SAT) BADS=$((BADS + 1));;
+    *) BADU=$((BADU + 1));;
+  esac
+}
+if [ $HDD = 1 ]; then
+  if [ $NOMAPS = 1 ]; then
+    rep "map packs: no North America map is installed. Only the Porsche terrain packs are checked:"
+  else
+    rep "map packs (folder, data file and its size):"
+  fi
+  packs
+  # the package files themselves (the unit lists a map by them)
+  pkm() { has "$N"/pkgdb/$1_*.pkg && return; rep "  package file $1: MISSING"; rep "    fix: install $2"; eval "$3=\$(($3 + 1))"; [ "$3" = BADP ] && RESTORE=1; }
+  for p in 1 2 3 4 5 6; do
+    [ $H311 = 1 ] && pkm PCM31_NA_N311_1212_P$p "$R12" BADP
+    [ $H314 = 1 ] && pkm PCM31_NA_N314_1511_P$p "$R15" BADP
+  done
+  if [ $H324 = 1 ]; then
+    for p in 1 2 3; do pkm PCM31_NA_N324_${V6:-$FAM}X_P$p "the ${V6:-$FAM}.xx set again" BADU; done
+    for p in 1 2; do pkm PCM31_NA_N324_SH_P$p "the ${V6:-$FAM}.xx set again" BADU; done
+  fi
+  [ $BADT = 0 ] && TER=1
+  [ $TER = 1 ] && rep "Porsche terrain data (Terrain_NA_4_0_2 A/B/C): present" || rep "Porsche terrain data (Terrain_NA_4_0_2 A/B/C): MISSING or incomplete"
+  if [ $HSAT = 0 ]; then rep "satellite view (optional): not installed. The satellite disc adds it."
+  elif [ $BADS = 0 ]; then rep "satellite view (optional): installed"
+  else rep "satellite view (optional): INCOMPLETE. Install the satellite disc again."; fi
+  [ $NREL -gt 1 ] && rep "NOTE: packages of more than one North America map are installed."
+  [ $RESTORE = 1 ] && rep "A restore set installs from its disc 1, whichever disc holds the pack."
+  [ $TERFIX = 1 ] && rep "The terrain discs install from disc 1, whichever disc holds the pack. They are on the Maps tab of the web app (No map on the PCM)."
 fi
 rep "map activation: not read. If navigation works today it is active; the web app's Backup tab shows its level."
 
-# --- verdict (first match wins). S = the line for the status screen, at most 36 characters ---
+# the Porsche restore set for this software
+case $FAM in 3) RS="$R12";; 4) RS="$R15";; *) RS="the Porsche restore set for this software";; esac
+
+# --- verdict (first match wins). S = the line for the status screen, at most 36 characters.
+#     H, F1, F2 = the result for the status screen v3 (forge_result): headline <= 23, lines <= 40 ---
+RES=fail; H="NOT READY"; F2="Details: map_check_report.txt"
 if [ $FAM = 0 ]; then
   W="NOT READY: unknown software."
-  S="NOT READY: unknown software"
+  S="NOT READY: unknown software"; F1="The software could not be read."
 elif [ $FAM = 1 ]; then
   W="NOT READY: the software is not 3.43 or 4.76. Update the PCM software with Porsche's update disc first."
-  S="NOT READY: update the software first"
+  S="NOT READY: update the software first"; F1="Software is not 3.43 or 4.76."; F2="Update the PCM software first."
 elif [ $HDD = 0 ]; then
   W="NOT READY: no navigation drive. Units without a hard drive cannot take a map update."
-  S="NOT READY: no navigation drive"
+  S="NOT READY: no navigation drive"; F1="This PCM has no navigation drive."
+elif [ $NOMAPS = 1 ]; then
+  W="NOT READY: no map is installed. Install $RT first, then the $FAM.xx set. ($RS puts Porsche's own map back instead.)"
+  S="NOT READY: no map installed"; F1="No map is installed."; F2="Install the terrain discs first."
 elif [ "$REG" != USA ]; then
   W="NOT READY: the map region is not North America. This update is the North America map only."
-  S="NOT READY: not a North America map"
+  S="NOT READY: not a North America map"; F1="The map region is not North America."
+elif [ $NREL -gt 1 ]; then
+  W="NOT READY: packages of two North America maps are installed. Install $RS, then the $FAM.xx set."
+  S="NOT READY: two maps mixed"; F1="Packages of two maps are installed."; F2="Install the restore set first."
+elif [ $TER = 0 ] && [ -n "$V6" ]; then
+  W="NOT READY: Porsche's terrain data is missing or incomplete, and the 6.24 update cannot work without it. Install $RT; after the restart the $V6.xx set activates (tested on 3.43). If it does not, install the $V6.xx set again."
+  S="NOT READY: terrain data missing"; F1="Porsche's terrain data is missing."; F2="Install the terrain discs."
 elif [ $TER = 0 ]; then
-  W="NOT READY: Porsche's terrain data is missing. Install a Porsche North America map (or a restore set) first."
-  S="NOT READY: Porsche map data missing"
+  W="NOT READY: Porsche's terrain data is missing or incomplete. Install $RT first, then the $FAM.xx set."
+  S="NOT READY: Porsche map data missing"; F1="Porsche's terrain data is missing."; F2="Install the terrain discs first."
 elif NEED=$NEED4; [ $FAM = 3 ] && NEED=$NEED3; [ "$PMB" -gt 0 ] && [ "$PMB" -lt $NEED ]; then
   W="NOT READY: the nav partition has $PMB MB, the $FAM.xx set needs about $NEED MB."
-  S="NOT READY: nav drive too small"
+  S="NOT READY: nav drive too small"; F1="The nav partition is too small."
+elif [ "$V6" = $FAM ] && [ $BADU -gt 0 ]; then
+  PW="packs"; AR="are"; [ $BADU = 1 ] && PW="pack" && AR="is"
+  W="MAP PACKS MISSING: the 6.24 update ($FAM.xx set) is installed, but $BADU of its packs $AR missing or incomplete. Install the $FAM.xx set again."
+  S="MAP PACKS MISSING: see the report"; H="MAP PACKS MISSING"; F1="$BADU map $PW missing or incomplete."; F2="Install the $FAM.xx set again."
 elif [ "$V6" = $FAM ]; then
   W="UP TO DATE: the 6.24 update ($FAM.xx set) is installed."
-  S="UP TO DATE: 6.24 map is installed"
+  S="UP TO DATE: 6.24 map is installed"; RES=ok; H="UP TO DATE"; F1="The 6.24 map ($FAM.xx set) is installed."
 elif [ "$V6" = 3 ]; then
   W="WRONG SET: the 3.xx set is installed, but this PCM runs software $SW. Install the 4.xx set over it."
-  S="WRONG SET: install the 4.xx set"
+  S="WRONG SET: install the 4.xx set"; H="WRONG SET"; F1="The 3.xx set is on a 4.76 PCM."; F2="Install the 4.xx set over it."
 elif [ "$V6" = 4 ]; then
   W="WRONG SET: the 4.xx set is installed on software $SW. It works, but the map is blank when zoomed out. See 'I installed the wrong set' on the Maps tab before changing anything."
-  S="WRONG SET: see the Maps tab"
+  S="WRONG SET: see the Maps tab"; H="WRONG SET"; F1="The 4.xx set is on a 3.43 PCM."; F2="See the Maps tab before changing it."
+elif [ $BADP -gt 0 ]; then
+  PW="packs"; AR="are"; [ $BADP = 1 ] && PW="pack" && AR="is"
+  W="NOT READY: $BADP $PW of the Porsche map $AR missing or incomplete. Install $RS first, then the $FAM.xx set."
+  S="NOT READY: map packs missing"; F1="$BADP Porsche map $PW $AR missing."; F2="Install the restore set first."
 else
   W="READY: use the $FAM.xx set (this PCM runs software $SW)."
-  S="READY: use the $FAM.xx map set"
+  S="READY: use the $FAM.xx map set"; RES=ok; H="READY: use $FAM.xx set"; F1="Software $SW."; F2="Map: ${MAP#Porsche }"
 fi
 rep "VERDICT: $W"
 rep "map check: done"
+
+# the result for the status screen v3 (the current status screen ignores this file)
+{ echo "$RES"; echo "$H"; echo "$F1"; echo "$F2"; [ "$F2" = "Details: map_check_report.txt" ] || echo "Details: map_check_report.txt"; } > "$TMPD/forge_result" 2>/dev/null
 
 # the verdict stays on the status screen for a while; the report on the stick has the details
 prog "3/3 $S"

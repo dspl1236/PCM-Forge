@@ -62,8 +62,20 @@ SH = _posix_shell()
 needs_shell = pytest.mark.skipif(SH is None, reason="no POSIX shell")
 
 
+def real_pack_table():
+    """The pack table embedded in map_check.sh: [(rel, folder, datafile, size, disc)]."""
+    text = RUN.read_text(encoding="utf-8")
+    body = text.split("<<'EOF'\n", 1)[1].split("\nEOF\n", 1)[0]
+    return [tuple(line.split()) for line in body.splitlines()]
+
+
+# the stand-in units use the real table with small sizes (the real files are up to 2 GB)
+TABLE = [(r, d, f, str(1000 + i), disc) for i, (r, d, f, s, disc) in enumerate(real_pack_table())]
+PORSCHE = {"N311": "PCM31_NA_N311_1212_P%d_4.4.3", "N314": "PCM31_NA_N314_1511_P%d_4.7.4"}
+
+
 class Unit:
-    """A throwaway PCM: stock 3.43 with Porsche's 2012 map on a 36.9 GB nav partition."""
+    """A throwaway PCM: stock 3.43 with Porsche's 2012 map (+ terrain, satellite) on a 36.9 GB nav partition."""
 
     def __init__(self, tmp):
         self.t = Path(tmp)
@@ -76,28 +88,62 @@ class Unit:
         (self.uh / "release.cfg").write_text(RELEASE_CFG, encoding="utf-8", newline="\n")
         (self.uh / "versioninfolist").write_bytes(VERSIONINFOLIST)
         (self.hbp / "CVALUE0002032d.CVA").write_bytes(b"\n\x00\x9b\x94\x04\x00\x00\x00USA\x00")
-        for p in range(1, 7):
-            self.pkg("PCM31_NA_N311_1212_P%d_4.4.3" % p)
-        self.pkg("PCM31_World_0925_1.0.4")
-        for x in "ABC":
-            (self.pkgdb / ("Terrain_NA_4_0_2" + x)).mkdir()
+        self.packs_file = self.t / "packs.txt"
+        self.packs_file.write_text("".join(" ".join(r) + "\n" for r in TABLE), encoding="utf-8", newline="\n")
+        self.porsche("N311")
+        self.folders("T")
+        self.satellite()
         self.software(SW343)
         self.navbytes = 36859543552
+        self.navdev = None
 
     def pkg(self, name):
         (self.pkgdb / (name + ".pkg")).write_text("x\n", encoding="utf-8")
+
+    def folders(self, rel):
+        for r, d, f, s, disc in TABLE:
+            if r == rel:
+                (self.pkgdb / d).mkdir(exist_ok=True)
+                (self.pkgdb / d / (d + ".conf")).write_text("conf\n", encoding="utf-8")
+                (self.pkgdb / d / f).write_bytes(b"\0" * int(s))
+
+    def drop(self, rel):
+        """Remove a release's package files and folders (terrain stays, as the unit leaves it)."""
+        names = {d for r, d, f, s, disc in TABLE if r == rel}
+        for d in names:
+            if (self.pkgdb / d).exists():
+                shutil.rmtree(self.pkgdb / d)
+        pat = {"N311": "PCM31_NA_N311*", "N314": "PCM31_NA_N314*"}.get(rel)
+        for f in self.pkgdb.glob(pat) if pat else []:
+            f.unlink()
+
+    def porsche(self, rel):
+        for p in range(1, 7):
+            self.pkg(PORSCHE[rel] % p)
+        self.folders(rel)
+
+    def satellite(self):
+        self.pkg("PCM31_World_0925_1.0.4")
+        self.folders("SAT")
 
     def software(self, size):
         with open(self.exe, "wb") as f:
             f.truncate(size)
 
-    def v6(self, fam):
-        for f in self.pkgdb.glob("PCM31_NA_N311*"):
+    def v6(self, fam, two_file=False, usb=False):
+        """Our 6.24 update over the Porsche map: the old release goes, the terrain stays."""
+        for rel in ("N311", "N314"):
+            self.drop(rel)
+        for rel in ("U3", "U3G", "U4", "SH"):
+            self.drop(rel)
+        for f in self.pkgdb.glob("PCM31_NA_N324*"):
             f.unlink()
-        for p in range(1, 5):
-            self.pkg("PCM31_NA_N324_%sX_P%d_6.24.6" % (fam, p))
+        for p in range(1, 4 if usb else 5):
+            self.pkg("PCM31_NA_N324_%sX_P%d_6.24.%s" % (fam, p, "7" if fam == "4" else "6"))
         self.pkg("PCM31_NA_N324_SH_P1_6.24.6")
         self.pkg("PCM31_NA_N324_SH_P2_6.24.6")
+        self.folders("U4" if fam == "4" else ("U3G" if two_file else "U3"))
+        self.folders("SH")
 
     def snapshot(self):
         out = {}
@@ -111,9 +157,9 @@ class Unit:
         px = lambda p: Path(p).as_posix()
         env = dict(os.environ,
                    MAPCHECK_P=px(self.hbp), MAPCHECK_UH=px(self.uh), MAPCHECK_NAV=px(self.nav),
-                   MAPCHECK_EXE=px(self.exe), MAPCHECK_NAVDEV=px(self.t / "no_such_device"),
+                   MAPCHECK_EXE=px(self.exe), MAPCHECK_NAVDEV=px(self.navdev or self.t / "no_such_device"),
                    MAPCHECK_HD=px(sys.executable) + " " + px(self.t / "hd.py"),
-                   MAPCHECK_TMP=px(self.tmp), MAPCHECK_HOLD="0")
+                   MAPCHECK_TMP=px(self.tmp), MAPCHECK_HOLD="0", MAPCHECK_PACKS=px(self.packs_file))
         if self.navbytes is not None:
             env["MAPCHECK_NAVBYTES"] = str(self.navbytes)
         rep = self.usb / "map_check_report.txt"
@@ -126,6 +172,7 @@ class Unit:
         self.progress = (self.tmp / "forge_progress").read_text(encoding="utf-8").strip()
         verdict = [l for l in text.splitlines() if l.startswith("VERDICT: ")]
         assert len(verdict) == 1, text
+        self.result = (self.tmp / "forge_result").read_text(encoding="utf-8").splitlines()
         return text, verdict[0][len("VERDICT: "):]
 
 
@@ -179,7 +226,15 @@ def test_stock_343_is_ready_for_the_3xx_set_and_nothing_changes(unit):
     assert unit.screen == "READY: use the 3.xx map set"
     assert unit.progress == "3/3 READY: use the 3.xx map set"
     assert sorted(p.name for p in unit.usb.iterdir()) == ["map_check_report.txt"]
-    assert sorted(p.name for p in unit.tmp.iterdir()) == ["forge_progress"]
+    assert sorted(p.name for p in unit.tmp.iterdir()) == ["forge_progress", "forge_result"]
+    assert unit.result == ["ok", "READY: use 3.xx set", "Software 3.43.", "Map: North America 2012",
+                           "Details: map_check_report.txt"]
+    # every pack of the 2012 map, the terrain and the satellite is checked, and all are OK
+    for r, d, f, s, disc in TABLE:
+        if r in ("N311", "T", "SAT"):
+            assert "  %s: OK\n" % d in text
+    assert "_6_24_0" not in text and "fix:" not in text
+    assert "satellite view (optional): installed" in text
 
 
 @needs_shell
@@ -244,10 +299,19 @@ def test_other_region_is_not_ready(unit, cva):
 
 @needs_shell
 def test_missing_terrain_is_not_ready(unit):
-    (unit.pkgdb / "Terrain_NA_4_0_2B").rmdir()
+    shutil.rmtree(unit.pkgdb / "Terrain_NA_4_0_2B")
     text, verdict = unit.run()
     assert verdict.startswith("NOT READY: Porsche's terrain data is missing")
     assert "Terrain_NA_4_0_2 A/B/C): MISSING" in text
+    assert "  Terrain_NA_4_0_2B: MISSING\n    fix: install the Porsche terrain discs (disc 1 of 2)\n" in text
+    assert "The terrain discs install from disc 1" in text
+    assert "A restore set installs from its disc 1" not in text
+    # on 4.76 the 2015 restore set brings it back; terrain C sits on other discs
+    unit.software(SW476)
+    shutil.rmtree(unit.pkgdb / "Terrain_NA_4_0_2C")
+    text = unit.run()[0]
+    assert "  Terrain_NA_4_0_2B: MISSING\n    fix: install the Porsche terrain discs (disc 1 of 2)\n" in text
+    assert "  Terrain_NA_4_0_2C: MISSING\n    fix: install the Porsche terrain discs (disc 2 of 2)\n" in text
 
 
 @needs_shell
@@ -288,6 +352,195 @@ def test_status_screen_lines_fit(unit):
     """forge_splash cuts the label at about 37 characters next to 'n/m  m:ss'."""
     text = RUN.read_text(encoding="utf-8")
     lines = re.findall(r'^\s*S="([^"]*)"', text, re.M)
-    assert len(lines) >= 10
+    assert len(lines) >= 14
     for s in lines:
         assert len(s.replace("$FAM", "4")) <= 36, s
+
+    def worst(s):
+        for k, v in (("${MAP#Porsche }", "North America 2015"), ("$SW", "4.76 (Arabic release)"),
+                     ("$FAM", "4"), ("$V6", "4"), ("$BADU", "12"), ("$BADP", "12"),
+                     ("$PW", "packs"), ("$AR", "are")):
+            s = s.replace(k, v)
+        assert "$" not in s, s
+        return len(s)
+
+    # status screen v3 result: headline <= 23 characters, text lines <= 40
+    heads = re.findall(r'\bH="([^"]*)"', text)
+    texts = re.findall(r'\bF[12]="([^"]*)"', text)
+    assert len(heads) >= 5 and len(texts) >= 20
+    for s in heads:
+        assert worst(s) <= 23, s
+    for s in texts:
+        assert worst(s) <= 40, s
+
+
+def test_pack_table_is_complete_and_well_formed():
+    """The table in map_check.sh, built from the real sets (Porsche 2012/2015 as installed,
+    the restore sets' media.json, our 6.24 sets' DVD and USB layouts, the satellite disc)."""
+    rows = real_pack_table()
+    assert all(len(r) == 5 for r in rows)
+    per = {}
+    for rel, folder, datafile, size, disc in rows:
+        per.setdefault(rel, []).append(folder)
+        assert size.isdigit() and int(size) > 0
+        assert not datafile.endswith(".conf")
+    assert {k: len(v) for k, v in per.items()} == {
+        "N311": 11, "N314": 15, "T": 3, "SAT": 2, "U3": 5, "U3G": 6, "U4": 10, "SH": 10}
+    for rel, folders in per.items():
+        assert len(set(folders)) == len(folders), rel
+    discs = {"N311": 3, "N314": 5, "SAT": 1, "U3": 4, "U3G": 4, "U4": 4}
+    for rel, folder, datafile, size, disc in rows:
+        if rel == "T":
+            assert disc in ("1", "2")
+        elif rel == "SH":
+            assert disc in ("5", "6")
+        else:
+            assert 1 <= int(disc) <= discs[rel], (rel, folder, disc)
+    # the 3.xx two-file set differs from the 3.xx set only in its GDB files
+    u3 = {r[1]: r[2:] for r in rows if r[0] == "U3"}
+    u3g = {r[1]: r[2:] for r in rows if r[0] == "U3G"}
+    assert {k for k in u3g if u3g[k] != u3.get(k)} == {"GDB_NA_6_24_0", "GDB2_NA_6_24_0"}
+
+
+@needs_shell
+@pytest.mark.parametrize("fam,two_file,usb", [("3", False, False), ("3", True, False), ("3", True, True),
+                                              ("4", False, False), ("4", False, True)])
+def test_installed_update_with_every_pack_is_up_to_date(unit, fam, two_file, usb):
+    unit.v6(fam, two_file=two_file, usb=usb)
+    if fam == "4":
+        unit.software(SW476)
+    text, verdict = unit.run()
+    assert verdict == "UP TO DATE: the 6.24 update (%s.xx set) is installed." % fam
+    rel = "U4" if fam == "4" else ("U3G" if two_file else "U3")
+    for r, d, f, s, disc in TABLE:
+        if r in (rel, "SH", "T", "SAT"):
+            assert "  %s: OK\n" % d in text
+    assert "fix:" not in text and "PCM31_NA_N311" not in text
+    assert unit.result[:2] == ["ok", "UP TO DATE"]
+
+
+@needs_shell
+def test_stock_476_with_the_2015_map_is_ready(unit):
+    unit.drop("N311")
+    unit.porsche("N314")
+    unit.software(SW476)
+    text, verdict = unit.run()
+    assert verdict.startswith("READY: use the 4.xx set")
+    for r, d, f, s, disc in TABLE:
+        if r in ("N314", "T", "SAT"):
+            assert "  %s: OK\n" % d in text
+    assert unit.result[:2] == ["ok", "READY: use 4.xx set"]
+
+
+@needs_shell
+def test_a_missing_porsche_pack_is_not_ready_and_names_its_disc(unit):
+    shutil.rmtree(unit.pkgdb / "City_NA_4_4_1")
+    text, verdict = unit.run()
+    assert verdict.startswith("NOT READY: 1 pack of the Porsche map is missing or incomplete. "
+                              "Install the Porsche 2012 restore set first, then the 3.xx set.")
+    assert "  City_NA_4_4_1: MISSING\n    fix: install the Porsche 2012 restore set (disc 2 of 3)\n" in text
+    assert unit.screen == "NOT READY: map packs missing"
+    assert unit.result[:3] == ["fail", "NOT READY", "1 Porsche map pack is missing."]
+    shutil.rmtree(unit.pkgdb / "SDS_NA_4_4_1")
+    assert unit.run()[1].startswith("NOT READY: 2 packs of the Porsche map are missing or incomplete. ")
+    assert unit.result[2] == "2 Porsche map packs are missing."
+
+
+@needs_shell
+def test_a_missing_update_pack_says_install_the_set_again(unit):
+    unit.v6("4")
+    unit.software(SW476)
+    shutil.rmtree(unit.pkgdb / "LIT3_NA_6_24_0_D")
+    (unit.pkgdb / "PCM31_NA_N324_SH_P2_6.24.6.pkg").unlink()
+    text, verdict = unit.run()
+    assert verdict.startswith("MAP PACKS MISSING: the 6.24 update (4.xx set) is installed, but 2 of its packs")
+    assert "  LIT3_NA_6_24_0_D: MISSING\n    fix: install the 4.xx set again (disc 4 of 6, or its USB stick)\n" in text
+    assert "  package file PCM31_NA_N324_SH_P2: MISSING\n    fix: install the 4.xx set again\n" in text
+    assert unit.screen == "MAP PACKS MISSING: see the report"
+    assert unit.result[:3] == ["fail", "MAP PACKS MISSING", "2 map packs missing or incomplete."]
+
+
+@needs_shell
+def test_a_file_of_the_wrong_size_is_incomplete(unit):
+    unit.v6("3")
+    row = [r for r in TABLE if r[0] == "SH" and r[1] == "XAC_NA_6_24_0_A"][0]
+    (unit.pkgdb / row[1] / row[2]).write_bytes(b"\0" * 10)
+    text, verdict = unit.run()
+    assert "  XAC_NA_6_24_0_A: INCOMPLETE (%s has 10 bytes, should have %s)\n" % (row[2], row[3]) in text
+    assert "    fix: install the 3.xx set again (disc 5 of 6, or its USB stick)\n" in text
+    assert verdict.startswith("MAP PACKS MISSING: the 6.24 update (3.xx set) is installed, but 1 of its packs is missing")
+    assert unit.result[2] == "1 map pack missing or incomplete."
+    (unit.pkgdb / row[1] / row[2]).unlink()
+    assert "  XAC_NA_6_24_0_A: INCOMPLETE (%s is not there)\n" % row[2] in unit.run()[0]
+
+
+@needs_shell
+def test_missing_satellite_is_still_ready(unit):
+    shutil.rmtree(unit.pkgdb / "Satellite_World_1_0_4A")
+    shutil.rmtree(unit.pkgdb / "Satellite_World_1_0_4B")
+    (unit.pkgdb / "PCM31_World_0925_1.0.4.pkg").unlink()
+    text, verdict = unit.run()
+    assert verdict.startswith("READY: use the 3.xx set")
+    assert "satellite view (optional): not installed. The satellite disc adds it." in text
+    # package there, a folder gone: incomplete, but it does not block the update
+    unit.satellite()
+    shutil.rmtree(unit.pkgdb / "Satellite_World_1_0_4B")
+    text, verdict = unit.run()
+    assert verdict.startswith("READY: use the 3.xx set")
+    assert "  Satellite_World_1_0_4B: MISSING\n    fix: install the satellite disc\n" in text
+    assert "satellite view (optional): INCOMPLETE" in text
+
+
+@needs_shell
+@pytest.mark.parametrize("how", ["empty", "no_folder"])
+def test_a_drive_without_maps_is_named_plainly(unit, how):
+    for p in list(unit.pkgdb.iterdir()):
+        shutil.rmtree(p) if p.is_dir() else p.unlink()
+    if how == "no_folder":
+        unit.pkgdb.rmdir()
+        unit.navdev = unit.t / "hd0t79"          # the drive is there, its map folder is not
+        unit.navdev.write_bytes(b"")
+    unit.software(SW476)
+    text, verdict = unit.run()
+    assert verdict == ("NOT READY: no map is installed. Install the Porsche terrain discs first, then the 4.xx set. "
+                       "(the Porsche 2015 restore set puts Porsche's own map back instead.)")
+    assert unit.screen == "NOT READY: no map installed"
+    assert "(no North America map package)" in text and "Only the Porsche terrain packs are checked" in text
+    assert "  Terrain_NA_4_0_2A: MISSING\n    fix: install the Porsche terrain discs (disc 1 of 2)\n" in text
+
+
+@needs_shell
+def test_update_copied_without_terrain_did_not_finish(unit):
+    """As after 'Error code 1023': the update's packages are on the drive, Porsche's terrain is not."""
+    unit.v6("3")
+    for x in "ABC":
+        shutil.rmtree(unit.pkgdb / ("Terrain_NA_4_0_2" + x))
+    text, verdict = unit.run()
+    assert verdict.startswith("NOT READY: Porsche's terrain data is missing or incomplete, and the 6.24 update "
+                              "cannot work without it. Install the Porsche terrain discs; after the restart the "
+                              "3.xx set activates (tested on 3.43).")
+    assert "    fix: install the Porsche terrain discs (disc 1 of 2)\n" in text
+    assert unit.screen == "NOT READY: terrain data missing"
+
+
+@needs_shell
+def test_packages_of_two_maps_are_mixed(unit):
+    unit.pkg("PCM31_NA_N324_3X_P1_6.24.6")
+    text, verdict = unit.run()
+    assert verdict.startswith("NOT READY: packages of two North America maps are installed.")
+    assert "NOTE: packages of more than one North America map are installed." in text
+    assert unit.screen == "NOT READY: two maps mixed"
+
+
+@needs_shell
+def test_only_the_shared_discs_installed_is_an_unfinished_update(unit):
+    unit.v6("4")
+    unit.software(SW476)
+    for f in unit.pkgdb.glob("PCM31_NA_N324_4X*"):
+        f.unlink()
+    for r, d, f, s, disc in TABLE:
+        if r == "U4" and (unit.pkgdb / d).exists():
+            shutil.rmtree(unit.pkgdb / d)
+    text, verdict = unit.run()
+    assert "current map: 6.24 update (part of it)" in text
+    assert verdict.startswith("MAP PACKS MISSING: the 6.24 update (4.xx set) is installed, but 13 of its packs")
