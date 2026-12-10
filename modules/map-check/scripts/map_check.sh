@@ -169,7 +169,7 @@ NOMAPS=0; [ $HDD = 1 ] && [ $((NREL + HOTH)) = 0 ] && NOMAPS=1
 # satellite package). REL: N311 / N314 = Porsche 2012 / 2015, T = Porsche terrain (both),
 # U3 / U3G / U4 = the 6.24 3.xx set, its two-file variant, the 4.xx set, SH = its discs 5-6,
 # SAT = satellite. DISC = the DVD of that release's own set that carries the folder
-# (T: 2012 restore set / 2015 restore set). Every folder holds its data file and FOLDER.conf.
+# (T: the 2-disc Porsche terrain set). Every folder holds its data file and FOLDER.conf.
 packs() {
   if [ -n "$MAPCHECK_PACKS" ]; then while read a b c d e; do pk "$a" "$b" "$c" "$d" "$e"; done < "$MAPCHECK_PACKS"; return; fi
   while read a b c d e; do pk "$a" "$b" "$c" "$d" "$e"; done <<'EOF'
@@ -199,9 +199,9 @@ N314 SDS_NA_4_7_1 SDS_Data.iso 128497664 2
 N314 TMC_NA_4_7_1 kN143NAx12t01.db 6275072 2
 N314 XAC_NA_4_7_1_A kN143NAx12_0.db 2141562880 1
 N314 XAC_NA_4_7_1_B kN143NAx12_1.db 195035136 1
-T Terrain_NA_4_0_2A 86_DTM_3G_NT_NAR.4_4.0.ATLAS 2097143696 3/5
-T Terrain_NA_4_0_2B 86_DTM_3G_NT_NAR.4_4.1.ATLAS 2097149808 3/5
-T Terrain_NA_4_0_2C 86_DTM_3G_NT_NAR.4_4.2.ATLAS 1202786576 1/3
+T Terrain_NA_4_0_2A 86_DTM_3G_NT_NAR.4_4.0.ATLAS 2097143696 1
+T Terrain_NA_4_0_2B 86_DTM_3G_NT_NAR.4_4.1.ATLAS 2097149808 1
+T Terrain_NA_4_0_2C 86_DTM_3G_NT_NAR.4_4.2.ATLAS 1202786576 2
 SAT Satellite_World_1_0_4A PN0809WO00B0926I263.4_4.0.ATLAS 2097122496 1
 SAT Satellite_World_1_0_4B PN0809WO00B0926I263.4_4.1.ATLAS 1240262752 1
 U3 GDB_NA_6_24_0 AJ031_v36a.gdb 2133257978 4
@@ -239,18 +239,12 @@ EOF
 }
 
 # which disc brings a pack back, in the owner's terms
-R12="the Porsche 2012 restore set"; R15="the Porsche 2015 restore set"
+R12="the Porsche 2012 restore set"; R15="the Porsche 2015 restore set"; RT="the Porsche terrain discs"
 fix() {   # fix REL DISC
   case $1 in
     N311) echo "$R12 (disc $2 of 3)";;
     N314) echo "$R15 (disc $2 of 5)";;
-    T)    case $FAM in
-            3) t="$R12 (disc ${2%/*} of 3)";;
-            4) t="$R15 (disc ${2#*/} of 5)";;
-            *) t="$R12 (disc ${2%/*} of 3) on software 3.43, $R15 (disc ${2#*/} of 5) on 4.76";;
-          esac
-          [ -n "$V6" ] && t="$t, then the $V6.xx set again"
-          echo "$t";;
+    T)    echo "$RT (disc $2 of 2)";;
     U3|U3G) echo "the 3.xx set again (disc $2 of 6, or its USB stick)";;
     U4)     echo "the 4.xx set again (disc $2 of 6, or its USB stick)";;
     SH)     echo "the ${V6:-$FAM}.xx set again (disc $2 of 6, or its USB stick)";;
@@ -269,7 +263,7 @@ if [ $H324 = 1 ]; then
   elif [ -d "$N/pkgdb/GDB2_NA_6_24_0" ] || [ "$(size_of "$N/pkgdb/GDB_NA_6_24_0/AJ031_v36a.gdb")" = 2147358156 ]; then CHK="$CHK U3G SH "
   else CHK="$CHK U3 SH "; fi
 fi
-BADP=0; BADU=0; BADT=0; BADS=0; RESTORE=0
+BADP=0; BADU=0; BADT=0; BADS=0; RESTORE=0; TERFIX=0
 pk() {   # pk REL FOLDER DATAFILE SIZE DISC: one pack
   case "$CHK" in *" $1 "*) ;; *) return;; esac
   d="$N/pkgdb/$2"
@@ -283,7 +277,7 @@ pk() {   # pk REL FOLDER DATAFILE SIZE DISC: one pack
   rep "    fix: install $(fix "$1" "$5")"
   case $1 in
     N311|N314) BADP=$((BADP + 1)); RESTORE=1;;
-    T) BADT=$((BADT + 1)); RESTORE=1;;
+    T) BADT=$((BADT + 1)); TERFIX=1;;
     SAT) BADS=$((BADS + 1));;
     *) BADU=$((BADU + 1));;
   esac
@@ -312,6 +306,7 @@ if [ $HDD = 1 ]; then
   else rep "satellite view (optional): INCOMPLETE. Install the satellite disc again."; fi
   [ $NREL -gt 1 ] && rep "NOTE: packages of more than one North America map are installed."
   [ $RESTORE = 1 ] && rep "A restore set installs from its disc 1, whichever disc holds the pack."
+  [ $TERFIX = 1 ] && rep "The terrain discs install from disc 1, whichever disc holds the pack. They are on the Maps tab of the web app (No map on the PCM)."
 fi
 rep "map activation: not read. If navigation works today it is active; the web app's Backup tab shows its level."
 
@@ -331,8 +326,8 @@ elif [ $HDD = 0 ]; then
   W="NOT READY: no navigation drive. Units without a hard drive cannot take a map update."
   S="NOT READY: no navigation drive"; F1="This PCM has no navigation drive."
 elif [ $NOMAPS = 1 ]; then
-  W="NOT READY: no map is installed. Install $RS first, then the $FAM.xx set."
-  S="NOT READY: no map installed"; F1="No map is installed."; F2="Install the restore set first."
+  W="NOT READY: no map is installed. Install $RT first, then the $FAM.xx set. ($RS puts Porsche's own map back instead.)"
+  S="NOT READY: no map installed"; F1="No map is installed."; F2="Install the terrain discs first."
 elif [ "$REG" != USA ]; then
   W="NOT READY: the map region is not North America. This update is the North America map only."
   S="NOT READY: not a North America map"; F1="The map region is not North America."
@@ -340,11 +335,11 @@ elif [ $NREL -gt 1 ]; then
   W="NOT READY: packages of two North America maps are installed. Install $RS, then the $FAM.xx set."
   S="NOT READY: two maps mixed"; F1="Packages of two maps are installed."; F2="Install the restore set first."
 elif [ $TER = 0 ] && [ -n "$V6" ]; then
-  W="NOT READY: Porsche's terrain data is missing or incomplete, and the 6.24 update cannot work without it. Install $RS, then the $V6.xx set again."
-  S="NOT READY: terrain data missing"; F1="Porsche's terrain data is missing."; F2="Restore set, then the $V6.xx set again."
+  W="NOT READY: Porsche's terrain data is missing or incomplete, and the 6.24 update cannot work without it. Install $RT; after the restart the $V6.xx set activates (tested on 3.43). If it does not, install the $V6.xx set again."
+  S="NOT READY: terrain data missing"; F1="Porsche's terrain data is missing."; F2="Install the terrain discs."
 elif [ $TER = 0 ]; then
-  W="NOT READY: Porsche's terrain data is missing or incomplete. Install a Porsche North America map (or $RS) first."
-  S="NOT READY: Porsche map data missing"; F1="Porsche's terrain data is missing."; F2="Install the restore set first."
+  W="NOT READY: Porsche's terrain data is missing or incomplete. Install $RT first, then the $FAM.xx set."
+  S="NOT READY: Porsche map data missing"; F1="Porsche's terrain data is missing."; F2="Install the terrain discs first."
 elif NEED=$NEED4; [ $FAM = 3 ] && NEED=$NEED3; [ "$PMB" -gt 0 ] && [ "$PMB" -lt $NEED ]; then
   W="NOT READY: the nav partition has $PMB MB, the $FAM.xx set needs about $NEED MB."
   S="NOT READY: nav drive too small"; F1="The nav partition is too small."

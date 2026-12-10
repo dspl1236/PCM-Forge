@@ -303,14 +303,15 @@ def test_missing_terrain_is_not_ready(unit):
     text, verdict = unit.run()
     assert verdict.startswith("NOT READY: Porsche's terrain data is missing")
     assert "Terrain_NA_4_0_2 A/B/C): MISSING" in text
-    assert "  Terrain_NA_4_0_2B: MISSING\n    fix: install the Porsche 2012 restore set (disc 3 of 3)\n" in text
-    assert "A restore set installs from its disc 1" in text
+    assert "  Terrain_NA_4_0_2B: MISSING\n    fix: install the Porsche terrain discs (disc 1 of 2)\n" in text
+    assert "The terrain discs install from disc 1" in text
+    assert "A restore set installs from its disc 1" not in text
     # on 4.76 the 2015 restore set brings it back; terrain C sits on other discs
     unit.software(SW476)
     shutil.rmtree(unit.pkgdb / "Terrain_NA_4_0_2C")
     text = unit.run()[0]
-    assert "  Terrain_NA_4_0_2B: MISSING\n    fix: install the Porsche 2015 restore set (disc 5 of 5)\n" in text
-    assert "  Terrain_NA_4_0_2C: MISSING\n    fix: install the Porsche 2015 restore set (disc 3 of 5)\n" in text
+    assert "  Terrain_NA_4_0_2B: MISSING\n    fix: install the Porsche terrain discs (disc 1 of 2)\n" in text
+    assert "  Terrain_NA_4_0_2C: MISSING\n    fix: install the Porsche terrain discs (disc 2 of 2)\n" in text
 
 
 @needs_shell
@@ -390,8 +391,7 @@ def test_pack_table_is_complete_and_well_formed():
     discs = {"N311": 3, "N314": 5, "SAT": 1, "U3": 4, "U3G": 4, "U4": 4}
     for rel, folder, datafile, size, disc in rows:
         if rel == "T":
-            a, b = disc.split("/")
-            assert 1 <= int(a) <= 3 and 1 <= int(b) <= 5
+            assert disc in ("1", "2")
         elif rel == "SH":
             assert disc in ("5", "6")
         else:
@@ -502,10 +502,11 @@ def test_a_drive_without_maps_is_named_plainly(unit, how):
         unit.navdev.write_bytes(b"")
     unit.software(SW476)
     text, verdict = unit.run()
-    assert verdict == "NOT READY: no map is installed. Install the Porsche 2015 restore set first, then the 4.xx set."
+    assert verdict == ("NOT READY: no map is installed. Install the Porsche terrain discs first, then the 4.xx set. "
+                       "(the Porsche 2015 restore set puts Porsche's own map back instead.)")
     assert unit.screen == "NOT READY: no map installed"
     assert "(no North America map package)" in text and "Only the Porsche terrain packs are checked" in text
-    assert "  Terrain_NA_4_0_2A: MISSING\n    fix: install the Porsche 2015 restore set (disc 5 of 5)\n" in text
+    assert "  Terrain_NA_4_0_2A: MISSING\n    fix: install the Porsche terrain discs (disc 1 of 2)\n" in text
 
 
 @needs_shell
@@ -516,8 +517,9 @@ def test_update_copied_without_terrain_did_not_finish(unit):
         shutil.rmtree(unit.pkgdb / ("Terrain_NA_4_0_2" + x))
     text, verdict = unit.run()
     assert verdict.startswith("NOT READY: Porsche's terrain data is missing or incomplete, and the 6.24 update "
-                              "cannot work without it. Install the Porsche 2012 restore set, then the 3.xx set again.")
-    assert "    fix: install the Porsche 2012 restore set (disc 3 of 3), then the 3.xx set again\n" in text
+                              "cannot work without it. Install the Porsche terrain discs; after the restart the "
+                              "3.xx set activates (tested on 3.43).")
+    assert "    fix: install the Porsche terrain discs (disc 1 of 2)\n" in text
     assert unit.screen == "NOT READY: terrain data missing"
 
 
