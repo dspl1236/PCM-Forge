@@ -1,0 +1,195 @@
+#!/bin/ksh
+# ============================================================
+# PCM-Forge Toolkit: Map Update Check  (READ ONLY)
+# ============================================================
+# Checks a PCM 3.1 before the North America 2021/2022 (NAR 6.24) map update and
+# says which of the two sets fits: the 3.xx set (software 3.43) or the 4.xx set
+# (software 4.76). See the Maps tab of the web app.
+#
+# It writes map_check_report.txt to the stick and shows the verdict on the
+# status screen for 20 seconds. The check only reads: it changes no maps, settings
+# or software. (The PCM's own stick launcher keeps a copy of the stick's 82-byte
+# start file, as it does for every Toolkit stick.)
+#
+# What it reads: the size of PCM3Reload and the release named in /UpdateHistory
+# (which software), named fields of /UpdateHistory (hardware ID, hard disk
+# model, active map code level), /HBpersistence/CVALUE0002032d.CVA (map
+# region), the file list of /mnt/nav and its size from df. It never reads the VIN, the activation file or any personal data.
+#
+# Usage (the Toolkit's run.sh calls it):  ksh map_check.sh <stick path>
+# MAPCHECK_* variables point the checks at a test tree (tests/test_map_check.py).
+
+U="${1:-/fs/usb0}"
+export PATH="/proc/boot:/mnt/ifs_app/bin:/mnt/ifs_app/usr/bin:/mnt/ifs_app/usr/sbin:/bin:/usr/bin:/sbin:/usr/sbin:$PATH"
+P=${MAPCHECK_P:-/HBpersistence}
+UH=${MAPCHECK_UH:-/UpdateHistory}
+N=${MAPCHECK_NAV:-/mnt/nav}
+EXE=${MAPCHECK_EXE:-/HBproject/PCM3Reload}
+NAVDEV=${MAPCHECK_NAVDEV:-/dev/hd0t79}
+HD=${MAPCHECK_HD:-hd}          # the unit's hexdump (/proc/boot/hd); the tests pass a stand-in
+HOLD=${MAPCHECK_HOLD:-20}      # seconds the verdict stays on the status screen
+R=$U/map_check_report.txt
+TMPD=${MAPCHECK_TMP:-/tmp}; [ -z "$MAPCHECK_TMP" ] && [ -d /fs/tmpfs ] && TMPD=/fs/tmpfs
+NEED3=26700      # MB the nav partition needs for the 3.xx set (installed size + 1 GB)
+NEED4=34300      # MB for the 4.xx set
+
+prog() { echo "$1" > "$TMPD/forge_progress" 2>/dev/null; }
+rep()  { echo "$*" >> "$R"; }
+size_of() { set -- $(ls -lL "$1" 2>/dev/null); echo "${5:-0}"; }
+oneline() { set -- $("$@" 2>&1); echo "$*"; }      # a command's output on one line (the unit has no tr)
+mb() { s=$1; [ ${#s} -gt 6 ] && echo ${s%??????} || echo 0; }    # bytes -> decimal MB (ksh ints are 32-bit)
+val() { sed -n "s/.*VersionName=$1 *: *Version=\([^ :]*\).*/\1/p" "$UH/release.cfg" 2>/dev/null; }
+
+prog "1/3 Reading the software version"
+echo "PCM-Forge Map Update Check. The check only reads: no maps, settings or software were changed." > "$R"
+rep "stick: $U"
+
+# --- software ---
+# 1. The size of PCM3Reload identifies the release exactly, when the file can be
+#    listed. On a real 4.76 unit (958.2, 2026-12-10) it could not be, at either path.
+# 2. Only then the update history names the release (SystemReleaseID V3.43 / V4.76).
+sz=$(size_of "$EXE")
+[ "$sz" = 0 ] && sz=$(size_of /mnt/ifs_app/HBproject/PCM3Reload)
+REL=$(val SystemReleaseID)
+HOW="program size"
+case $sz in
+  22876160) SW=3.43; FAM=3;;
+  24682496) SW=4.76; FAM=4;;
+  24956928) SW="4.76 (Arabic release)"; FAM=4;;
+  0) HOW="update history"
+     case $REL in
+       V3.43) SW=3.43; FAM=3;;
+       V4.76) SW=4.76; FAM=4;;
+       "")    SW="unknown (no update history, PCM3Reload not found)"; FAM=0; HOW="";;
+       *)     SW="other (${REL#V}, not 3.43 or 4.76)"; FAM=1;;
+     esac;;
+  *) SW="other ($sz bytes, not 3.43 or 4.76)"; FAM=1;;
+esac
+rep "software: $SW${HOW:+ (from the $HOW)}"
+rep "update history: SystemReleaseID $REL, HeadunitReleaseID $(val HeadunitReleaseID)"
+if [ "$sz" = 0 ]; then
+  rep "PCM3Reload: not listed at $EXE or /mnt/ifs_app/HBproject"
+  rep "  folders: $(oneline ls -ld /HBproject /mnt/ifs_app/HBproject)"
+  rep "  files: $(oneline ls -l /HBproject/PCM3Reload /mnt/ifs_app/HBproject/PCM3Reload)"
+fi
+
+# versioninfolist holds binary "NAME\0;VALUE\0;" records. The unit's sed and grep
+# stop at NUL bytes, so take the ASCII column of hd -v (from column 56, where NUL
+# and space print as '.') and join the lines. Only the named fields are copied.
+VL=$UH/versioninfolist
+VLT=""
+if [ -f "$VL" ]; then
+  $HD -v "$VL" 2>/dev/null | sed 's/^.\{56\}//' > "$TMPD/mapcheck_vl.txt"
+  while IFS= read -r l; do VLT="$VLT$l"; done < "$TMPD/mapcheck_vl.txt"
+  rm -f "$TMPD/mapcheck_vl.txt"
+fi
+vl() { echo "$VLT" | sed -n "s/.*$1\.;\([^;]*\)\.;.*/\1/p"; }
+HW=$(vl HWID_PCM3)
+rep "hardware ID: ${HW:-not readable}"
+rep "hard disk model: $(vl HDD_MODEL | sed 's/\./ /g')"
+SWID=$(vl 'NavDB_NA_SWID.(active)')
+rep "active map code (NavDB North America): ${SWID:-not listed}"
+
+# --- navigation drive and partition ---
+prog "2/3 Reading the installed map"
+HDD=1
+[ -d "$N/pkgdb" ] || HDD=0
+psz=${MAPCHECK_NAVBYTES:-$(size_of "$NAVDEV")}; PMB=$(mb "$psz")
+# the device node gave no size on a real unit: ask df (1 KB blocks: device, total, used, free)
+DFL=""
+if [ "$PMB" = 0 ] && [ -z "$MAPCHECK_NAVBYTES" ]; then
+  DFL=$(df -k "$N" 2>/dev/null | grep "$N")
+  set -- $DFL
+  case $2 in ''|*[!0-9]*) ;; *) [ ${#2} -gt 3 ] && PMB=${2%???};; esac
+fi
+used=0
+if [ $HDD = 1 ]; then
+  ls -lR "$N" > "$TMPD/mapcheck_ls.txt" 2>/dev/null
+  while read a b c d e rest; do
+    case $a in -*) used=$((used + $(mb $e)));; esac
+  done < "$TMPD/mapcheck_ls.txt"
+  rm -f "$TMPD/mapcheck_ls.txt"
+  # a partition cannot be smaller than the files on it: then the size was misread, do not judge by it
+  [ "$PMB" -gt 0 ] && [ "$PMB" -lt "$used" ] && PMB=0
+  rep "navigation drive: present ($N/pkgdb)"
+  if [ "$PMB" -gt 0 ]; then rep "nav partition: $PMB MB, used by files about $used MB, free about $((PMB - used)) MB"
+  else rep "nav partition: size not readable; used by files about $used MB"; fi
+  [ -n "$DFL" ] && rep "df: $DFL"
+  [ "$PMB" = 0 ] && rep "disk devices: $(oneline ls /dev/hd0 /dev/hd0t*)"
+else
+  rep "navigation drive: NOT FOUND ($N/pkgdb missing)"
+fi
+
+# --- map region (navigation writes it from the installed map) ---
+C=$P/CVALUE0002032d.CVA
+if [ -f "$C" ]; then
+  # binary file (... "USA" 00): grep stops at the NUL bytes on the unit, so look at the hex dump too
+  if $HD "$C" 2>/dev/null | grep -q "55 53 41" || grep -q USA "$C" 2>/dev/null; then REG=USA; else REG=other; fi
+else REG="none"; fi
+rep "map region: $REG"
+
+# --- installed map packages ---
+MAP="none"; V6=""; TER=0
+if [ $HDD = 1 ]; then
+  rep "installed packages:"
+  for f in "$N"/pkgdb/*.pkg; do
+    [ -f "$f" ] || continue
+    b=${f##*/}
+    case $b in
+      PCM31_NA_N311_1212_*) w="Porsche North America 2012"; MAP="Porsche North America 2012";;
+      PCM31_NA_N314_1511_*) w="Porsche North America 2015"; MAP="Porsche North America 2015";;
+      PCM31_NA_N324_3X_*)   w="6.24 update, 3.xx set";      MAP="6.24 update"; V6=3;;
+      PCM31_NA_N324_4X_*)   w="6.24 update, 4.xx set";      MAP="6.24 update"; V6=4;;
+      PCM31_NA_N324_SH_*)   w="6.24 update, shared discs";;
+      PCM31_NA_*)           w="North America, other";       [ "$MAP" = none ] && MAP="North America, other";;
+      PCM31_World_*)        w="satellite (world)";;
+      *)                    w="other";;
+    esac
+    rep "  $b  ($w)"
+  done
+  rep "current map: $MAP"
+  [ -d "$N/pkgdb/Terrain_NA_4_0_2A" ] && [ -d "$N/pkgdb/Terrain_NA_4_0_2B" ] && [ -d "$N/pkgdb/Terrain_NA_4_0_2C" ] && TER=1
+  [ $TER = 1 ] && rep "Porsche terrain data (Terrain_NA_4_0_2 A/B/C): present" || rep "Porsche terrain data (Terrain_NA_4_0_2 A/B/C): MISSING"
+fi
+rep "map activation: not read. If navigation works today it is active; the web app's Backup tab shows its level."
+
+# --- verdict (first match wins). S = the line for the status screen, at most 36 characters ---
+if [ $FAM = 0 ]; then
+  W="NOT READY: unknown software."
+  S="NOT READY: unknown software"
+elif [ $FAM = 1 ]; then
+  W="NOT READY: the software is not 3.43 or 4.76. Update the PCM software with Porsche's update disc first."
+  S="NOT READY: update the software first"
+elif [ $HDD = 0 ]; then
+  W="NOT READY: no navigation drive. Units without a hard drive cannot take a map update."
+  S="NOT READY: no navigation drive"
+elif [ "$REG" != USA ]; then
+  W="NOT READY: the map region is not North America. This update is the North America map only."
+  S="NOT READY: not a North America map"
+elif [ $TER = 0 ]; then
+  W="NOT READY: Porsche's terrain data is missing. Install a Porsche North America map (or a restore set) first."
+  S="NOT READY: Porsche map data missing"
+elif NEED=$NEED4; [ $FAM = 3 ] && NEED=$NEED3; [ "$PMB" -gt 0 ] && [ "$PMB" -lt $NEED ]; then
+  W="NOT READY: the nav partition has $PMB MB, the $FAM.xx set needs about $NEED MB."
+  S="NOT READY: nav drive too small"
+elif [ "$V6" = $FAM ]; then
+  W="UP TO DATE: the 6.24 update ($FAM.xx set) is installed."
+  S="UP TO DATE: 6.24 map is installed"
+elif [ "$V6" = 3 ]; then
+  W="WRONG SET: the 3.xx set is installed, but this PCM runs software $SW. Install the 4.xx set over it."
+  S="WRONG SET: install the 4.xx set"
+elif [ "$V6" = 4 ]; then
+  W="WRONG SET: the 4.xx set is installed on software $SW. It works, but the map is blank when zoomed out. See 'I installed the wrong set' on the Maps tab before changing anything."
+  S="WRONG SET: see the Maps tab"
+else
+  W="READY: use the $FAM.xx set (this PCM runs software $SW)."
+  S="READY: use the $FAM.xx map set"
+fi
+rep "VERDICT: $W"
+rep "map check: done"
+
+# the verdict stays on the status screen for a while; the report on the stick has the details
+prog "3/3 $S"
+echo "$S"
+[ "$HOLD" -gt 0 ] 2>/dev/null && sleep "$HOLD"
+exit 0

@@ -79,6 +79,7 @@ Modular USB toolkit for PCM 3.1 diagnostics and utilities. Select modules and bu
 | **Flash Backup** | 🧪 Beta | Copies the whole 64 MB flash to the stick in about a minute; check it with PCM-Explorer. Read-only |
 | **USB Ethernet** | ✅ Tested | Universal ASIX driver (AX88772 / 772A / 772B / 772C) + telnet (23) and a root shell (2323). DHCP / static for this session (internet included: default route + DNS), or *Every boot* (beta) to keep it after restarts, with a Remove option |
 | **Online Services** | 🧪 Beta | PCM 3.1: brings back **NAVI › POI › Online search** (places from OpenStreetMap, with routes) and the online weather with no phone. A small stand-in for the retired Aha phone app runs on the PCM and answers over USB Ethernet's internet. Needs USB Ethernet and the Online Services activation. Every boot, this session only, or Remove ([details](modules/online-services/README.md)) |
+| **Map Update Check** | 🧪 Experimental | Read-only check before the North America 2021/2022 map update (Maps tab): says which set fits the PCM (3.xx or 4.xx) or why it is not ready, on screen and in `map_check_report.txt`. Experimental: it has run on one real 4.76 car and in an emulator of the 3.43 and 4.76 units; not yet on a real 3.43 unit. Run it first: the Maps tab starts with it |
 | **BT / AUX Fix** | 🧪 Experimental | Stops the PCM defaulting to FM at startup — routes a connected phone to Bluetooth (A2DP). Self-locating runtime patch, reboot-reverts |
 | **Service Reset** | 🧪 Alpha | Oil / service interval reset via UDS/BAP CAN. No PIWIS needed |
 | **LTE Setup** | ⚠️ Deprecated | Superseded by USB Ethernet (every mode sets up internet through your router) |
@@ -89,7 +90,7 @@ Modular USB toolkit for PCM 3.1 diagnostics and utilities. Select modules and bu
 Upload the `PagSWAct_backup.002` that Diagnostic mode pulls off the PCM to see exactly what's currently activated (and, for the four features above, which setting each has), then add features on top and download a **merged** `PagSWAct.002` — so you keep every existing activation instead of overwriting them.
 
 ### Tab 5: Maps
-Guide to the North America 2021/2022 map update for PCM 3.1 units with a hard drive: which of the two sets fits your software (3.43 or 4.76), what you need, the disc-by-disc install, the extra USB step that software 3.43 needs for full detail when zoomed out, known limits, and how to go back to Porsche's maps. **In testing:** the sets install and work in an emulator of both units, but the current build and the 3.43 USB add-on have not run on real hardware yet, so the download links are not posted.
+Guide to the North America 2021/2022 map update for PCM 3.1 units with a hard drive: a first step with the Toolkit's Map Update Check stick, which tells you which of the two sets fits your software (3.43 or 4.76) or why the PCM is not ready, then what you need, the disc-by-disc install, the extra USB step that software 3.43 needs for full detail when zoomed out, known limits, and how to go back to Porsche's maps. **In testing:** the sets install and work in an emulator of both units, but the current build and the 3.43 USB add-on have not run on real hardware yet, so the download links are not posted.
 
 ## Data Connectivity & LTE Restoration
 
