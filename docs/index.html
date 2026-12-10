@@ -388,8 +388,17 @@ body::before{content:'';position:fixed;inset:0;background-image:linear-gradient(
           </ul>
         </details>
         <details class="maps-more">
-          <summary>Going back to Porsche&rsquo;s maps</summary>
-          <p>Restore sets put Porsche&rsquo;s own map back: the 2012 map for 3.43 units (3 discs) and the 2015 map for 4.76 units (5 discs). They install the same way as the update. If an update has just finished, let the PCM complete its first start before inserting restore disc 1.</p>
+          <summary>No map on the PCM (drive replaced or maps deleted), or going back to Porsche&rsquo;s maps</summary>
+          <p>Restore sets put Porsche&rsquo;s own map back: the 2012 map for 3.43 units (3 discs) and the 2015 map for 4.76 units (5 discs). Each folder also has Porsche&rsquo;s world satellite image disc (optional) and a README.</p>
+          <p><strong>A PCM with no map</strong> shows &ldquo;Loading map&rdquo; forever and greys out NAVI. Do not install the update first: it needs Porsche&rsquo;s terrain data from the restore set and stops with &ldquo;Error code 1023&rdquo; without it. The order is:</p>
+          <ol>
+            <li>Restore discs, in order. With no map the navigation never finishes loading: insert disc 1 about two minutes after the PCM has started.</li>
+            <li>Let the PCM restart and confirm the success message.</li>
+            <li>Optional: the satellite disc (adds MAP &gt; OPTION &gt; SET MAP &gt; Map view &gt; Satellite image).</li>
+            <li>Then the update above (and on 3.43 the zoom add-on, step 5).</li>
+          </ol>
+          <p><strong>Going back</strong> after the update: install the restore set the same way. If an update has just finished, let the PCM complete its first start before inserting restore disc 1.</p>
+          <p><strong>Tested in an emulator only</strong>, on both units: the restore on an empty drive, the satellite disc before or after it, and the update afterwards. <strong>4.76:</strong> in the emulator, on a drive with no map at all, disc 1 can stop with &ldquo;Error code 1038, Read/write error&rdquo;. Nothing is written when that happens and the PCM works as before. What a real 4.76 does is not known yet: if yours shows 1038, please <a href="https://github.com/dspl1236/PCM-Forge/issues" target="_blank" rel="noopener" style="color:var(--accent)">report it</a>.</p>
           <div id="maps-restore"></div>
         </details>
         <details class="maps-more">
@@ -1906,6 +1915,9 @@ async function tkBuild() {
 // Everything the Maps tab lists comes from this object. To publish: set each `url`,
 // set `checksums` to the SHA-256 list, then set `released` to true.
 // `released: false` shows the "in testing" banner and "link not posted yet" for empty urls.
+// The restore sets are posted already (each folder: its discs, the satellite disc, SHA256SUMS, README.txt).
+const MAPS_RESTORE = 'https://files.hausofdub.com/ISO/PCM3.1/Maps-NA-Porsche-Restore/';
+const MAPS_SATELLITE = {file: 'PCM31_WORLD_SATELLITE_1_0_4_RESTORE_SL_D1of1.iso', size: 3337459712};
 const MAPS = {
   released: false,
   checksums: '',
@@ -1919,7 +1931,11 @@ const MAPS = {
         {n: 4, file: 'PCM31_NA624_v6_FOR_SW3XX_SL_D4of6.iso', size: 2929770496, url: ''}
       ],
       usb: {name: 'USB layout, 3.xx set', size: 16908815222, url: ''},
-      restore: {name: 'Porsche 2012 map restore, for 3.43 (3 discs)', size: 12804734976, url: ''}
+      restore: {label: 'Porsche 2012 map restore, for 3.43', folder: MAPS_RESTORE + '3.xx/', discs: [
+        {n: 1, file: 'PCM31_NA_2012_RESTORE_SL_D1of3.iso', size: 4509423616},
+        {n: 2, file: 'PCM31_NA_2012_RESTORE_SL_D2of3.iso', size: 4100945920},
+        {n: 3, file: 'PCM31_NA_2012_RESTORE_SL_D3of3.iso', size: 4194365440}
+      ]}
     },
     '4xx': {
       label: '4.xx set', sw: '4.76', installed: '33.2 GB', screen: 'PCM31 NA 6.24 v6 for 4.xx (1/6)',
@@ -1930,7 +1946,13 @@ const MAPS = {
         {n: 4, file: 'PCM31_NA624_v6_FOR_SW4XX_SL_D4of6.iso', size: 4409888768, url: ''}
       ],
       usb: {name: 'USB layout, 4.xx set', size: 24501077150, url: ''},
-      restore: {name: 'Porsche 2015 map restore, for 4.76 (5 discs)', size: 19381415936, url: ''}
+      restore: {label: 'Porsche 2015 map restore, for 4.76', folder: MAPS_RESTORE + '4.xx/', discs: [
+        {n: 1, file: 'PCM31_NA_2015_RESTORE_SL_D1of5.iso', size: 4182513664},
+        {n: 2, file: 'PCM31_NA_2015_RESTORE_SL_D2of5.iso', size: 4591583232},
+        {n: 3, file: 'PCM31_NA_2015_RESTORE_SL_D3of5.iso', size: 1845147648},
+        {n: 4, file: 'PCM31_NA_2015_RESTORE_SL_D4of5.iso', size: 4567805952},
+        {n: 5, file: 'PCM31_NA_2015_RESTORE_SL_D5of5.iso', size: 4194365440}
+      ]}
     }
   },
   shared: [
@@ -1949,6 +1971,21 @@ function mapsLink(url) {
 function mapsOneLink(item) {
   return '<table class="maps-table"><tr><td>' + mapsEsc(item.name) + '</td><td class="num">' + mapsGB(item.size)
        + '</td><td class="num">' + mapsLink(item.url) + '</td></tr></table>';
+}
+function mapsRestoreTable(key) {
+  const r = MAPS.sets[key].restore, n = r.discs.length;
+  const url = f => r.folder + encodeURIComponent(f);
+  const row = (d, f, size) => '<tr><td>' + d + '</td><td class="file">' + mapsEsc(f) + '</td><td class="num">'
+    + mapsGB(size) + '</td><td class="num">' + mapsLink(url(f)) + '</td></tr>';
+  let h = '<div style="font-weight:600;margin:10px 0 6px">' + mapsEsc(r.label) + ' (' + n + ' discs)</div>'
+        + '<table class="maps-table"><tr><th>Disc</th><th>File</th><th style="text-align:right">Size</th><th></th></tr>';
+  r.discs.forEach(d => { h += row(d.n, d.file, d.size); });
+  h += '<tr><td></td><td style="color:var(--text2)">' + n + ' discs</td><td class="num">'
+     + mapsGB(r.discs.reduce((t, d) => t + d.size, 0)) + '</td><td></td></tr>';
+  h += row('sat.', MAPS_SATELLITE.file, MAPS_SATELLITE.size) + '</table>';
+  h += '<div class="maps-body"><p><a href="' + mapsEsc(url('README.txt')) + '" target="_blank" rel="noopener" style="color:var(--accent)">README</a>'
+     + ' &middot; check each download against the <a href="' + mapsEsc(url('SHA256SUMS')) + '" target="_blank" rel="noopener" style="color:var(--accent)">SHA-256 list</a> before burning.</p></div>';
+  return h;
 }
 function mapsSetTable(key) {
   const s = MAPS.sets[key];
@@ -1973,7 +2010,7 @@ function mapsRender() {
 
   document.getElementById('maps-status').innerHTML = MAPS.released
     ? '<div class="maps-note green"><strong>Released.</strong> Read every step before you burn anything.</div>'
-    : '<div class="maps-note"><strong>In testing &mdash; not released yet.</strong> Both sets install and work in an emulator of the 3.43 and 4.76 units: address entry, routes and POI search. An earlier build was installed on a real 3.43 unit on the bench. The current build and the 3.43 zoom add-on (step 5) have not run on real hardware yet, so the downloads are not posted. This page is here so you can see what is coming.</div>';
+    : '<div class="maps-note"><strong>In testing &mdash; not released yet.</strong> Both sets install and work in an emulator of the 3.43 and 4.76 units: address entry, routes and POI search. An earlier build was installed on a real 3.43 unit on the bench. The current build and the 3.43 zoom add-on (step 5) have not run on real hardware yet, so the update downloads are not posted. The Porsche restore sets are posted (below, &ldquo;No map on the PCM&rdquo;).</div>';
 
   let h = keys.map(mapsSetTable).join('');
   if (!mapsSet) h = '<div class="maps-note">Pick your software version in step 1 to see only your set.</div>' + h;
@@ -1989,7 +2026,7 @@ function mapsRender() {
     ? MAPS.sets[mapsSet].screen
     : 'PCM31 NA 6.24 v6 for 3.xx (1/6)';
   document.getElementById('maps-screen-alt').style.display = mapsSet ? 'none' : '';
-  document.getElementById('maps-restore').innerHTML = keys.map(k => mapsOneLink(MAPS.sets[k].restore)).join('');
+  document.getElementById('maps-restore').innerHTML = keys.map(mapsRestoreTable).join('');
   document.getElementById('maps-usb').innerHTML = keys.map(k => mapsOneLink(MAPS.sets[k].usb)).join('');
 }
 
