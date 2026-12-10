@@ -89,7 +89,7 @@ Modular USB toolkit for PCM 3.1 diagnostics and utilities. Select modules and bu
 Upload the `PagSWAct_backup.002` that Diagnostic mode pulls off the PCM to see exactly what's currently activated (and, for the four features above, which setting each has), then add features on top and download a **merged** `PagSWAct.002` — so you keep every existing activation instead of overwriting them.
 
 ### Tab 5: Maps
-Guide to the North America 2021/2022 map update for PCM 3.1 units with a hard drive: which of the two sets fits your software (3.43 or 4.76), what you need, the disc-by-disc install, known limits, and how to go back to Porsche's maps. **In testing:** the sets install and work in an emulator of both units, but the current build has not run on real hardware yet, so the download links are not posted.
+Guide to the North America 2021/2022 map update for PCM 3.1 units with a hard drive: which of the two sets fits your software (3.43 or 4.76), what you need, the disc-by-disc install, the extra USB step that software 3.43 needs for full detail when zoomed out, known limits, and how to go back to Porsche's maps. **In testing:** the sets install and work in an emulator of both units, but the current build and the 3.43 USB add-on have not run on real hardware yet, so the download links are not posted.
 
 ## Data Connectivity & LTE Restoration
 

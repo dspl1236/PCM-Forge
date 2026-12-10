@@ -289,7 +289,8 @@ body::before{content:'';position:fixed;inset:0;background-image:linear-gradient(
       <div class="card-title">North America map update &mdash; 2021/2022</div>
       <div class="maps-body">
         <p>Newer navigation maps for PCM 3.1: the United States, Canada and Mexico, map year 2021/2022 (NAR 6.24). Many PCM 3.1 cars still carry Porsche maps from 2012 to 2015.</p>
-        <p>The map comes from the Audi MMI 3G release of the same data, converted to the PCM&rsquo;s format with address search, POI search and routing rebuilt for it. It installs from DVD like any Porsche map update: no flashing, and the PCM software is not changed.</p>
+        <p>The map comes from the Audi MMI 3G release of the same data. Audi and Porsche package and read that data differently, and no tool existed to convert it, so a converter was built for this project. It rewrites Audi&rsquo;s address and POI database into the PCM&rsquo;s format and rebuilds the indexes the PCM searches with: the POI category list and the phone-number lookup.</p>
+        <p>It installs from DVD like any Porsche map update: no flashing, and the discs do not change the PCM software. Software 3.43 needs one small USB install after the discs (step 5).</p>
       </div>
       <div id="maps-status"></div>
     </div>
@@ -300,11 +301,12 @@ body::before{content:'';position:fixed;inset:0;background-image:linear-gradient(
         <p>There are two sets, and the right one depends on the PCM software. To check it, press <strong>INFO</strong> &rarr; <strong>Option</strong> &rarr; <strong>Show System Version</strong>.</p>
       </div>
       <div class="maps-pick">
-        <button class="maps-opt" id="maps-opt-3xx" onclick="mapsPick('3xx')"><b>Software 3.43</b><span>Earlier units (hardware ID with <code>01</code>). Use the 3.xx set.</span></button>
+        <button class="maps-opt" id="maps-opt-3xx" onclick="mapsPick('3xx')"><b>Software 3.43</b><span>Earlier units (hardware ID with <code>01</code>). Use the 3.xx set, then the USB step.</span></button>
         <button class="maps-opt" id="maps-opt-4xx" onclick="mapsPick('4xx')"><b>Software 4.76</b><span>Later &ldquo;MOPF&rdquo; units (hardware ID with <code>02</code>). Use the 4.xx set.</span></button>
       </div>
       <div class="maps-body">
         <ul>
+          <li><strong>Why two sets:</strong> 3.xx and 4.76 software search with different database formats, so each set carries its own. 3.xx software was also built around a 2 GB file limit. The newer map has outgrown that and comes as two files; 4.76 reads both, 3.xx reads only the first on its own (step 5 takes care of that).</li>
           <li><strong>Older software</strong> (1.xx, 2.xx, or a 3.xx / 4.xx below these): update the PCM software with Porsche&rsquo;s update disc first, then come back. <a href="https://github.com/dspl1236/PCM-Forge/blob/main/VERSIONS.md" style="color:var(--accent)">Which software fits which unit</a>.</li>
           <li><strong>No hard drive</strong> (hardware ID ending <code>1220</code>, the &ldquo;LOW&rdquo; units): not supported. These units have no navigation drive to install to.</li>
           <li><strong>Other regions:</strong> this is the North America map only.</li>
@@ -317,10 +319,11 @@ body::before{content:'';position:fixed;inset:0;background-image:linear-gradient(
       <div class="maps-body">
         <ul>
           <li><strong>Six blank single-layer DVDs</strong> (DVD-R or DVD+R, 4.7 GB) and a DVD burner.</li>
+          <li><strong>Software 3.43 only: a USB stick</strong> (FAT32, any size) for the zoom add-on in step 5.</li>
           <li><strong>Navigation that works today</strong> on a North America car. That means the North America map activation is already in the PCM. If the PCM asks for a map code, the <strong>Codes</strong> tab makes one that unlocks every map level.</li>
           <li><strong>Porsche&rsquo;s own map still on the drive.</strong> The update reuses the terrain data that only Porsche&rsquo;s map discs carry. A replaced or blank drive needs a Porsche map (or a restore set, below) installed first.</li>
           <li><strong>Power for the whole install:</strong> engine running or a battery charger connected. The PCM copies six discs and must not switch off in between.</li>
-          <li><strong>Drive space</strong> is handled for you: the old map is removed first. Installed size is <span id="maps-installed">24.8 GB (3.xx set) or 33.2 GB (4.xx set)</span>.</li>
+          <li><strong>Drive space</strong> is handled for you: the old map is removed first. Installed size is <span id="maps-installed">25.6 GB (3.xx set) or 33.2 GB (4.xx set)</span>.</li>
         </ul>
       </div>
     </div>
@@ -346,9 +349,21 @@ body::before{content:'';position:fixed;inset:0;background-image:linear-gradient(
           <li>The PCM restarts once, removes the old map and copies disc 1.</li>
           <li>Insert the next disc each time the PCM asks. <strong>Do not switch off or eject while it is copying.</strong></li>
           <li>After disc 6 the PCM activates the maps, shows the success message and restarts navigation. Let that first start finish before you do anything else.</li>
-          <li>Check it: enter an address and start a route, open POI search, and zoom the map all the way out.</li>
+          <li>Check it: enter an address and start a route, and open POI search. On 4.76, also zoom the map all the way out. On 3.43, do step 5 first.</li>
         </ol>
         <div class="maps-note">If the PCM refuses a disc, stop and take a photo of the screen. Nothing is removed from the drive until the first disc starts copying.</div>
+      </div>
+    </div>
+
+    <div class="card">
+      <div class="card-title">5 &middot; Software 3.43 only: the zoom add-on</div>
+      <div class="maps-body">
+        <p>After the discs, a 3.43 unit draws the new map only when zoomed in: from the 2 km zoom step outward the map is blank. 3.xx software cannot read the second map file by itself. A small USB stick installs an add-on that lets it, and the map then has full detail at every zoom step. 4.76 units skip this step.</p>
+        <ul>
+          <li>The stick is plugged in with the PCM running and installs by itself. The map is complete after the next PCM restart.</li>
+          <li>It is the one part of this update that is not a plain map install: it adds a small start-up file to the PCM&rsquo;s own memory. A second stick removes it again.</li>
+        </ul>
+        <div class="maps-note"><strong>Still in testing.</strong> The add-on has only run in the emulator, not on a real PCM, so the stick is not posted yet.</div>
       </div>
     </div>
 
@@ -356,7 +371,7 @@ body::before{content:'';position:fixed;inset:0;background-image:linear-gradient(
       <div class="card-title">Good to know</div>
       <div class="maps-body">
         <ul>
-          <li><strong>Zoom on 3.43:</strong> the 400 m to 5 km zoom steps show a simplified road map: no water or land colours, and some road-number shields are wrong. Closer in and further out the map has full detail. 4.76 has full detail at every step.</li>
+          <li><strong>Zoom on 3.43:</strong> full detail when zoomed out needs the USB add-on from step 5. Without it the map is blank from the 2 km zoom step outward. 4.76 has full detail at every step with the discs alone.</li>
           <li><strong>Saved destinations</strong> from the old map may not open. If address entry is greyed out after the update, pick the country again.</li>
           <li><strong>POI categories</strong> include an Audi dealer group. It comes with the source data.</li>
           <li><strong>POI search by phone number</strong> finds one place per number, so a number shared by a whole chain leads to one of its branches.</li>
@@ -377,10 +392,11 @@ body::before{content:'';position:fixed;inset:0;background-image:linear-gradient(
         </details>
         <details class="maps-more">
           <summary>Install from a USB stick (advanced)</summary>
+          <p>This replaces the discs only: a 3.43 unit still needs step 5 afterwards.</p>
           <p>One stick can replace the six discs, but only through the engineering menu, which needs the <strong>Engineering</strong> activation from the Codes tab. Plugging the stick in on its own does nothing.</p>
           <div class="maps-note red"><strong>The engineering menu can make a PCM unable to start.</strong> On the SoftwareDownload page use item 01 only. Never press 04, 06, 07, 08 or 09.</div>
           <ol>
-            <li>Format a stick as FAT32: 32 GB or larger (the 3.xx set is 16.1 GB, the 4.xx set 24.5 GB).</li>
+            <li>Format a stick as FAT32: 32 GB or larger (the 3.xx set is 16.9 GB, the 4.xx set 24.5 GB).</li>
             <li>Copy the contents of the set&rsquo;s USB folder to the root of the stick: <code>config.nfm</code> and the <code>pkgdb</code> folder. Put nothing else on it, and in particular no <code>.def</code> files.</li>
             <li>With the PCM fully started, plug the stick in.</li>
             <li>Press <strong>SOUND + SOURCE</strong> together to open the engineering menu &rarr; <strong>SoftwareDownload</strong> &rarr; <strong>01 Start USB-SoftwareUpdate</strong>.</li>
@@ -1892,14 +1908,14 @@ const MAPS = {
   checksums: '',
   sets: {
     '3xx': {
-      label: '3.xx set', sw: '3.43', installed: '24.8 GB', screen: 'PCM31 NA 6.24 v6 for 3.xx (1/6)',
+      label: '3.xx set', sw: '3.43', installed: '25.6 GB', screen: 'PCM31 NA 6.24 v6 for 3.xx (1/6)',
       discs: [
         {n: 1, file: 'PCM31_NA624_v6_FOR_SW3XX_SL_D1of6.iso', size: 2147043328, url: ''},
         {n: 2, file: 'PCM31_NA624_v6_FOR_SW3XX_SL_D2of6.iso', size: 2475866112, url: ''},
         {n: 3, file: 'PCM31_NA624_v6_FOR_SW3XX_SL_D3of6.iso', size: 2147063808, url: ''},
-        {n: 4, file: 'PCM31_NA624_v6_FOR_SW3XX_SL_D4of6.iso', size: 2133323776, url: ''}
+        {n: 4, file: 'PCM31_NA624_v6_FOR_SW3XX_SL_D4of6.iso', size: 2929770496, url: ''}
       ],
-      usb: {name: 'USB layout, 3.xx set', size: 16112376202, url: ''},
+      usb: {name: 'USB layout, 3.xx set', size: 16908815222, url: ''},
       restore: {name: 'Porsche 2012 map restore, for 3.43 (3 discs)', size: 12804734976, url: ''}
     },
     '4xx': {
@@ -1953,8 +1969,8 @@ function mapsRender() {
   ['3xx', '4xx'].forEach(k => document.getElementById('maps-opt-' + k).classList.toggle('on', mapsSet === k));
 
   document.getElementById('maps-status').innerHTML = MAPS.released
-    ? '<div class="maps-note green"><strong>Released.</strong> Read all four steps before you burn anything.</div>'
-    : '<div class="maps-note"><strong>In testing &mdash; not released yet.</strong> Both sets install and work in an emulator of the 3.43 and 4.76 units: address entry, routes and POI search. An earlier build was installed on a real 3.43 unit on the bench. The current build has not run on real hardware yet, so the downloads are not posted. This page is here so you can see what is coming.</div>';
+    ? '<div class="maps-note green"><strong>Released.</strong> Read every step before you burn anything.</div>'
+    : '<div class="maps-note"><strong>In testing &mdash; not released yet.</strong> Both sets install and work in an emulator of the 3.43 and 4.76 units: address entry, routes and POI search. An earlier build was installed on a real 3.43 unit on the bench. The current build and the 3.43 zoom add-on (step 5) have not run on real hardware yet, so the downloads are not posted. This page is here so you can see what is coming.</div>';
 
   let h = keys.map(mapsSetTable).join('');
   if (!mapsSet) h = '<div class="maps-note">Pick your software version in step 1 to see only your set.</div>' + h;
@@ -1965,7 +1981,7 @@ function mapsRender() {
 
   document.getElementById('maps-installed').textContent = mapsSet
     ? MAPS.sets[mapsSet].installed + ' for the ' + MAPS.sets[mapsSet].label
-    : '24.8 GB (3.xx set) or 33.2 GB (4.xx set)';
+    : '25.6 GB (3.xx set) or 33.2 GB (4.xx set)';
   document.getElementById('maps-screen').textContent = mapsSet
     ? MAPS.sets[mapsSet].screen
     : 'PCM31 NA 6.24 v6 for 3.xx (1/6)';
