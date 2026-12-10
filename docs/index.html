@@ -1708,7 +1708,10 @@ async function tkFetchBinary(url) {
 
 function tkGenerateRunSh(selected, manifest) {
   selected = tkRunOrder(selected, manifest);
-  const lines = [
+  // the modules that run, numbered 1.. in run order (the status screen's list)
+  const runnable = selected.filter(m => manifest.modules[m] && manifest.modules[m].run_script);
+  const titleOf = m => (TK_NAMES[m] || m).replace(/[^A-Za-z0-9 ._-]/g, '').slice(0, 30);
+  const L = [
     '#!/bin/ksh',
     '# ============================================================',
     '# PCM-Forge Toolkit — Combined Installer',
@@ -1718,40 +1721,95 @@ function tkGenerateRunSh(selected, manifest) {
     'USBROOT="${1:-/fs/usb0}"',
     'export PATH="/sbin:/usr/sbin:/bin:/usr/bin:/HBbin:/mnt/data/tools:$PATH"',
     'TMPD=/tmp; [ -d /fs/tmpfs ] && TMPD=/fs/tmpfs',
+    'RAN="${USBROOT}/pcm_ran.txt"',
+    '# the end of the previous run\'s status screen log (kept in RAM when the stick was pulled)',
+    '[ -f "${TMPD}/forge_splash.last" ] && cp "${TMPD}/forge_splash.last" "${USBROOT}/forge_splash_prev.txt" 2>/dev/null',
     '',
-    '# --- status splash: RUNNING (forge_splash draws natively on the Porsche',
-    '#     screen and restores the OEM screen when we finish -- replaces the',
-    '#     Audi showScreen that fails on Porsche V1) ---',
-    'FS_FLAG="${TMPD}/forge_done"; rm -f "$FS_FLAG"; FS_PID=""',
-    '# a stick pulled and plugged back in starts this again: stop the old splash',
-    '# first (SIGTERM -> it unregisters its layer) so two never fight over the screen',
-    '[ -f "${TMPD}/forge_splash.pid" ] && kill "$(cat "${TMPD}/forge_splash.pid")" 2>/dev/null',
-    'if [ -f "${USBROOT}/bin/forge_splash" ] && [ -f "${USBROOT}/lib/running.bin" ]; then',
+    '# --- status screen (forge_splash3: full screen, one row per module; it restores',
+    '#     the stock screen when it ends). The files it reads are all in ${TMPD}. ---',
+    'FS_FLAG="${TMPD}/forge_done"; FS_PID=""',
+    '# A stick pulled and plugged back in starts this again. Stop the old run first (its run.sh,',
+    '# the module it was in, its status screen), wait until they are gone, then write new files.',
+    'for F in forge_run.pid forge_mod.pid forge_splash.pid; do',
+    '    [ -f "${TMPD}/$F" ] && kill "$(cat "${TMPD}/$F")" 2>/dev/null',
+    'done',
+    'W=0',
+    'while [ $W -lt 10 ]; do',
+    '    A=0',
+    '    for F in forge_run.pid forge_mod.pid forge_splash.pid; do',
+    '        [ -f "${TMPD}/$F" ] && kill -0 "$(cat "${TMPD}/$F")" 2>/dev/null && A=1',
+    '    done',
+    '    [ $A = 0 ] && break',
+    '    sleep 1; W=$((W+1))',
+    'done',
+    'echo $$ > "${TMPD}/forge_run.pid"',
+    'rm -f "${TMPD}/forge_mod.pid" "${TMPD}/forge_splash.pid"',
+    'rm -f "$FS_FLAG" "${TMPD}/forge_modules" "${TMPD}/forge_current" "${TMPD}/forge_progress" "${TMPD}/forge_detail" "${TMPD}"/forge_result*',
+    '# the module list, written BEFORE the status screen starts',
+    '{',
+  ];
+  for (const m of runnable) L.push('    echo "' + titleOf(m) + '"');
+  L.push(
+    '} > "${TMPD}/forge_modules"',
+    'FS_BIN=""',
+    'for B in forge_splash3 forge_splash; do',
+    '    [ -z "$FS_BIN" ] && [ -f "${USBROOT}/bin/$B" ] && FS_BIN="$B"',
+    'done',
+    'if [ -n "$FS_BIN" ] && [ -f "${USBROOT}/lib/running.bin" ]; then',
     '    waitfor /dev/layermanager 15 2>/dev/null',
-    '    cp "${USBROOT}/bin/forge_splash" "${TMPD}/forge_splash" 2>/dev/null && chmod +x "${TMPD}/forge_splash"',
+    '    cp "${USBROOT}/bin/$FS_BIN" "${TMPD}/forge_splash" 2>/dev/null && chmod +x "${TMPD}/forge_splash"',
     '    # max wait 3600 s: covers Flash Backup\'s slow cp fallback (a stick without bin/fcopy);',
-    '    # the splash still closes the moment the job touches the done-flag',
+    '    # the screen moves on the moment the run touches the done-flag',
     '    "${TMPD}/forge_splash" "${USBROOT}/lib/running.bin" "${USBROOT}/lib/done.bin" "$FS_FLAG" 3600 4 >>"${USBROOT}/splash.log" 2>&1 &',
     '    FS_PID=$!',
     '    echo "$FS_PID" > "${TMPD}/forge_splash.pid"',
     'fi',
     '',
-    'echo "PCM-Forge Toolkit: ' + selected.join(', ') + '" > "${USBROOT}/pcm_ran.txt"',
-    '',
-  ];
+    'echo "PCM-Forge Toolkit: ' + selected.join(', ') + '" > "$RAN"',
+    'BAD=" "       # the numbers of the modules that failed or were not run',
+    '# run_module N TITLE SCRIPT "REQUIRED" [ARGS]: tell the screen which module runs, run it, keep its',
+    '# result. REQUIRED lists the numbers of the modules it needs: when one of them failed or was not',
+    '# run, this one is not run either. Every other module runs, whatever happened before it.',
+    'run_module() {',
+    '    N=$1; TITLE=$2; SCRIPT=$3; REQ=$4; shift 4',
+    '    for R in $REQ; do',
+    '        case "$BAD" in *" $R "*)',
+    '            eval RT=\\"\\$TITLE_$R\\"',
+    '            echo skip > "${TMPD}/forge_result.$N"',
+    '            echo "needs $RT" >> "${TMPD}/forge_result.$N"',
+    '            BAD="$BAD$N "',
+    '            echo "[$N] $TITLE: not run (needs $RT)" >> "$RAN"',
+    '            return;;',
+    '        esac',
+    '    done',
+    '    rm -f "${TMPD}/forge_progress" "${TMPD}/forge_detail" "${TMPD}/forge_result"',
+    '    echo "$N" > "${TMPD}/forge_current"',
+    '    RES=ok',
+    '    if [ -f "${USBROOT}/scripts/$SCRIPT" ]; then',
+    '        ksh "${USBROOT}/scripts/$SCRIPT" "${USBROOT}" "$@" &',
+    '        MP=$!; echo "$MP" > "${TMPD}/forge_mod.pid"',
+    '        wait "$MP"',
+    '        rm -f "${TMPD}/forge_mod.pid"',
+    '    else',
+    '        echo fail > "${TMPD}/forge_result"; echo "$SCRIPT is not on the stick" >> "${TMPD}/forge_result"',
+    '    fi',
+    '    if [ -f "${TMPD}/forge_result" ]; then',
+    '        read RES < "${TMPD}/forge_result"',
+    '        cp "${TMPD}/forge_result" "${TMPD}/forge_result.$N" && rm -f "${TMPD}/forge_result"',
+    '        case $RES in fail*) BAD="$BAD$N ";; esac',
+    '    fi',
+    '    echo "[$N] $TITLE: $RES" >> "$RAN"',
+    '}',
+    '# the map check holds its verdict 20 s for the old status screen; this one has an end page',
+    'export MAPCHECK_HOLD=5',
+  );
+  runnable.forEach((m, i) => L.push('TITLE_' + (i + 1) + '="' + titleOf(m) + '"'));
+  L.push('');
 
-  // Each module: call its standalone script. The status screen shows which
-  // module is running (a sweeping bar) until the module reports its own steps.
-  const runnable = selected.filter(m => manifest.modules[m] && manifest.modules[m].run_script);
-  for (const modName of selected) {
+  runnable.forEach((modName, i) => {
     const mod = manifest.modules[modName];
-    if (!mod || !mod.run_script) continue;
-    lines.push('# --- Module: ' + modName + ' ---');
-    const title = (TK_NAMES[modName] || modName).replace(/[^A-Za-z0-9 ._-]/g, '');
-    const nth = runnable.length > 1 ? ' (' + (runnable.indexOf(modName) + 1) + ' of ' + runnable.length + ')' : '';
-    lines.push('echo "' + title + nth + '" > "${TMPD}/forge_progress" 2>/dev/null');
-    lines.push('if [ -f "${USBROOT}/scripts/' + mod.run_script + '" ]; then');
-    // Pass module options as script arguments
+    const req = ((mod && mod.requires) || []).filter(r => runnable.includes(r)).map(r => runnable.indexOf(r) + 1);
+    // module options become script arguments
     let extraArgs = '';
     if (mod.options) {
       for (const optKey of Object.keys(mod.options)) {
@@ -1760,23 +1818,21 @@ function tkGenerateRunSh(selected, manifest) {
         extraArgs += ' "' + v + '"';
       }
     }
-    lines.push('    ksh "${USBROOT}/scripts/' + mod.run_script + '" "${USBROOT}"' + extraArgs);
-    lines.push('    echo "[OK] ' + modName + ' completed"');
-    lines.push('else');
-    lines.push('    echo "[WARN] ' + mod.run_script + ' not found"');
-    lines.push('fi');
-    lines.push('echo ""');
-    lines.push('');
-  }
+    L.push('# --- Module ' + (i + 1) + ': ' + modName + ' ---');
+    L.push('run_module ' + (i + 1) + ' "' + titleOf(modName) + '" ' + mod.run_script + ' "' + req.join(' ') + '"' + extraArgs);
+  });
 
-  lines.push('echo "PCM-Forge Toolkit done" >> "${USBROOT}/pcm_ran.txt"');
-  lines.push('');
-  lines.push('# --- status splash: flip to DONE, then restore the OEM screen ---');
-  lines.push('touch "$FS_FLAG"');
-  lines.push('[ -n "$FS_PID" ] && wait "$FS_PID" 2>/dev/null');
-  lines.push('rm -f "${TMPD}/forge_splash.pid"');
-
-  return lines.join('\n') + '\n';
+  L.push(
+    '',
+    'echo "PCM-Forge Toolkit done" >> "$RAN"',
+    '',
+    '# --- status screen: the end page, then the stock screen comes back ---',
+    'touch "$FS_FLAG"',
+    '[ -n "$FS_PID" ] && wait "$FS_PID" 2>/dev/null',
+    'cp "${TMPD}/forge_splash.last" "${USBROOT}/forge_splash_last.txt" 2>/dev/null',
+    'rm -f "${TMPD}/forge_splash.pid" "${TMPD}/forge_run.pid"',
+  );
+  return L.join('\n') + '\n';
 }
 
 async function tkBuild() {
@@ -1849,11 +1905,11 @@ async function tkBuild() {
     }
   }
 
-  // Fetch core assets: forge_splash status app + its RUNNING/DONE image blobs
-  // (native Porsche display + OEM restore; replaces the Audi showScreen path).
+  // Fetch core assets: the status screen (forge_splash3: full screen, one row per
+  // module, end page) + the RUNNING/DONE images it falls back to on a 480x240 layer.
   try {
-    const fsBin = await tkFetchBinary(rawBase + 'core/bin/forge_splash');
-    files.push({ path: 'bin/forge_splash', bytes: fsBin });
+    const fsBin = await tkFetchBinary(rawBase + 'core/bin/forge_splash3');
+    files.push({ path: 'bin/forge_splash3', bytes: fsBin });
   } catch(e) {}
   for (const blob of ['running.bin', 'done.bin']) {
     try {
