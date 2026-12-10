@@ -136,19 +136,23 @@ case $DFL in
   *)        NM="NOT mounted";;
 esac
 rep "nav mount: $NM"
-BT=$(pidin info < /dev/null 2>/dev/null | sed -n 's/.*BootTime:/BootTime:/p')
-rep "time: ${BT:-boot time not readable}, now $(date 2>/dev/null)"
-# the unit's own log lines about the nav partition (a RAM ring buffer: recent lines only, at most 8)
-sloginfo < /dev/null 2>/dev/null | grep -i "mnt/nav" > "$TMPD/mapcheck_slog.txt" 2>/dev/null
+# the unit's own log (a RAM ring buffer, read once): its newest line gives the time now (the unit's
+# boot time and date are not set that early), then its lines about the nav partition, at most 8
+sloginfo < /dev/null > "$TMPD/mapcheck_slog.txt" 2>/dev/null
+# (the newest line that starts with a time: the log also holds wrapped and blank lines)
+LT=""
+while read a b c d; do case $c in [0-9][0-9]:[0-9][0-9]:[0-9][0-9]) LT="$a $b $c";; esac; done < "$TMPD/mapcheck_slog.txt"
+rep "system log, newest line: ${LT:-none}"
+grep -i "mnt/nav" "$TMPD/mapcheck_slog.txt" > "$TMPD/mapcheck_slognav.txt" 2>/dev/null
 I=0
-while read l; do I=$((I + 1)); done < "$TMPD/mapcheck_slog.txt"
+while read l; do I=$((I + 1)); done < "$TMPD/mapcheck_slognav.txt"
 if [ $I = 0 ]; then rep "system log, /mnt/nav: no lines"
 else
   rep "system log, /mnt/nav ($I lines, the last 8):"
   J=0
-  while read l; do J=$((J + 1)); [ $J -gt $((I - 8)) ] && rep "  $l"; done < "$TMPD/mapcheck_slog.txt"
+  while read l; do J=$((J + 1)); [ $J -gt $((I - 8)) ] && rep "  $l"; done < "$TMPD/mapcheck_slognav.txt"
 fi
-rm -f "$TMPD/mapcheck_slog.txt"
+rm -f "$TMPD/mapcheck_slog.txt" "$TMPD/mapcheck_slognav.txt"
 
 # --- map region (navigation writes it from the installed map) ---
 C=$P/CVALUE0002032d.CVA

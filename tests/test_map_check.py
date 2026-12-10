@@ -210,7 +210,7 @@ def test_script_is_lf_and_writes_only_to_the_stick_and_tmp():
     # no command that changes the unit; rm only on its own two temp files
     assert not re.search(r"(^|[;&|(]|\s)(cp|mv|dd|mount|umount|slay|kill|chmod|touch|mkdir|ln)\s", code)
     assert set(re.findall(r"\brm\s+(.*)", code)) == {'-f "$TMPD/mapcheck_vl.txt"', '-f "$TMPD/mapcheck_ls.txt"',
-                                                       '-f "$TMPD/mapcheck_slog.txt"'}
+                                                       '-f "$TMPD/mapcheck_slog.txt" "$TMPD/mapcheck_slognav.txt"'}
     assert "PagSWAct" not in text and "/HBpersistence/vin" not in text and "PCM3VINA" not in text
 
 
@@ -552,7 +552,7 @@ def test_only_the_shared_discs_installed_is_an_unfinished_update(unit):
 
 
 def standin_commands(unit, mounted=True, slog_lines=10):
-    """df / sloginfo / pidin as a real 4.76 answers them, ahead of the unit's own commands."""
+    """df / sloginfo as a real 4.76 answers them, ahead of the unit's own commands."""
     b = unit.t / "bin"
     b.mkdir()
     nav = unit.nav.as_posix()
@@ -560,8 +560,8 @@ def standin_commands(unit, mounted=True, slog_lines=10):
         "df": 'echo "Filesystem 1k-blocks Used Available Use% Mounted on"\n'
               + ('echo "/dev/hd0t79  51383902  22198603  29185299  44%%  %s/"\n' % nav if mounted else "echo \"/dev/fs0p0  1000  1000  0  100%  /\"\n"),
         "sloginfo": "".join('echo "Dec 10 16:%02d:00 3 19 0 hddmounter: mount /mnt/nav line %d"\necho "Dec 10 16:%02d:01 3 19 0 other line"\n'
-                            % (i, i, i) for i in range(1, slog_lines + 1)),
-        "pidin": 'echo "CPU:SH Release:6.3.2 FreeMem:20Mb/256Mb BootTime:Dec 10 16:00:00 UTC 2026"\n',
+                            % (i, i, i) for i in range(1, slog_lines + 1))
+                    + 'echo "        wrapped part of a long line"\necho ""\n',   # the unit's log ends like this too
     }
     for name, body in cmds.items():
         f = b / name
@@ -577,7 +577,7 @@ def test_nav_mount_state_is_recorded(unit):
     text, verdict = unit.run()
     lines = text.splitlines()
     assert "nav mount: mounted from /dev/hd0t79, writable" in lines
-    assert any(l.startswith("time: BootTime:Dec 10 16:00:00 UTC 2026, now ") for l in lines)
+    assert "system log, newest line: Dec 10 16:10:01" in lines
     i = lines.index("system log, /mnt/nav (10 lines, the last 8):")
     assert lines[i + 1:i + 9] == ["  Dec 10 16:%02d:00 3 19 0 hddmounter: mount /mnt/nav line %d" % (n, n) for n in range(3, 11)]
     assert verdict.startswith("READY")
@@ -589,3 +589,4 @@ def test_nav_not_mounted_is_recorded(unit):
     text, verdict = unit.run()
     assert "nav mount: NOT mounted" in text.splitlines()
     assert "system log, /mnt/nav: no lines" in text.splitlines()
+    assert "system log, newest line: none" in text.splitlines()
