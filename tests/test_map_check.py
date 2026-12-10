@@ -357,7 +357,8 @@ def test_status_screen_lines_fit(unit):
 
     def worst(s):
         for k, v in (("${MAP#Porsche }", "North America 2015"), ("$SW", "4.76 (Arabic release)"),
-                     ("$FAM", "4"), ("$V6", "4"), ("$BADU", "12"), ("$BADP", "12")):
+                     ("$FAM", "4"), ("$V6", "4"), ("$BADU", "12"), ("$BADP", "12"),
+                     ("$PW", "packs"), ("$AR", "are")):
             s = s.replace(k, v)
         assert "$" not in s, s
         return len(s)
@@ -435,11 +436,14 @@ def test_stock_476_with_the_2015_map_is_ready(unit):
 def test_a_missing_porsche_pack_is_not_ready_and_names_its_disc(unit):
     shutil.rmtree(unit.pkgdb / "City_NA_4_4_1")
     text, verdict = unit.run()
-    assert verdict.startswith("NOT READY: 1 packs of the Porsche map are missing or incomplete. "
+    assert verdict.startswith("NOT READY: 1 pack of the Porsche map is missing or incomplete. "
                               "Install the Porsche 2012 restore set first, then the 3.xx set.")
     assert "  City_NA_4_4_1: MISSING\n    fix: install the Porsche 2012 restore set (disc 2 of 3)\n" in text
     assert unit.screen == "NOT READY: map packs missing"
-    assert unit.result[:3] == ["fail", "NOT READY", "1 Porsche map packs are missing."]
+    assert unit.result[:3] == ["fail", "NOT READY", "1 Porsche map pack is missing."]
+    shutil.rmtree(unit.pkgdb / "SDS_NA_4_4_1")
+    assert unit.run()[1].startswith("NOT READY: 2 packs of the Porsche map are missing or incomplete. ")
+    assert unit.result[2] == "2 Porsche map packs are missing."
 
 
 @needs_shell
@@ -453,7 +457,7 @@ def test_a_missing_update_pack_says_install_the_set_again(unit):
     assert "  LIT3_NA_6_24_0_D: MISSING\n    fix: install the 4.xx set again (disc 4 of 6, or its USB stick)\n" in text
     assert "  package file PCM31_NA_N324_SH_P2: MISSING\n    fix: install the 4.xx set again\n" in text
     assert unit.screen == "MAP PACKS MISSING: see the report"
-    assert unit.result[:2] == ["fail", "MAP PACKS MISSING"]
+    assert unit.result[:3] == ["fail", "MAP PACKS MISSING", "2 map packs missing or incomplete."]
 
 
 @needs_shell
@@ -464,7 +468,8 @@ def test_a_file_of_the_wrong_size_is_incomplete(unit):
     text, verdict = unit.run()
     assert "  XAC_NA_6_24_0_A: INCOMPLETE (%s has 10 bytes, should have %s)\n" % (row[2], row[3]) in text
     assert "    fix: install the 3.xx set again (disc 5 of 6, or its USB stick)\n" in text
-    assert verdict.startswith("MAP PACKS MISSING")
+    assert verdict.startswith("MAP PACKS MISSING: the 6.24 update (3.xx set) is installed, but 1 of its packs is missing")
+    assert unit.result[2] == "1 map pack missing or incomplete."
     (unit.pkgdb / row[1] / row[2]).unlink()
     assert "  XAC_NA_6_24_0_A: INCOMPLETE (%s is not there)\n" % row[2] in unit.run()[0]
 

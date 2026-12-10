@@ -349,8 +349,9 @@ elif NEED=$NEED4; [ $FAM = 3 ] && NEED=$NEED3; [ "$PMB" -gt 0 ] && [ "$PMB" -lt 
   W="NOT READY: the nav partition has $PMB MB, the $FAM.xx set needs about $NEED MB."
   S="NOT READY: nav drive too small"; F1="The nav partition is too small."
 elif [ "$V6" = $FAM ] && [ $BADU -gt 0 ]; then
-  W="MAP PACKS MISSING: the 6.24 update ($FAM.xx set) is installed, but $BADU of its packs are missing or incomplete. Install the $FAM.xx set again."
-  S="MAP PACKS MISSING: see the report"; H="MAP PACKS MISSING"; F1="$BADU map packs missing or incomplete."; F2="Install the $FAM.xx set again."
+  PW="packs"; AR="are"; [ $BADU = 1 ] && PW="pack" && AR="is"
+  W="MAP PACKS MISSING: the 6.24 update ($FAM.xx set) is installed, but $BADU of its packs $AR missing or incomplete. Install the $FAM.xx set again."
+  S="MAP PACKS MISSING: see the report"; H="MAP PACKS MISSING"; F1="$BADU map $PW missing or incomplete."; F2="Install the $FAM.xx set again."
 elif [ "$V6" = $FAM ]; then
   W="UP TO DATE: the 6.24 update ($FAM.xx set) is installed."
   S="UP TO DATE: 6.24 map is installed"; RES=ok; H="UP TO DATE"; F1="The 6.24 map ($FAM.xx set) is installed."
@@ -361,8 +362,9 @@ elif [ "$V6" = 4 ]; then
   W="WRONG SET: the 4.xx set is installed on software $SW. It works, but the map is blank when zoomed out. See 'I installed the wrong set' on the Maps tab before changing anything."
   S="WRONG SET: see the Maps tab"; H="WRONG SET"; F1="The 4.xx set is on a 3.43 PCM."; F2="See the Maps tab before changing it."
 elif [ $BADP -gt 0 ]; then
-  W="NOT READY: $BADP packs of the Porsche map are missing or incomplete. Install $RS first, then the $FAM.xx set."
-  S="NOT READY: map packs missing"; F1="$BADP Porsche map packs are missing."; F2="Install the restore set first."
+  PW="packs"; AR="are"; [ $BADP = 1 ] && PW="pack" && AR="is"
+  W="NOT READY: $BADP $PW of the Porsche map $AR missing or incomplete. Install $RS first, then the $FAM.xx set."
+  S="NOT READY: map packs missing"; F1="$BADP Porsche map $PW $AR missing."; F2="Install the restore set first."
 else
   W="READY: use the $FAM.xx set (this PCM runs software $SW)."
   S="READY: use the $FAM.xx map set"; RES=ok; H="READY: use $FAM.xx set"; F1="Software $SW."; F2="Map: ${MAP#Porsche }"
