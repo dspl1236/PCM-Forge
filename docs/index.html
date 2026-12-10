@@ -102,6 +102,34 @@ body::before{content:'';position:fixed;inset:0;background-image:linear-gradient(
 .log{font-family:var(--mono);font-size:11px;color:var(--text2);background:var(--bg);border:1px solid var(--border);border-radius:8px;padding:12px 14px;max-height:150px;overflow-y:auto;margin-top:16px;white-space:pre-wrap;line-height:1.6}
 .log .ok{color:var(--green)}.log .err{color:var(--red)}.log .acc{color:var(--accent)}
 
+/* Tab 5: Maps */
+.maps-body{font-size:13.5px;line-height:1.65}
+.maps-body p{margin-bottom:10px}
+.maps-body ol,.maps-body ul{margin:0 0 10px 20px}
+.maps-body li{margin-bottom:6px}
+.maps-body code{font-family:var(--mono);font-size:12px;color:var(--accent)}
+.maps-note{font-size:13px;line-height:1.6;padding:12px 14px;border-radius:8px;margin-bottom:14px;background:rgba(200,164,78,.08);border:1px solid rgba(200,164,78,.3)}
+.maps-note.red{background:rgba(232,84,84,.08);border-color:rgba(232,84,84,.3)}
+.maps-note.green{background:rgba(78,202,122,.08);border-color:rgba(78,202,122,.3)}
+.maps-pick{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-bottom:12px}
+.maps-opt{text-align:left;padding:14px 16px;background:var(--bg);border:2px solid var(--border);border-radius:8px;color:var(--text);cursor:pointer;font-family:var(--sans);font-size:13px;transition:border-color .2s}
+.maps-opt:hover{border-color:var(--accent)}
+.maps-opt.on{border-color:var(--green);background:rgba(78,202,122,.06)}
+.maps-opt b{display:block;font-family:var(--mono);font-size:15px;margin-bottom:4px}
+.maps-opt span{color:var(--text2);font-size:12px}
+.maps-table{width:100%;border-collapse:collapse;font-size:13px;margin-bottom:12px}
+.maps-table th{font-family:var(--mono);font-size:10px;letter-spacing:1.5px;text-transform:uppercase;color:var(--text2);text-align:left;padding:6px 10px;border-bottom:1px solid var(--border)}
+.maps-table td{padding:8px 10px;border-bottom:1px solid var(--border);vertical-align:top}
+.maps-table td.num{font-family:var(--mono);font-size:12px;text-align:right;white-space:nowrap}
+.maps-table td.file{font-family:var(--mono);font-size:11.5px;word-break:break-all}
+.maps-table a{color:var(--accent)}
+.maps-wait{color:var(--text2);font-size:12px}
+.maps-more{border-top:1px solid var(--border);padding-top:12px;margin-top:12px}
+.maps-more summary{cursor:pointer;font-weight:600;font-size:13.5px}
+.maps-more[open] summary{margin-bottom:10px}
+@media(max-width:720px){.tab{padding:14px 6px;letter-spacing:0;white-space:nowrap}.tab-icon{margin-right:4px}}
+@media(max-width:600px){.maps-pick{grid-template-columns:1fr}.tab{padding:12px 4px;font-size:11px}.tab-icon{display:none}}
+
 .footer{text-align:center;margin-top:32px;padding:12px;font-family:var(--mono);font-size:11px;color:var(--text2);background:var(--surface);border-radius:8px;border:1px solid var(--border)}
 .footer a{color:var(--accent);text-decoration:none}
 </style>
@@ -119,6 +147,7 @@ body::before{content:'';position:fixed;inset:0;background-image:linear-gradient(
     <button class="tab" onclick="switchTab('usb')"><span class="tab-icon">&#128190;</span>USB stick</button>
     <button class="tab" onclick="switchTab('toolkit')"><span class="tab-icon">&#128295;</span>Toolkit</button>
     <button class="tab" onclick="switchTab('backup')"><span class="tab-icon">&#128194;</span>Backup</button>
+    <button class="tab" onclick="switchTab('maps')"><span class="tab-icon">&#128506;</span>Maps</button>
   </div>
 
   <!-- TAB 1: Generate Codes -->
@@ -253,6 +282,127 @@ body::before{content:'';position:fixed;inset:0;background-image:linear-gradient(
   </div>
 
 
+
+  <!-- TAB 5: Maps -->
+  <div id="tab-maps" class="panel">
+    <div class="card">
+      <div class="card-title">North America map update &mdash; 2021/2022</div>
+      <div class="maps-body">
+        <p>Newer navigation maps for PCM 3.1: the United States, Canada and Mexico, map year 2021/2022 (NAR 6.24). Many PCM 3.1 cars still carry Porsche maps from 2012 to 2015.</p>
+        <p>The map comes from the Audi MMI 3G release of the same data, converted to the PCM&rsquo;s format with address search, POI search and routing rebuilt for it. It installs from DVD like any Porsche map update: no flashing, and the PCM software is not changed.</p>
+      </div>
+      <div id="maps-status"></div>
+    </div>
+
+    <div class="card">
+      <div class="card-title">1 &middot; Pick your set</div>
+      <div class="maps-body">
+        <p>There are two sets, and the right one depends on the PCM software. To check it, press <strong>INFO</strong> &rarr; <strong>Option</strong> &rarr; <strong>Show System Version</strong>.</p>
+      </div>
+      <div class="maps-pick">
+        <button class="maps-opt" id="maps-opt-3xx" onclick="mapsPick('3xx')"><b>Software 3.43</b><span>Earlier units (hardware ID with <code>01</code>). Use the 3.xx set.</span></button>
+        <button class="maps-opt" id="maps-opt-4xx" onclick="mapsPick('4xx')"><b>Software 4.76</b><span>Later &ldquo;MOPF&rdquo; units (hardware ID with <code>02</code>). Use the 4.xx set.</span></button>
+      </div>
+      <div class="maps-body">
+        <ul>
+          <li><strong>Older software</strong> (1.xx, 2.xx, or a 3.xx / 4.xx below these): update the PCM software with Porsche&rsquo;s update disc first, then come back. <a href="https://github.com/dspl1236/PCM-Forge/blob/main/VERSIONS.md" style="color:var(--accent)">Which software fits which unit</a>.</li>
+          <li><strong>No hard drive</strong> (hardware ID ending <code>1220</code>, the &ldquo;LOW&rdquo; units): not supported. These units have no navigation drive to install to.</li>
+          <li><strong>Other regions:</strong> this is the North America map only.</li>
+        </ul>
+      </div>
+    </div>
+
+    <div class="card">
+      <div class="card-title">2 &middot; What you need</div>
+      <div class="maps-body">
+        <ul>
+          <li><strong>Six blank single-layer DVDs</strong> (DVD-R or DVD+R, 4.7 GB) and a DVD burner.</li>
+          <li><strong>Navigation that works today</strong> on a North America car. That means the North America map activation is already in the PCM. If the PCM asks for a map code, the <strong>Codes</strong> tab makes one that unlocks every map level.</li>
+          <li><strong>Porsche&rsquo;s own map still on the drive.</strong> The update reuses the terrain data that only Porsche&rsquo;s map discs carry. A replaced or blank drive needs a Porsche map (or a restore set, below) installed first.</li>
+          <li><strong>Power for the whole install:</strong> engine running or a battery charger connected. The PCM copies six discs and must not switch off in between.</li>
+          <li><strong>Drive space</strong> is handled for you: the old map is removed first. Installed size is <span id="maps-installed">24.8 GB (3.xx set) or 33.2 GB (4.xx set)</span>.</li>
+        </ul>
+      </div>
+    </div>
+
+    <div class="card">
+      <div class="card-title">3 &middot; Download and burn</div>
+      <div id="maps-downloads"></div>
+      <div class="maps-body">
+        <ol>
+          <li>Burn each <code>.iso</code> as a <strong>disc image</strong>, not as a file copied onto a data disc. In Windows: right-click the file &rarr; <strong>Burn disc image</strong>.</li>
+          <li>Burn slowly (4x) and tick <strong>verify</strong>.</li>
+          <li>Number the discs 1 to 6 as you go. Discs 5 and 6 are the same for both sets.</li>
+        </ol>
+      </div>
+    </div>
+
+    <div class="card">
+      <div class="card-title">4 &middot; Install</div>
+      <div class="maps-body">
+        <ol>
+          <li>Start the engine or connect the charger. Switch the PCM on and wait about two minutes until navigation has fully started.</li>
+          <li>Insert <strong>disc 1</strong> and confirm the update question. The version screen should read <code id="maps-screen">PCM31 NA 6.24 v6 for 3.xx (1/6)</code><span id="maps-screen-alt"> (or <code>for 4.xx</code> with the 4.xx set)</span>. If it names the other software family, eject the disc: that is the wrong set.</li>
+          <li>The PCM restarts once, removes the old map and copies disc 1.</li>
+          <li>Insert the next disc each time the PCM asks. <strong>Do not switch off or eject while it is copying.</strong></li>
+          <li>After disc 6 the PCM activates the maps, shows the success message and restarts navigation. Let that first start finish before you do anything else.</li>
+          <li>Check it: enter an address and start a route, open POI search, and zoom the map all the way out.</li>
+        </ol>
+        <div class="maps-note">If the PCM refuses a disc, stop and take a photo of the screen. Nothing is removed from the drive until the first disc starts copying.</div>
+      </div>
+    </div>
+
+    <div class="card">
+      <div class="card-title">Good to know</div>
+      <div class="maps-body">
+        <ul>
+          <li><strong>Zoom on 3.43:</strong> the 400 m to 5 km zoom steps show a simplified road map: no water or land colours, and some road-number shields are wrong. Closer in and further out the map has full detail. 4.76 has full detail at every step.</li>
+          <li><strong>Saved destinations</strong> from the old map may not open. If address entry is greyed out after the update, pick the country again.</li>
+          <li><strong>POI categories</strong> include an Audi dealer group. It comes with the source data.</li>
+          <li><strong>POI search by phone number</strong> finds one place per number, so a number shared by a whole chain leads to one of its branches.</li>
+          <li><strong>Not checked yet:</strong> voice destination entry and traffic (TMC).</li>
+        </ul>
+        <details class="maps-more">
+          <summary>I installed the wrong set</summary>
+          <ul>
+            <li><strong>3.xx set on a 4.76 unit:</strong> the map draws but address entry has no countries. Install the 4.xx set over it; that repaired it in the emulator.</li>
+            <li><strong>4.xx set on a 3.43 unit:</strong> everything works except that the map is blank from the 2 km zoom step outward, and it uses 7.6 GB more of the drive. The 3.xx set is not expected to install over it. The simple answer is to keep it. Going back to Porsche&rsquo;s maps first (below) and then installing the 3.xx set should work, but has not been run.</li>
+            <li><strong>The same set twice:</strong> installing a set over itself is expected to stop at disc 1 without changing anything.</li>
+          </ul>
+        </details>
+        <details class="maps-more">
+          <summary>Going back to Porsche&rsquo;s maps</summary>
+          <p>Restore sets put Porsche&rsquo;s own map back: the 2012 map for 3.43 units (3 discs) and the 2015 map for 4.76 units (5 discs). They install the same way as the update. If an update has just finished, let the PCM complete its first start before inserting restore disc 1.</p>
+          <div id="maps-restore"></div>
+        </details>
+        <details class="maps-more">
+          <summary>Install from a USB stick (advanced)</summary>
+          <p>One stick can replace the six discs, but only through the engineering menu, which needs the <strong>Engineering</strong> activation from the Codes tab. Plugging the stick in on its own does nothing.</p>
+          <div class="maps-note red"><strong>The engineering menu can make a PCM unable to start.</strong> On the SoftwareDownload page use item 01 only. Never press 04, 06, 07, 08 or 09.</div>
+          <ol>
+            <li>Format a stick as FAT32: 32 GB or larger (the 3.xx set is 16.1 GB, the 4.xx set 24.5 GB).</li>
+            <li>Copy the contents of the set&rsquo;s USB folder to the root of the stick: <code>config.nfm</code> and the <code>pkgdb</code> folder. Put nothing else on it, and in particular no <code>.def</code> files.</li>
+            <li>With the PCM fully started, plug the stick in.</li>
+            <li>Press <strong>SOUND + SOURCE</strong> together to open the engineering menu &rarr; <strong>SoftwareDownload</strong> &rarr; <strong>01 Start USB-SoftwareUpdate</strong>.</li>
+            <li>Leave the stick in through the restart, until the success message.</li>
+          </ol>
+          <div id="maps-usb"></div>
+        </details>
+      </div>
+    </div>
+
+    <div class="card">
+      <div class="card-title">Credits</div>
+      <div class="maps-body">
+        <ul>
+          <li><strong>DrGER</strong> &mdash; published the NAR 6.24.0 (2021/2022) map data for Audi MMI 3G / 3G+ that this update is built from.</li>
+          <li><strong>AudiAllTheWay</strong> &mdash; the MMI 3G High parts of that release, which the 3.43 search data is built from.</li>
+          <li><strong>Darepoole</strong> &mdash; RNS-850 / MMI 3G research this work builds on.</li>
+        </ul>
+        <p style="color:var(--text2);font-size:12px">Map data &copy; its respective owners. This is a hobby project with no connection to Porsche, Audi or the map supplier. Use it at your own risk.</p>
+      </div>
+    </div>
+  </div>
 
   <div class="footer">
     <a href="https://github.com/dspl1236/PCM-Forge">github.com/dspl1236/PCM-Forge</a> &mdash; open source &mdash; 64-bit RSA cracked from QNX firmware
@@ -868,8 +1018,10 @@ function dlMergedUSB(){
 function switchTab(id) {
   document.querySelectorAll('.tab').forEach((t, i) => {
     t.classList.toggle('active', 
-      (i === 0 && id === 'generate') || (i === 1 && id === 'usb') || (i === 2 && id === 'toolkit') || (i === 3 && id === 'backup'));
+      (i === 0 && id === 'generate') || (i === 1 && id === 'usb') || (i === 2 && id === 'toolkit') || (i === 3 && id === 'backup') || (i === 4 && id === 'maps'));
   });
+  document.getElementById('tab-maps').classList.toggle('active', id === 'maps');
+  if (id === 'maps') mapsRender();
   document.getElementById('tab-generate').classList.toggle('active', id === 'generate');
   document.getElementById('tab-usb').classList.toggle('active', id === 'usb');
   document.getElementById('tab-backup').classList.toggle('active', id === 'backup');
@@ -1729,6 +1881,97 @@ async function tkBuild() {
     status.className = 'status info';
     status.innerHTML = '<strong>Built ' + selected.length + ' modules:</strong> ' + selected.join(', ') + '<br>Check downloads for copie_scr.sh and run.sh. Use Save to Folder on Chrome for full bundle with scripts + assets.';
   }
+}
+
+// ===== TAB 5: Maps =====
+// Everything the Maps tab lists comes from this object. To publish: set each `url`,
+// set `checksums` to the SHA-256 list, then set `released` to true.
+// `released: false` shows the "in testing" banner and "link not posted yet" for empty urls.
+const MAPS = {
+  released: false,
+  checksums: '',
+  sets: {
+    '3xx': {
+      label: '3.xx set', sw: '3.43', installed: '24.8 GB', screen: 'PCM31 NA 6.24 v6 for 3.xx (1/6)',
+      discs: [
+        {n: 1, file: 'PCM31_NA624_v6_FOR_SW3XX_SL_D1of6.iso', size: 2147043328, url: ''},
+        {n: 2, file: 'PCM31_NA624_v6_FOR_SW3XX_SL_D2of6.iso', size: 2475866112, url: ''},
+        {n: 3, file: 'PCM31_NA624_v6_FOR_SW3XX_SL_D3of6.iso', size: 2147063808, url: ''},
+        {n: 4, file: 'PCM31_NA624_v6_FOR_SW3XX_SL_D4of6.iso', size: 2133323776, url: ''}
+      ],
+      usb: {name: 'USB layout, 3.xx set', size: 16112376202, url: ''},
+      restore: {name: 'Porsche 2012 map restore, for 3.43 (3 discs)', size: 12804734976, url: ''}
+    },
+    '4xx': {
+      label: '4.xx set', sw: '4.76', installed: '33.2 GB', screen: 'PCM31 NA 6.24 v6 for 4.xx (1/6)',
+      discs: [
+        {n: 1, file: 'PCM31_NA624_v6_FOR_SW4XX_SL_D1of6.iso', size: 4294035456, url: ''},
+        {n: 2, file: 'PCM31_NA624_v6_FOR_SW4XX_SL_D2of6.iso', size: 4294072320, url: ''},
+        {n: 3, file: 'PCM31_NA624_v6_FOR_SW4XX_SL_D3of6.iso', size: 4294031360, url: ''},
+        {n: 4, file: 'PCM31_NA624_v6_FOR_SW4XX_SL_D4of6.iso', size: 4409888768, url: ''}
+      ],
+      usb: {name: 'USB layout, 4.xx set', size: 24501077150, url: ''},
+      restore: {name: 'Porsche 2015 map restore, for 4.76 (5 discs)', size: 19381415936, url: ''}
+    }
+  },
+  shared: [
+    {n: 5, file: 'PCM31_NA624_v6_SHARED_SL_D5of6.iso', size: 4239140864, url: ''},
+    {n: 6, file: 'PCM31_NA624_v6_SHARED_SL_D6of6.iso', size: 2970374144, url: ''}
+  ]
+};
+let mapsSet = null;
+
+function mapsGB(n) { return (n / 1e9).toFixed(2) + ' GB'; }
+function mapsEsc(s) { return String(s).replace(/[&<>"]/g, c => ({'&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;'}[c])); }
+function mapsLink(url) {
+  return url ? '<a href="' + mapsEsc(url) + '" target="_blank" rel="noopener">Download</a>'
+             : '<span class="maps-wait">link not posted yet</span>';
+}
+function mapsOneLink(item) {
+  return '<table class="maps-table"><tr><td>' + mapsEsc(item.name) + '</td><td class="num">' + mapsGB(item.size)
+       + '</td><td class="num">' + mapsLink(item.url) + '</td></tr></table>';
+}
+function mapsSetTable(key) {
+  const s = MAPS.sets[key];
+  const rows = s.discs.concat(MAPS.shared);
+  const total = rows.reduce((t, d) => t + d.size, 0);
+  let h = '<div style="font-weight:600;margin-bottom:6px">' + s.label + ' &mdash; for software ' + s.sw + '</div>'
+        + '<table class="maps-table"><tr><th>Disc</th><th>File</th><th style="text-align:right">Size</th><th></th></tr>';
+  rows.forEach(d => {
+    h += '<tr><td>' + d.n + '</td><td class="file">' + mapsEsc(d.file) + '</td><td class="num">' + mapsGB(d.size)
+       + '</td><td class="num">' + mapsLink(d.url) + '</td></tr>';
+  });
+  h += '<tr><td></td><td style="color:var(--text2)">6 discs</td><td class="num">' + mapsGB(total) + '</td><td></td></tr></table>';
+  return h;
+}
+function mapsPick(key) {
+  mapsSet = (mapsSet === key) ? null : key;
+  mapsRender();
+}
+function mapsRender() {
+  const keys = mapsSet ? [mapsSet] : ['3xx', '4xx'];
+  ['3xx', '4xx'].forEach(k => document.getElementById('maps-opt-' + k).classList.toggle('on', mapsSet === k));
+
+  document.getElementById('maps-status').innerHTML = MAPS.released
+    ? '<div class="maps-note green"><strong>Released.</strong> Read all four steps before you burn anything.</div>'
+    : '<div class="maps-note"><strong>In testing &mdash; not released yet.</strong> Both sets install and work in an emulator of the 3.43 and 4.76 units: address entry, routes and POI search. An earlier build was installed on a real 3.43 unit on the bench. The current build has not run on real hardware yet, so the downloads are not posted. This page is here so you can see what is coming.</div>';
+
+  let h = keys.map(mapsSetTable).join('');
+  if (!mapsSet) h = '<div class="maps-note">Pick your software version in step 1 to see only your set.</div>' + h;
+  h += '<div class="maps-body"><p>' + (MAPS.checksums
+      ? 'Check each download against the <a href="' + mapsEsc(MAPS.checksums) + '" target="_blank" rel="noopener" style="color:var(--accent)">SHA-256 list</a> before burning.'
+      : 'A SHA-256 list for checking the downloads will be posted with the links.') + '</p></div>';
+  document.getElementById('maps-downloads').innerHTML = h;
+
+  document.getElementById('maps-installed').textContent = mapsSet
+    ? MAPS.sets[mapsSet].installed + ' for the ' + MAPS.sets[mapsSet].label
+    : '24.8 GB (3.xx set) or 33.2 GB (4.xx set)';
+  document.getElementById('maps-screen').textContent = mapsSet
+    ? MAPS.sets[mapsSet].screen
+    : 'PCM31 NA 6.24 v6 for 3.xx (1/6)';
+  document.getElementById('maps-screen-alt').style.display = mapsSet ? 'none' : '';
+  document.getElementById('maps-restore').innerHTML = keys.map(k => mapsOneLink(MAPS.sets[k].restore)).join('');
+  document.getElementById('maps-usb').innerHTML = keys.map(k => mapsOneLink(MAPS.sets[k].usb)).join('');
 }
 
 // Auto-render toolkit if tab is already active on load
