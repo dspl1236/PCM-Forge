@@ -143,8 +143,18 @@ Notes only, no map data is distributed here.
   - Every file starts `00 00 3C 00 00 00 F2 00`, followed by size/count fields and what look like two signed int32 pairs (possibly coordinates; unverified).
   - **Not whole-file encrypted:** `_StreetFirst` zips to ~63% (block entropy 6.2–7.5 bits/byte), so it is a bit-packed proprietary layout.
   - `_GlobalPOIIndices` sits at 7.9–8.0 bits/byte and does not compress: packed or encrypted, unknown.
-- **On-unit gate:** the map DB carries a content signature; the factory scripts expose
-  `/navigation/NO_FEC_SIG` and `disablesigcheck.sh` (see `handoff/UNLOCK_PLAYBOOK.md`).
+- **Per-region `content.pkg` + `content.sig`** (Mib2 side, beside the `.psf` files):
+  - `content.pkg` is JSON: `"FSC": "02310036,09310012,06310036,03310036"`, `"PSF_Version": "60"`,
+    `"PSF_Detailed_Version"`, `countries`, `region`, `creationTime`, and a `file` list with per-file checksums.
+    `02310036` is also the suffix of the package name; reading the four IDs as one per brand is a guess.
+  - `content.sig` (~600 bytes) signs it.
+- **On-unit gate (FEC):** this is the map licence described in [`FINDINGS.md`](FINDINGS.md).
+  - The content package names FSC-IDs, and `Checker_FecChecker` only accepts the DB if that FSID is activated on the unit.
+  - A genuine map FSC is VIN-bound and RSA-signed, so it can't be forged.
+  - The factory scripts switch the enforcement off instead (root needed):
+    - `fec_off.sh` removes `/navigation/USE_FEC` and `USE_FEC_SIG`;
+    - `disablesigcheck.sh` moves `content.sig` aside and touches `/navigation/NO_FEC_SIG`.
+    See `handoff/UNLOCK_PLAYBOOK.md` and `research/MIB2_ACTIVATION_RESEARCH.md`.
 
 **PCM 3.1 relevance:** none directly. PCM 3.1 reads the Becker LIT/GDB/XAC family; the PCM 3.1
 North America port used Audi MMI 3G+ / RNS-850 data, which is that same family. Using `.psf` data on a
