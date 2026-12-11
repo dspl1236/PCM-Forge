@@ -445,7 +445,7 @@ def test_a_missing_porsche_pack_is_not_ready_and_names_its_disc(unit):
                               "Install the Porsche 2012 restore set first, then the 3.xx set.")
     assert "  City_NA_4_4_1: MISSING\n    fix: install the Porsche 2012 restore set (disc 2 of 3)\n" in text
     assert unit.screen == "NOT READY: map packs missing"
-    assert unit.result[:3] == ["fail", "NOT READY", "1 Porsche map pack is missing."]
+    assert unit.result[:3] == ["notready", "NOT READY", "1 Porsche map pack is missing."]
     shutil.rmtree(unit.pkgdb / "SDS_NA_4_4_1")
     assert unit.run()[1].startswith("NOT READY: 2 packs of the Porsche map are missing or incomplete. ")
     assert unit.result[2] == "2 Porsche map packs are missing."
@@ -462,7 +462,7 @@ def test_a_missing_update_pack_says_install_the_set_again(unit):
     assert "  LIT3_NA_6_24_0_D: MISSING\n    fix: install the 4.xx set again (disc 4 of 6, or its USB stick)\n" in text
     assert "  package file PCM31_NA_N324_SH_P2: MISSING\n    fix: install the 4.xx set again\n" in text
     assert unit.screen == "MAP PACKS MISSING: see the report"
-    assert unit.result[:3] == ["fail", "MAP PACKS MISSING", "2 map packs missing or incomplete."]
+    assert unit.result[:3] == ["notready", "MAP PACKS MISSING", "2 map packs missing or incomplete."]
 
 
 @needs_shell
