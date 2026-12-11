@@ -16,7 +16,7 @@ NODE = shutil.which('node')
 
 def inline_scripts():
     html = open(WEBAPP, encoding='utf-8').read()
-    # inline blocks only: <script src=...> (the coffee button) has no body to check
+    # inline blocks only: <script src=...> blocks have no body to check
     return re.findall(r'<script(?![^>]*\bsrc=)[^>]*>([\s\S]*?)</script>', html)
 
 
