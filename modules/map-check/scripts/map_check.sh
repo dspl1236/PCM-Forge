@@ -8,6 +8,12 @@
 # of the installed map (its folder, its data file and that file's size) and says
 # which disc brings back a pack that is missing or incomplete.
 #
+# Europe: on a PCM with Porsche's Europe map (PCM31_ECE_* packages) it checks for the
+# Europe 6.36 update (in testing) instead: the Europe terrain packs that update builds
+# on, the Europe activation level, the space it needs, and its own packs once installed.
+# It lists the terrain folders and pack folders it finds, so a drive with another
+# version of Porsche's Europe map can be compared with the one the update was tested on.
+#
 # It writes map_check_report.txt to the stick and shows the verdict on the
 # status screen for 20 seconds. The check only reads: it changes no maps, settings
 # or software. (The PCM's own stick launcher keeps a copy of the stick's 82-byte
@@ -35,6 +41,8 @@ R=$U/map_check_report.txt
 TMPD=${MAPCHECK_TMP:-/tmp}; [ -z "$MAPCHECK_TMP" ] && [ -d /fs/tmpfs ] && TMPD=/fs/tmpfs
 NEED3=26700      # MB the nav partition needs for the 3.xx set (installed size + 1 GB)
 NEED4=34300      # MB for the 4.xx set
+NEEDE3=29900     # MB for the Europe 3.xx set (installed with terrain and satellite + 1 GB)
+NEEDE4=32100     # MB for the Europe 4.xx set
 
 prog() { echo "$1" > "$TMPD/forge_progress" 2>/dev/null; }
 rep()  { echo "$*" >> "$R"; }
@@ -93,6 +101,8 @@ rep "hardware ID: ${HW:-not readable}"
 rep "hard disk model: $(vl HDD_MODEL | sed 's/\./ /g')"
 SWID=$(vl 'NavDB_NA_SWID.(active)')
 rep "active map code (NavDB North America): ${SWID:-not listed}"
+ESWID=$(vl 'NavDB_ECE_SWID.(active)')
+[ -n "$ESWID" ] && rep "active map code (NavDB Europe): $ESWID (level ${ESWID%??????})"
 
 # --- navigation drive and partition ---
 prog "2/3 Reading the installed map"
@@ -161,10 +171,16 @@ if [ -f "$C" ]; then
   if $HD "$C" 2>/dev/null | grep -q "55 53 41" || grep -q USA "$C" 2>/dev/null; then REG=USA; else REG=other; fi
 else REG="none"; fi
 rep "map region: $REG"
+# another region: its readable text (a small region object, no personal data)
+if [ "$REG" = other ]; then
+  RTX=$($HD -v "$C" 2>/dev/null | sed -n '1,3s/^.\{56\}//p')
+  rep "map region file (text): $(echo $RTX)"
+fi
 
 # --- installed map packages ---
 MAP="none"; V6=""; TER=0
 H311=0; H314=0; H324=0; HOTH=0; HSAT=0
+EMAP="none"; E6=""; HE636=0; HECE=0
 if [ $HDD = 1 ]; then
   rep "installed packages:"
   for f in "$N"/pkgdb/*.pkg; do
@@ -176,19 +192,26 @@ if [ $HDD = 1 ]; then
       PCM31_NA_N324_3X_*)   w="6.24 update, 3.xx set";      MAP="6.24 update"; V6=3; H324=1;;
       PCM31_NA_N324_4X_*)   w="6.24 update, 4.xx set";      MAP="6.24 update"; V6=4; H324=1;;
       PCM31_NA_N324_SH_*)   w="6.24 update, shared discs";  H324=1;;
+      PCM31_ECE_N636_3X_*)  w="Europe 6.36 update, 3.xx set"; EMAP="Europe 6.36 update"; E6=3; HE636=1;;
+      PCM31_ECE_N636_4X_*)  w="Europe 6.36 update, 4.xx set"; EMAP="Europe 6.36 update"; E6=4; HE636=1;;
+      PCM31_ECE_N636_SH_*)  w="Europe 6.36 update, shared discs"; HE636=1;;
+      PCM31_ECE_*)          w="Porsche Europe";             HECE=1; [ "$EMAP" = none ] && EMAP="Porsche Europe";;
       PCM31_NA_*)           w="North America, other";       HOTH=1; [ "$MAP" = none ] && MAP="North America, other";;
       PCM31_World_*)        w="satellite (world)";          HSAT=1;;
       *)                    w="other";;
     esac
     rep "  $b  ($w)"
   done
-  [ $((H311 + H314 + H324 + HOTH)) = 0 ] && rep "  (no North America map package)"
+  [ $((H311 + H314 + H324 + HOTH + HE636 + HECE)) = 0 ] && rep "  (no North America or Europe map package)"
   # only the update's shared-disc packages: an update that stopped part way
   if [ $H324 = 1 ] && [ -z "$V6" ] && [ $FAM -ge 3 ]; then V6=$FAM; MAP="6.24 update (part of it)"; fi
+  if [ $HE636 = 1 ] && [ -z "$E6" ] && [ $FAM -ge 3 ]; then E6=$FAM; EMAP="Europe 6.36 update (part of it)"; fi
+  [ "$MAP" = none ] && MAP=$EMAP
   rep "current map: $MAP"
 fi
 NREL=$((H311 + H314 + H324))
-NOMAPS=0; [ $HDD = 1 ] && [ $((NREL + HOTH)) = 0 ] && NOMAPS=1
+EU=0; [ $((HE636 + HECE)) -gt 0 ] && EU=1
+NOMAPS=0; [ $HDD = 1 ] && [ $((NREL + HOTH + HE636 + HECE)) = 0 ] && NOMAPS=1
 
 # --- map packs ---
 # One line per pack folder of the known releases: REL FOLDER DATAFILE SIZE DISC, from the
@@ -197,6 +220,8 @@ NOMAPS=0; [ $HDD = 1 ] && [ $((NREL + HOTH)) = 0 ] && NOMAPS=1
 # U3 / U3G / U4 = the 6.24 3.xx set, its two-file variant, the 4.xx set, SH = its discs 5-6,
 # SAT = satellite. DISC = the DVD of that release's own set that carries the folder
 # (T: the 2-disc Porsche terrain set). Every folder holds its data file and FOLDER.conf.
+# Europe: TE = Porsche's Europe terrain (as on a 2010 Panamera drive; DISC 0 = not on
+# our discs), E3 / E4 = the Europe 6.36 3.xx / 4.xx set, ESH = its shared discs 4-6.
 packs() {
   if [ -n "$MAPCHECK_PACKS" ]; then while read a b c d e; do pk "$a" "$b" "$c" "$d" "$e"; done < "$MAPCHECK_PACKS"; return; fi
   while read a b c d e; do pk "$a" "$b" "$c" "$d" "$e"; done <<'EOF'
@@ -229,6 +254,32 @@ N314 XAC_NA_4_7_1_B kN143NAx12_1.db 195035136 1
 T Terrain_NA_4_0_2A 86_DTM_3G_NT_NAR.4_4.0.ATLAS 2097143696 1
 T Terrain_NA_4_0_2B 86_DTM_3G_NT_NAR.4_4.1.ATLAS 2097149808 1
 T Terrain_NA_4_0_2C 86_DTM_3G_NT_NAR.4_4.2.ATLAS 1202786576 2
+TE Terrain_ECE_4_1_0A 72_Europe.4_2.0.ATLAS 1999994640 0
+TE Terrain_ECE_4_1_0B 72_Europe.4_2.1.ATLAS 214194880 0
+E3 LIT_ECE_6_36_0_A EJ211Pa_L1.DB_LIT 2146975744 1
+E3 LIT_ECE_6_36_0_B EJ211Pa_L2.DB_LIT 2146983936 1
+E3 LIT_ECE_6_36_0_C EJ211Pa_L3.DB_LIT 2146988032 2
+E3 LIT_ECE_6_36_0_D EJ211Pa_L4.DB_LIT 2147000320 2
+E3 LIT_ECE_6_36_0_E EJ211Pa_L5.DB_LIT 1249980416 3
+E4 LIT3_ECE_6_36_0_A EJ211Pa_L1.DB3 2146975744 1
+E4 LIT3_ECE_6_36_0_B EJ211Pa_L2.DB3 2146983936 1
+E4 LIT3_ECE_6_36_0_C EJ211Pa_L3.DB3 2146988032 2
+E4 LIT3_ECE_6_36_0_D EJ211Pa_L4.DB3 2147000320 2
+E4 LIT3_ECE_6_36_0_E EJ211Pa_L5.DB3 1249980416 3
+E4 LIT_ECE_6_36_0_A EJ211Pa_L1.DB_LIT 2146975744 3
+ESH GDB_ECE_6_36_0 EJ211_v37a.gdb 2147371105 4
+ESH XAC_ECE_6_36_0_A kN221EUx01_0.db 2143248384 4
+ESH SDS_ECE_6_36_0 SDS_Data.iso 263061504 4
+ESH TMC_ECE_6_36_0 kN221EUx01t01.db 18790400 4
+ESH LABEL_ECE_6_36_0 LABELdata.DB 2048 4
+ESH SDB_ECE_6_36_0 SP_1884WP_01.DB 11812864 4
+ESH PIT_ECE_6_36_0 EJ211a.PIT 8869262 4
+ESH XAC_ECE_6_36_0_B kN221EUx01_1.db 2142963712 5
+ESH Attention_ECE_6_36_0_B APN221EU22093P1664a.5_1.1.ATLAS 2097146768 5
+ESH XAC_ECE_6_36_0_C kN221EUx01_2.db 254181376 5
+ESH Attention_ECE_6_36_0_A APN221EU22093P1664a.5_1.0.ATLAS 2097139040 6
+ESH GDB2_ECE_6_36_0 EJ211_v37a.gd2 1483073869 6
+ESH Attention_ECE_6_36_0_C APN221EU22093P1664a.5_1.2.ATLAS 842777616 6
 SAT Satellite_World_1_0_4A PN0809WO00B0926I263.4_4.0.ATLAS 2097122496 1
 SAT Satellite_World_1_0_4B PN0809WO00B0926I263.4_4.1.ATLAS 1240262752 1
 U3 GDB_NA_6_24_0 AJ031_v36a.gdb 2133257978 4
@@ -276,11 +327,15 @@ fix() {   # fix REL DISC
     U4)     echo "the 4.xx set again (disc $2 of 6, or its USB stick)";;
     SH)     echo "the ${V6:-$FAM}.xx set again (disc $2 of 6, or its USB stick)";;
     SAT)    echo "the satellite disc";;
+    TE)     echo "Porsche's own Europe map discs (they carry the terrain packs)";;
+    E3)     echo "the Europe 3.xx set again (disc $2 of 6)";;
+    E4)     echo "the Europe 4.xx set again (disc $2 of 6)";;
+    ESH)    echo "the Europe ${E6:-$FAM}.xx set again (disc $2 of 6)";;
   esac
 }
 
 # which releases to check
-CHK=" T "
+if [ $EU = 1 ]; then CHK=" TE "; else CHK=" T "; fi
 [ $H311 = 1 ] && CHK="$CHK N311 "
 [ $H314 = 1 ] && CHK="$CHK N314 "
 [ $HSAT = 1 ] && CHK="$CHK SAT "
@@ -289,6 +344,9 @@ if [ $H324 = 1 ]; then
   # the 3.xx set comes in two forms: the two-file one has GDB2 and a larger GDB
   elif [ -d "$N/pkgdb/GDB2_NA_6_24_0" ] || [ "$(size_of "$N/pkgdb/GDB_NA_6_24_0/AJ031_v36a.gdb")" = 2147358156 ]; then CHK="$CHK U3G SH "
   else CHK="$CHK U3 SH "; fi
+fi
+if [ $HE636 = 1 ]; then
+  if [ "$E6" = 4 ]; then CHK="$CHK E4 ESH "; else CHK="$CHK E3 ESH "; fi
 fi
 BADP=0; BADU=0; BADT=0; BADS=0; RESTORE=0; TERFIX=0
 pk() {   # pk REL FOLDER DATAFILE SIZE DISC: one pack
@@ -305,6 +363,7 @@ pk() {   # pk REL FOLDER DATAFILE SIZE DISC: one pack
   case $1 in
     N311|N314) BADP=$((BADP + 1)); RESTORE=1;;
     T) BADT=$((BADT + 1)); TERFIX=1;;
+    TE) BADT=$((BADT + 1));;
     SAT) BADS=$((BADS + 1));;
     *) BADU=$((BADU + 1));;
   esac
@@ -326,8 +385,25 @@ if [ $HDD = 1 ]; then
     for p in 1 2 3; do pkm PCM31_NA_N324_${V6:-$FAM}X_P$p "the ${V6:-$FAM}.xx set again" BADU; done
     for p in 1 2; do pkm PCM31_NA_N324_SH_P$p "the ${V6:-$FAM}.xx set again" BADU; done
   fi
+  if [ $HE636 = 1 ]; then
+    for p in 1 2 3; do pkm PCM31_ECE_N636_${E6:-$FAM}X_P$p "the Europe ${E6:-$FAM}.xx set again" BADU; done
+    for p in 1 2 3; do pkm PCM31_ECE_N636_SH_P$p "the Europe ${E6:-$FAM}.xx set again" BADU; done
+  fi
   [ $BADT = 0 ] && TER=1
-  [ $TER = 1 ] && rep "Porsche terrain data (Terrain_NA_4_0_2 A/B/C): present" || rep "Porsche terrain data (Terrain_NA_4_0_2 A/B/C): MISSING or incomplete"
+  if [ $EU = 1 ]; then
+    [ $TER = 1 ] && rep "Porsche Europe terrain data (Terrain_ECE_4_1_0 A/B): present" || rep "Porsche Europe terrain data (Terrain_ECE_4_1_0 A/B): MISSING, incomplete or another version"
+    # every terrain folder and its files: other versions of Porsche's Europe map name or size them differently
+    rep "terrain folders on this drive:"
+    for d in "$N"/pkgdb/Terrain_*; do
+      [ -d "$d" ] || continue
+      for f in "$d"/*; do [ -f "$f" ] && rep "  ${d##*/}/${f##*/}: $(size_of "$f") bytes"; done
+    done
+    rep "pack folders and package files: $(oneline ls "$N/pkgdb")"
+    [ -z "$ESWID" ] && rep "active map code (NavDB Europe): not listed"
+    case $ESWID in 0[1-4]*) rep "NOTE: the map code is level ${ESWID%??????}; the Europe update is level 05. Whether a PCM activated at a lower level takes it is not tested on a real car yet.";; esac
+  else
+    [ $TER = 1 ] && rep "Porsche terrain data (Terrain_NA_4_0_2 A/B/C): present" || rep "Porsche terrain data (Terrain_NA_4_0_2 A/B/C): MISSING or incomplete"
+  fi
   if [ $HSAT = 0 ]; then rep "satellite view (optional): not installed. The satellite disc adds it."
   elif [ $BADS = 0 ]; then rep "satellite view (optional): installed"
   else rep "satellite view (optional): INCOMPLETE. Install the satellite disc again."; fi
@@ -343,6 +419,7 @@ case $FAM in 3) RS="$R12";; 4) RS="$R15";; *) RS="the Porsche restore set for th
 # --- verdict (first match wins). S = the line for the status screen, at most 36 characters.
 #     H, F1, F2 = the result for the status screen v3 (forge_result): headline <= 23, lines <= 40 ---
 RES=notready; H="NOT READY"; F2="Details: map_check_report.txt"
+ENEED=$NEEDE4; [ $FAM = 3 ] && ENEED=$NEEDE3
 if [ $FAM = 0 ]; then
   W="NOT READY: unknown software."
   S="NOT READY: unknown software"; F1="The software could not be read."
@@ -355,8 +432,31 @@ elif [ $HDD = 0 ]; then
 elif [ $NOMAPS = 1 ]; then
   W="NOT READY: no map is installed. Install $RT first, then the $FAM.xx set. ($RS puts Porsche's own map back instead.)"
   S="NOT READY: no map installed"; F1="No map is installed."; F2="Install the terrain discs first."
+  [ "$REG" != USA ] && W="$W In Europe: install Porsche's own Europe map first; the Europe update builds on its terrain packs."
+elif [ $EU = 1 ] && [ $TER = 0 ]; then
+  W="NOT READY: Porsche's Europe terrain packs (Terrain_ECE_4_1_0 A and B) are missing, incomplete or another version. The Europe update needs them. The report lists the terrain folders this drive has."
+  S="NOT READY: Europe terrain differs"; F1="The Europe terrain packs differ."
+elif [ $EU = 1 ] && [ "$PMB" -gt 0 ] && [ "$PMB" -lt $ENEED ]; then
+  W="NOT READY: the nav partition has $PMB MB, the Europe $FAM.xx set needs about $ENEED MB."
+  S="NOT READY: nav drive too small"; F1="The nav partition is too small."
+elif [ $EU = 1 ] && [ "$E6" = $FAM ] && [ $BADU -gt 0 ]; then
+  PW="packs"; AR="are"; [ $BADU = 1 ] && PW="pack" && AR="is"
+  W="MAP PACKS MISSING: the Europe 6.36 update ($FAM.xx set) is installed, but $BADU of its packs $AR missing or incomplete. Install the Europe $FAM.xx set again."
+  S="MAP PACKS MISSING: see the report"; H="MAP PACKS MISSING"; F1="$BADU map $PW missing or incomplete."; F2="Install the Europe $FAM.xx set again."
+elif [ $EU = 1 ] && [ "$E6" = $FAM ]; then
+  W="UP TO DATE: the Europe 6.36 update ($FAM.xx set) is installed."
+  S="UP TO DATE: Europe 6.36 map"; RES=ok; H="UP TO DATE"; F1="The Europe 6.36 map ($FAM.xx set)."
+elif [ $EU = 1 ] && [ "$E6" = 3 ]; then
+  W="WRONG SET: the Europe 3.xx set is installed, but this PCM runs software $SW. Install the Europe 4.xx set over it."
+  S="WRONG SET: install the 4.xx set"; H="WRONG SET"; F1="The 3.xx set is on a 4.76 PCM."; F2="Install the Europe 4.xx set over it."
+elif [ $EU = 1 ] && [ "$E6" = 4 ]; then
+  W="WRONG SET: the Europe 4.xx set is installed on software $SW. This combination is not tested: ask on the project's GitHub before changing anything."
+  S="WRONG SET: see the report"; H="WRONG SET"; F1="The 4.xx set is on a 3.43 PCM."; F2="Ask before changing it."
+elif [ $EU = 1 ]; then
+  W="READY: the Europe $FAM.xx set fits this PCM (software $SW). The Europe update is still in testing and not released yet."
+  S="READY: Europe $FAM.xx set"; RES=ok; H="READY: Europe $FAM.xx set"; F1="Software $SW."; F2="Map: ${MAP#Porsche }"
 elif [ "$REG" != USA ]; then
-  W="NOT READY: the map region is not North America. This update is the North America map only."
+  W="NOT READY: the map region is not North America, and no Porsche Europe map is installed. The updates are for North America and Europe."
   S="NOT READY: not a North America map"; F1="The map region is not North America."
 elif [ $NREL -gt 1 ]; then
   W="NOT READY: packages of two North America maps are installed. Install $RS, then the $FAM.xx set."

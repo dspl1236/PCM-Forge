@@ -390,15 +390,20 @@ def test_pack_table_is_complete_and_well_formed():
         assert size.isdigit() and int(size) > 0
         assert not datafile.endswith(".conf")
     assert {k: len(v) for k, v in per.items()} == {
-        "N311": 11, "N314": 15, "T": 3, "SAT": 2, "U3": 5, "U3G": 6, "U4": 10, "SH": 10}
+        "N311": 11, "N314": 15, "T": 3, "SAT": 2, "U3": 5, "U3G": 6, "U4": 10, "SH": 10,
+        "TE": 2, "E3": 5, "E4": 6, "ESH": 13}
     for rel, folders in per.items():
         assert len(set(folders)) == len(folders), rel
-    discs = {"N311": 3, "N314": 5, "SAT": 1, "U3": 4, "U3G": 4, "U4": 4}
+    discs = {"N311": 3, "N314": 5, "SAT": 1, "U3": 4, "U3G": 4, "U4": 4, "E3": 3, "E4": 3}
     for rel, folder, datafile, size, disc in rows:
         if rel == "T":
             assert disc in ("1", "2")
         elif rel == "SH":
             assert disc in ("5", "6")
+        elif rel == "ESH":
+            assert disc in ("4", "5", "6")
+        elif rel == "TE":
+            assert disc == "0"                 # not on our discs: Porsche's own Europe map
         else:
             assert 1 <= int(disc) <= discs[rel], (rel, folder, disc)
     # the 3.xx two-file set differs from the 3.xx set only in its GDB files
@@ -510,7 +515,7 @@ def test_a_drive_without_maps_is_named_plainly(unit, how):
     assert verdict == ("NOT READY: no map is installed. Install the Porsche terrain discs first, then the 4.xx set. "
                        "(the Porsche 2015 restore set puts Porsche's own map back instead.)")
     assert unit.screen == "NOT READY: no map installed"
-    assert "(no North America map package)" in text and "Only the Porsche terrain packs are checked" in text
+    assert "(no North America or Europe map package)" in text and "Only the Porsche terrain packs are checked" in text
     assert "  Terrain_NA_4_0_2A: MISSING\n    fix: install the Porsche terrain discs (disc 1 of 2)\n" in text
 
 
@@ -590,3 +595,116 @@ def test_nav_not_mounted_is_recorded(unit):
     assert "nav mount: NOT mounted" in text.splitlines()
     assert "system log, /mnt/nav: no lines" in text.splitlines()
     assert "system log, newest line: none" in text.splitlines()
+
+
+# ---- Europe (Porsche's Europe map, PCM31_ECE_* packages) ----
+
+def europe(unit, sw=SW476, level="03D21035", region=None):
+    """Porsche's 2010 Europe map instead of the North America one: ECE packages, the Europe terrain,
+    the Europe activation level in the update history, no North America terrain."""
+    unit.drop("N311")
+    unit.drop("T")
+    for p in range(1, 6):
+        unit.pkg("PCM31_ECE_N110_1035_P%d_4.3.4" % p)
+    unit.folders("TE")
+    (unit.pkgdb / "City_GER_4_3_1").mkdir()
+    vil = VERSIONINFOLIST.replace(b"NavDB_NA_SWID (active)\x00;05D21212", b"NavDB_ECE_SWID (active)\x00;" + level.encode())
+    (unit.uh / "versioninfolist").write_bytes(vil)
+    cva = unit.hbp / "CVALUE0002032d.CVA"
+    if region is None:
+        cva.unlink()
+    else:
+        cva.write_bytes(b"\n\x00\x9b\x94\x04\x00\x00\x00" + region + b"\x00")
+    unit.software(sw)
+
+
+def europe_update(unit, fam):
+    """Our Europe 6.36 set over it: the old Europe packages go, the terrain stays."""
+    for f in unit.pkgdb.glob("PCM31_ECE_*"):
+        f.unlink()
+    for p in range(1, 4):
+        unit.pkg("PCM31_ECE_N636_%sX_P%d_6.36.%s" % (fam, p, "7" if fam == "4" else "6"))
+        unit.pkg("PCM31_ECE_N636_SH_P%d_6.36.6" % p)
+    unit.folders("E4" if fam == "4" else "E3")
+    unit.folders("ESH")
+
+
+@needs_shell
+@pytest.mark.parametrize("sw,fam", [(SW476, "4"), (SW343, "3")])
+def test_europe_factory_map_is_ready_for_the_europe_set(unit, sw, fam):
+    europe(unit, sw=sw)
+    before = unit.snapshot()
+    text, verdict = unit.run()
+    assert verdict.startswith("READY: the Europe %s.xx set fits this PCM" % fam), verdict
+    assert "still in testing" in verdict
+    assert unit.snapshot() == before
+    assert "active map code (NavDB Europe): 03D21035 (level 03)" in text
+    assert "NOTE: the map code is level 03; the Europe update is level 05." in text
+    assert "map region: none" in text
+    assert "current map: Porsche Europe" in text
+    assert "Porsche Europe terrain data (Terrain_ECE_4_1_0 A/B): present" in text
+    assert "  Terrain_ECE_4_1_0A/72_Europe.4_2.0.ATLAS: " in text
+    assert "City_GER_4_3_1" in text                         # the pack folder list
+    assert "Terrain_NA_4_0_2" not in text                   # no North America terrain check
+    assert unit.result[:2] == ["ok", "READY: Europe %s.xx set" % fam]
+    assert unit.screen == "READY: Europe %s.xx set" % fam
+
+
+@needs_shell
+def test_europe_terrain_of_another_version_is_not_ready(unit):
+    europe(unit)
+    unit.drop("TE")
+    (unit.pkgdb / "Terrain_ECE_4_2_0A").mkdir()
+    (unit.pkgdb / "Terrain_ECE_4_2_0A" / "72_Europe.4_2.0.ATLAS").write_bytes(b"\0" * 7)
+    text, verdict = unit.run()
+    assert verdict.startswith("NOT READY: Porsche's Europe terrain packs (Terrain_ECE_4_1_0 A and B) are missing")
+    assert "  Terrain_ECE_4_2_0A/72_Europe.4_2.0.ATLAS: 7 bytes" in text
+    assert "Terrain_ECE_4_1_0A: MISSING" in text
+    assert unit.result[:3] == ["notready", "NOT READY", "The Europe terrain packs differ."]
+
+
+@needs_shell
+def test_europe_other_region_text_is_reported(unit):
+    europe(unit, region=b"EUR")
+    text, verdict = unit.run()
+    assert "map region: other" in text and "map region file (text): " in text and "EUR" in text
+    assert verdict.startswith("READY: the Europe 4.xx set")
+
+
+@needs_shell
+def test_europe_partition_too_small(unit):
+    europe(unit)
+    unit.navbytes = 30000000000
+    assert unit.run()[1] == "NOT READY: the nav partition has 30000 MB, the Europe 4.xx set needs about 32100 MB."
+
+
+@needs_shell
+@pytest.mark.parametrize("sw,fam", [(SW476, "4"), (SW343, "3")])
+def test_europe_update_installed_is_up_to_date_and_a_missing_pack_is_named(unit, sw, fam):
+    europe(unit, sw=sw, level="05D22203")
+    europe_update(unit, fam)
+    text, verdict = unit.run()
+    assert verdict == "UP TO DATE: the Europe 6.36 update (%s.xx set) is installed." % fam
+    assert "NOTE: the map code is level" not in text
+    assert "current map: Europe 6.36 update" in text
+    shutil.rmtree(unit.pkgdb / "XAC_ECE_6_36_0_B")
+    text, verdict = unit.run()
+    assert verdict.startswith("MAP PACKS MISSING: the Europe 6.36 update (%s.xx set) is installed, but 1 of its packs is missing" % fam)
+    assert "XAC_ECE_6_36_0_B: MISSING" in text
+    assert "fix: install the Europe %s.xx set again (disc 5 of 6)" % fam in text
+
+
+@needs_shell
+def test_europe_3xx_set_on_476_is_the_wrong_set(unit):
+    europe(unit, level="05D22203")
+    europe_update(unit, "3")
+    text, verdict = unit.run()
+    assert verdict.startswith("WRONG SET: the Europe 3.xx set is installed, but this PCM runs software 4.76.")
+
+
+def test_europe_pack_table_matches_the_built_sets():
+    """The Europe rows: the 3.xx and 4.xx sets have the same shared packs, and each data file is a known size."""
+    rows = [r for r in real_pack_table() if r[0] in ("TE", "E3", "E4", "ESH")]
+    assert len([r for r in rows if r[0] == "ESH"]) == 13
+    assert {r[1] for r in rows if r[0] == "E3"} == {"LIT_ECE_6_36_0_%s" % c for c in "ABCDE"}
+    assert {r[4] for r in rows if r[0] == "ESH"} == {"4", "5", "6"}
