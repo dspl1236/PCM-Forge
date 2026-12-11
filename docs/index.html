@@ -360,7 +360,7 @@ body::before{content:'';position:fixed;inset:0;background-image:linear-gradient(
     <div class="card">
       <div class="card-title">5 &middot; Software 3.43 only: the zoom add-on</div>
       <div class="maps-body">
-        <p>After the discs, a 3.43 unit draws the new map only when zoomed in. Zoomed out, the map is blank: from the 400 m to the 2 km zoom step outward, depending on the area. 3.xx software cannot read the second map file by itself. A small USB stick installs an add-on that lets it, and the map then has full detail at every zoom step. 4.76 units skip this step.</p>
+        <p>After the discs, a 3.43 unit draws the new map only when zoomed in. Zoomed out, the road map stops: on a real 3.43 unit it drew out to the 2 mi (3 km) step; in the emulator it stopped as early as the 400 m step. Further out the map is blank, or shows satellite imagery if the satellite pack is installed. This is still being tested. 3.xx software cannot read the second map file by itself. A small USB stick installs an add-on that lets it, and the map then has full detail at every zoom step. 4.76 units skip this step.</p>
         <ul>
           <li>The stick is plugged in with the PCM running and installs by itself. The map is complete after the next PCM restart.</li>
           <li>It is the one part of this update that is not a plain map install: it adds a small start-up file to the PCM&rsquo;s own memory. A second stick removes it again.</li>
@@ -373,7 +373,7 @@ body::before{content:'';position:fixed;inset:0;background-image:linear-gradient(
       <div class="card-title">Good to know</div>
       <div class="maps-body">
         <ul>
-          <li><strong>Zoom on 3.43:</strong> full detail when zoomed out needs the USB add-on from step 5. Without it the map is blank when zoomed out (from the 400 m to the 2 km step, depending on the area). 4.76 has full detail at every step with the discs alone.</li>
+          <li><strong>Zoom on 3.43:</strong> full detail when zoomed out needs the USB add-on from step 5. Without it the road map stops when zoomed out (on a real 3.43 unit at the 2 mi step; further out the map is blank, or satellite imagery if the satellite pack is installed). 4.76 has full detail at every step with the discs alone.</li>
           <li><strong>Saved destinations</strong> from the old map may not open. If address entry is greyed out after the update, pick the country again.</li>
           <li><strong>POI categories</strong> include an Audi dealer group. It comes with the source data.</li>
           <li><strong>POI search by phone number</strong> finds one place per number, so a number shared by a whole chain leads to one of its branches.</li>
@@ -383,7 +383,7 @@ body::before{content:'';position:fixed;inset:0;background-image:linear-gradient(
           <summary>I installed the wrong set</summary>
           <ul>
             <li><strong>3.xx set on a 4.76 unit:</strong> the map draws but address entry has no countries. Install the 4.xx set over it; that repaired it in the emulator.</li>
-            <li><strong>4.xx set on a 3.43 unit:</strong> everything works except that the map is blank when zoomed out (from the 400 m to the 2 km step, depending on the area), and it uses 7.6 GB more of the drive. The 3.xx set is not expected to install over it. The simple answer is to keep it. Going back to Porsche&rsquo;s maps first (below) and then installing the 3.xx set should work, but has not been run.</li>
+            <li><strong>4.xx set on a 3.43 unit:</strong> everything works except that the road map stops when zoomed out (as with the 3.xx set before the zoom add-on), and it uses 7.6 GB more of the drive. The 3.xx set is not expected to install over it. The simple answer is to keep it. Going back to Porsche&rsquo;s maps first (below) and then installing the 3.xx set should work, but has not been run.</li>
             <li><strong>The same set twice:</strong> installing a set over itself is expected to stop at disc 1 without changing anything.</li>
           </ul>
         </details>
@@ -2076,7 +2076,7 @@ function mapsRender() {
 
   document.getElementById('maps-status').innerHTML = MAPS.released
     ? '<div class="maps-note green"><strong>Released.</strong> Read every step before you burn anything.</div>'
-    : '<div class="maps-note"><strong>In testing &mdash; not released yet.</strong> Both sets install and work in an emulator of the 3.43 and 4.76 units: address entry, routes and POI search. An earlier build was installed on a real 3.43 unit on the bench. The current build and the 3.43 zoom add-on (step 5) have not run on real hardware yet, so the update downloads are not posted. Porsche&rsquo;s terrain discs and restore sets are posted (below, &ldquo;No map on the PCM&rdquo;).</div>';
+    : '<div class="maps-note"><strong>In testing &mdash; not released yet.</strong> Both sets install and work in an emulator of the 3.43 and 4.76 units: address entry, routes and POI search. The 3.xx set has also been installed from DVDs on a real 3.43 unit on the bench: the map draws and a route works (demo mode). The 4.xx set and the 3.43 zoom add-on (step 5) have not run on real hardware yet, so the update downloads are not posted. Porsche&rsquo;s terrain discs and restore sets are posted (below, &ldquo;No map on the PCM&rdquo;).</div>';
 
   let h = keys.map(mapsSetTable).join('');
   if (!mapsSet) h = '<div class="maps-note">Pick your software version in step 1 to see only your set.</div>' + h;
