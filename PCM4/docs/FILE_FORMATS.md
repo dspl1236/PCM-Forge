@@ -119,3 +119,46 @@ place on the card.
 
 One per trust chain (FEC / DK / MI) per OEM (AU, BY, PO, SE, SK, VW, + generic). Public
 halves only — not factorable in practice, and verification is OpenSSL-strict (see FINDINGS §2).
+
+---
+
+## 6. Navigation database package (MIB1/MIB2 High, `.psf`) — surveyed, not decoded
+
+Looked over a VW-group **NAR 2024/2025** navigation update (`DevVersion
+P376_N60S5MIBH3_NAR_NT_Q3.23`, ~15 GB unpacked) to judge whether it could ever feed the PCM 3.1.
+Notes only, no map data is distributed here.
+
+- **`metainfo2.txt`:** `vendor = "ESO"`, `region = "USA"`; two releases:
+  - `./Mib1` for variant `FMU-H-*-*-*` (MIB1 High);
+  - `./Mib2` for `FM2-*-*-*-*` / `QC2-*` / `FMQ-*`. The `FM2` wildcard covers Porsche PCM 4 (`FM2-P-N-EU-PO-MLE`, above).
+  - Signed like any SWDL metainfo (`[Signature]` 1..8, §4).
+- **`Mib2/NavDB/DBInfo/0/default/DBInfo.txt`:** `PartNumber1..7`, `ApplicationSoftwareVersionNumber="0376"`,
+  `SystemName="NAR 2024/2025"`.
+- **Layout:** `<Mib1|Mib2>/NavDB/<RegionNN_..._nar>/0/default/*.psf`, plus `Models/*.cff`, `common_nar`, `mapStyles_nar/0/default/<n>/navigation_styles_<OEM>_NAR.iso`, `SpeechResVDE/NAR_<state>/.../<state>.iso` and `TrufflesSpeech`.
+  - The OEM style packs are numbered 1 AU, 2 VW, 5 BY, 7 **PO**, so the same DB ships Porsche map styles.
+  - Mib1 also carries `Eggnog` (`EggnogDBVersion`).
+- **`.psf` files** (per region: `_Basic`, `_StreetFirst`, `_StreetFirstZIP`,
+  `_GeocodingBasenamesAndCompleteExtensions`, `_GlobalPOIIndices`, `_AdvancedRouting`, `_Landmark`,
+  `_CityModel`, `_ADAS`; `common_nar`: `DTM_NAR_Texture`, `Topomap_NAR_Texture`, `CountryBorders_*`).
+  - Every file starts `00 00 3C 00 00 00 F2 00`, followed by size/count fields and what look like two signed int32 pairs (possibly coordinates; unverified).
+  - **Not whole-file encrypted:** `_StreetFirst` zips to ~63% (block entropy 6.2–7.5 bits/byte), so it is a bit-packed proprietary layout.
+  - `_GlobalPOIIndices` sits at 7.9–8.0 bits/byte and does not compress: packed or encrypted, unknown.
+- **Per-region `content.pkg` + `content.sig`** (Mib2 side, beside the `.psf` files):
+  - `content.pkg` is JSON: `"FSC": "02310036,09310012,06310036,03310036"`, `"PSF_Version": "60"`,
+    `"PSF_Detailed_Version"`, `countries`, `region`, `creationTime`, and a `file` list with per-file checksums.
+    `02310036` is also the suffix of the package name; reading the four IDs as one per brand is a guess.
+  - `content.sig` (~600 bytes) signs it.
+- **On-unit gate (FEC):** this is the map licence described in [`FINDINGS.md`](FINDINGS.md).
+  - The content package names FSC-IDs, and `Checker_FecChecker` only accepts the DB if that FSID is activated on the unit.
+  - A genuine map FSC is VIN-bound and RSA-signed, so it can't be forged.
+  - The factory scripts switch the enforcement off instead (root needed):
+    - `fec_off.sh` removes `/navigation/USE_FEC` and `USE_FEC_SIG`;
+    - `disablesigcheck.sh` moves `content.sig` aside and touches `/navigation/NO_FEC_SIG`.
+    See `handoff/UNLOCK_PLAYBOOK.md` and `research/MIB2_ACTIVATION_RESEARCH.md`.
+
+**PCM 3.1 relevance:** none directly. PCM 3.1 reads the Becker LIT/GDB/XAC family; the PCM 3.1
+North America port used Audi MMI 3G+ / RNS-850 data, which is that same family. Using `.psf` data on a
+PCM 3.1 would mean:
+1. decoding the format, realistically by reverse-engineering the MMX nav reader in a MIB2 High image;
+2. writing a full Becker map compiler (drawing, address index, POI, routing, speech).
+Open.
