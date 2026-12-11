@@ -1,5 +1,5 @@
 {
-  "generated": "2026-12-10",
+  "generated": "2026-12-11",
   "branch": "main",
   "raw_url_base": "https://raw.githubusercontent.com/dspl1236/PCM-Forge/main/",
   "core_files": {
@@ -29,7 +29,7 @@
       "files": [
         {
           "path": "module.json",
-          "size": 1488
+          "size": 1466
         },
         {
           "path": "bin/fcopy",
@@ -43,7 +43,7 @@
     },
     "map-check": {
       "status": "experimental",
-      "description": "Run this before the North America 2021/2022 map update (see the <b>Maps</b> tab). It tells you which set fits this PCM: the 3.xx set (software 3.43) or the 4.xx set (software 4.76), or why the PCM is not ready: older software, no navigation drive, not a North America map, Porsche's terrain data missing, or a nav partition that is too small. It also checks every map pack of the installed map (Porsche's map, the terrain data, the 2021/2022 update and the optional satellite view): a pack that is missing or incomplete is listed with the disc that brings it back. The verdict shows on the status screen for 20 seconds and is written to <code>map_check_report.txt</code> on the stick with the details. The check only reads: it changes no maps, settings or software, and it never reads the VIN or the activation file. <b>Experimental: it has run on one real 4.76 car and in an emulator of the 3.43 and 4.76 units; not yet on a real 3.43 unit.</b>",
+      "description": "Run this before the North America 2021/2022 map update (see the <b>Maps</b> tab). It tells you which set fits this PCM: the 3.xx set (software 3.43) or the 4.xx set (software 4.76), or why the PCM is not ready: older software, no navigation drive, not a North America map, Porsche's terrain data missing, or a nav partition that is too small. It also checks every map pack of the installed map (Porsche's map, the terrain data, the 2021/2022 update and the optional satellite view): a pack that is missing or incomplete is listed with the disc that brings it back. The verdict shows on the status screen for 20 seconds and is written to <code>map_check_report.txt</code> on the stick with the details. The check only reads: it changes no maps, settings or software, and it never reads the VIN or the activation file. <b>Experimental: it has run on two real cars (software 4.76 and 4.73) and in an emulator of the 3.43 and 4.76 units; not yet on a real 3.43 unit.</b>",
       "standalone": true,
       "run_script": "map_check.sh",
       "script_dir": "/scripts/MapCheck",
@@ -56,11 +56,11 @@
       "files": [
         {
           "path": "module.json",
-          "size": 1334
+          "size": 1355
         },
         {
           "path": "scripts/map_check.sh",
-          "size": 21735
+          "size": 21739
         }
       ]
     },
@@ -108,11 +108,11 @@
       "files": [
         {
           "path": "README.md",
-          "size": 4181
+          "size": 4534
         },
         {
           "path": "module.json",
-          "size": 3381
+          "size": 3325
         },
         {
           "path": "bin/aha_online",
@@ -143,7 +143,7 @@
       "files": [
         {
           "path": "module.json",
-          "size": 1529
+          "size": 1515
         },
         {
           "path": "scripts/sysinfo_dump.sh",
@@ -296,11 +296,11 @@
       "files": [
         {
           "path": "README.md",
-          "size": 11615
+          "size": 11442
         },
         {
           "path": "module.json",
-          "size": 8751
+          "size": 8587
         },
         {
           "path": "bin/devn-asix-universal.so",

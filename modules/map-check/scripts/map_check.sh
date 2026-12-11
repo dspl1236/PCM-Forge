@@ -342,7 +342,7 @@ case $FAM in 3) RS="$R12";; 4) RS="$R15";; *) RS="the Porsche restore set for th
 
 # --- verdict (first match wins). S = the line for the status screen, at most 36 characters.
 #     H, F1, F2 = the result for the status screen v3 (forge_result): headline <= 23, lines <= 40 ---
-RES=fail; H="NOT READY"; F2="Details: map_check_report.txt"
+RES=notready; H="NOT READY"; F2="Details: map_check_report.txt"
 if [ $FAM = 0 ]; then
   W="NOT READY: unknown software."
   S="NOT READY: unknown software"; F1="The software could not be read."

@@ -5,8 +5,8 @@
  *   RUNNING : the stick's module list on the left ([OK] done, [>>] running,
  *             [  ] waiting), on the right the big state word, the current
  *             step, an optional detail line, the step bar and the elapsed time.
- *   end     : DONE / ACTIVE UNTIL RESTART / RESTART NEEDED / FAILED, decided by
- *             the worst result any module reported.
+ *   end     : DONE / ACTIVE UNTIL RESTART / NOT READY / RESTART NEEDED / FAILED,
+ *             decided by the worst result any module reported.
  * When the unit refuses the 800x480 layer it registers 480x240 and behaves like
  * v2.1 (run.bin / done.bin images + the progress band); the end states other
  * than DONE are then drawn in code on the small layer.
@@ -24,12 +24,16 @@
  *                      run.sh removes forge_progress and forge_detail first.
  *   forge_detail       module, optional: one line under the step label.
  *   forge_result       module, optional, before it returns:
- *                        line 1  ok | session | restart | fail | skip
+ *                        line 1  ok | session | notready | restart | fail | skip
  *                        line 2  headline             (28 characters shown large,
  *                                                      55 in the normal size)
  *                        line 3-5 up to three more lines (55 characters each)
- *                      session = active until the PCM restarts; restart = the
- *                      user has to restart the PCM. No file = ok, no text.
+ *                      session = active until the PCM restarts; notready = the
+ *                      module worked and its answer is "not yet" (a check that
+ *                      found something to do first: amber NOT READY, not a red
+ *                      FAILED); restart = the user has to restart the PCM.
+ *                      No file = ok, no text. A headline equal to the end page's
+ *                      word ("NOT READY") is not repeated under it.
  *                      skip is run.sh's word, for a module it did not start
  *                      because one it requires failed: run.sh writes
  *                      forge_result.<n> itself ("skip" / "needs <title>") and
@@ -42,7 +46,7 @@
  *   <flagfile>         run.sh, when everything ran (as v2). Content starting with
  *                      'F' marks the current module failed if it reported nothing.
  * No forge_modules (a v2 run.sh): one row "This stick", everything else as above.
- * End page = worst result: fail > restart > session > ok.
+ * End page = worst result: fail > restart > notready > session > ok.
  * A failed module does not end the list: the modules after it can run (run.sh
  * decides); its row shows "failed" while they do, and FAILED lists every row.
  * The splash removes the protocol files when it ends normally (not when it is
@@ -53,12 +57,12 @@
  * HOLD of the end page:
  *   DONE                 [hold] s, 15 s at least when a module gave text
  *   ACTIVE UNTIL RESTART 15 s at least
- *   FAILED               until the stick is pulled, 120 s at most (30 s when the
+ *   FAILED, NOT READY    until the stick is pulled, 120 s at most (30 s when the
  *                        stick cannot be watched)
  *   RESTART NEEDED       until the stick is pulled (600 s at most), then step 1
  *                        is ticked and the page stays 30 s more (60 s in all when
  *                        the stick cannot be watched)
- *   A pulled stick ends the DONE / ACTIVE / FAILED page at once.
+ *   A pulled stick ends the DONE / ACTIVE / NOT READY / FAILED page at once.
  * "Stick pulled" = <run.bin> (a file on the stick) cannot be opened twice in a
  * row. The program never restarts the unit.
  *
@@ -169,10 +173,11 @@ extern int  gf_context_free(void*);
 #define V2_TEXT2 0xff8a8578u
 
 /* results, worst last */
-#define R_OK      0
-#define R_SESSION 1
-#define R_RESTART 2
-#define R_FAIL    3
+#define R_OK       0
+#define R_SESSION  1
+#define R_NOTREADY 2
+#define R_RESTART  3
+#define R_FAIL     4
 
 #define MAXMOD  8
 #define TXTLEN  64
@@ -425,13 +430,14 @@ static int read_result(int i,int plain_too){     /* i: 0-based */
   skip=((line[0]=='s'||line[0]=='S')&&(line[1]=='k'||line[1]=='K'));
   if(skip){ m_state[i]=3; m_res[i]=R_OK; }
   else switch(line[0]){ case 's': case 'S': m_res[i]=R_SESSION; break;
+                   case 'n': case 'N': m_res[i]=R_NOTREADY; break;
                    case 'r': case 'R': m_res[i]=R_RESTART; break;
                    case 'f': case 'F': m_res[i]=R_FAIL; break;
                    default: m_res[i]=R_OK; }
   for(k=0;k<4&&p;k++){ p=next_line(p,line,TXTLEN); fit(m_txt[i][k],line,55); m_ntxt[i]=k+1; }
   while(m_ntxt[i]>0 && !m_txt[i][m_ntxt[i]-1][0]) m_ntxt[i]--;
   lg("  result of module "); lgdec((unsigned)(i+1)); lg(" ("); lg(m_title[i]); lg("): ");
-  lg(skip?"skip":m_res[i]==R_FAIL?"fail":m_res[i]==R_RESTART?"restart":m_res[i]==R_SESSION?"session":"ok");
+  lg(skip?"skip":m_res[i]==R_FAIL?"fail":m_res[i]==R_RESTART?"restart":m_res[i]==R_NOTREADY?"notready":m_res[i]==R_SESSION?"session":"ok");
   if(m_ntxt[i]>0){ lg(" | "); lg(m_txt[i][0]); } lg("\n");
   return 1;
 }
@@ -572,6 +578,7 @@ static void tag(int x,int y,int st,int res,int ran){
   /* st: 0 waiting, 1 running, 2 finished; ran=0 at the end: not run */
   if(st==1)             text(FM,1,x,y,C_GOLD,"[>>]",1);
   else if(st==2&&res==R_FAIL) text(FM,1,x,y,C_RED,"[!!]",1);
+  else if(st==2&&res==R_NOTREADY) text(FM,1,x,y,C_AMBER,"[!!]",1);
   else if(st==2)        text(FM,1,x,y,C_GREEN,"[OK]",0);
   else if(st==3||!ran)  text(FM,1,x,y,C_DARK,"[--]",0);
   else { text(FM,1,x,y,C_DARK,"[",0); text(FM,1,x+3*13,y,C_DARK,"]",0); }
@@ -595,11 +602,12 @@ static void fs_rows(int x1,int y0,int ymax,int x2,int endpage){
       /* right of the title: the larger font when it fits beside this title */
       int room=x2-(x1+66+slen(m_title[i])*13)-10, f;
       if(st==2 && m_res[i]==R_FAIL) put_str(t,0,"failed");
+      else if(st==2 && m_res[i]==R_NOTREADY) put_str(t,0,"not ready");
       else if(st==2) put_time(t,0,m_secs[i]);
       else if(st==3) put_str(t,0,"not run");
       else if(st==1 && g_n>=0 && g_m!=100){ int p=put_dec(t,0,(unsigned)g_n); t[p++]='/'; put_dec(t,p,(unsigned)g_m); }
       f= slen(t)*13<=room? FM : FS;
-      if(t[0]) text_r(f,1,x2,f==FM?ty:ty+5,st==1?C_GOLD:(st==2&&m_res[i]==R_FAIL)?C_RED:st==3?C_DARK:C_GREY,t,0);
+      if(t[0]) text_r(f,1,x2,f==FM?ty:ty+5,st==1?C_GOLD:(st==2&&m_res[i]==R_FAIL)?C_RED:(st==2&&m_res[i]==R_NOTREADY)?C_AMBER:st==3?C_DARK:C_GREY,t,0);
     } else {
       int tx=x1+66+19*13, maxc=(x2-tx)/13;
       if(st==3){ char a[96]; int q=put_str(a,0,"not run"); if(m_ntxt[i]>0&&m_txt[i][0][0]){ q=put_str(a,q,": "); q=put_str(a,q,m_txt[i][0]); } a[q]=0; fit(t,a,maxc); }
@@ -709,8 +717,15 @@ static int fs_running(int slot){
 static int g_kind=R_OK, g_worst=0;      /* the end page and the module it is about */
 static unsigned g_total=0;              /* run time shown on the end page */
 static const char* kind_word(int k){
-  return k==R_FAIL? "FAILED" : k==R_RESTART? "RESTART NEEDED" : k==R_SESSION? "ACTIVE UNTIL RESTART" : "DONE"; }
-static unsigned kind_col(int k){ return k==R_FAIL? C_RED : k==R_RESTART? C_AMBER : k==R_SESSION? C_GOLD : C_GREEN; }
+  return k==R_FAIL? "FAILED" : k==R_RESTART? "RESTART NEEDED" : k==R_NOTREADY? "NOT READY" : k==R_SESSION? "ACTIVE UNTIL RESTART" : "DONE"; }
+static unsigned kind_col(int k){ return k==R_FAIL? C_RED : (k==R_RESTART||k==R_NOTREADY)? C_AMBER : k==R_SESSION? C_GOLD : C_GREEN; }
+/* the module's text from line i0 on: line 0 is left out when it only repeats the end page's word */
+static int first_line(int w,const char*word){
+  const char*a; const char*b;
+  if(m_ntxt[w]<1) return 0;
+  for(a=m_txt[w][0],b=word; *a && *a==*b; a++,b++) ;
+  return (*a==0 && *b==0)? 1 : 0;
+}
 static int count_ran(void){ int i,c=0; for(i=0;i<g_nmod;i++) if(m_state[i]==2) c++; return c; }
 /* the small text right of the big word: what ran and how long */
 static void end_info(char*t,int maxc){
@@ -760,10 +775,11 @@ static void fs_end(int removed){
   } else if(k==R_OK){
     fs_rows(X0,166,400,X1,1);
   } else {
-    /* FAILED / ACTIVE UNTIL RESTART: the module's own words, then the rows */
-    const char*h= m_ntxt[w]>0? m_txt[w][0] : (k==R_FAIL? "A module reported a failure" : m_title[w]);
+    /* FAILED / NOT READY / ACTIVE UNTIL RESTART: the module's own words, then the rows */
+    int i0=first_line(w,word);
+    const char*h= m_ntxt[w]>i0? m_txt[w][i0] : (k==R_FAIL? "A module reported a failure" : m_title[w]);
     text(FM,1,X0,160,C_WHITE,h,1); y=194;
-    for(i=1;i<m_ntxt[w]&&i<3;i++){ text(FM,1,X0,y,C_TEXT,m_txt[w][i],0); y+=30; }
+    for(i=i0+1;i<m_ntxt[w]&&i<3;i++){ text(FM,1,X0,y,C_TEXT,m_txt[w][i],0); y+=30; }
     if(k==R_SESSION){ text(FM,1,X0,y,C_GREY,"A restart of the PCM switches it off again.",0); y+=30; }
     if(g_nmod>1) fs_rows(X0,y+12,372,X1,1);
     else if(m_ntxt[w]>3){ text(FM,1,X0,y+12,C_GREY,m_txt[w][3],0); }
@@ -823,7 +839,7 @@ static void small_image(unsigned char*px, unsigned iw, unsigned ih, unsigned str
 }
 /* an end state other than DONE on the small layer, drawn in code */
 static void small_end(int removed){
-  int w=g_worst, k=g_kind, y=96, i, maxc=(G_W-48)/9; char t[TXTLEN];
+  int w=g_worst, k=g_kind, y=96, i, i0, maxc=(G_W-48)/9; char t[TXTLEN];
   const char*word=kind_word(k);
   rct(C_BG,0,0,G_W-1,G_H-1);
   text_sp(FS,1,24,14,C_WHITE,"PCM-FORGE",1,5);
@@ -840,8 +856,9 @@ static void small_end(int removed){
     return;
   }
   if(g_nmod>1){ fit(t,m_title[w],maxc); text(FS,1,24,y-14,C_GREY,t,0); y+=8; }
-  for(i=0;i<3&&i<m_ntxt[w];i++){ fit(t,m_txt[w][i],maxc); text(FS,1,24,y,i==0?C_WHITE:C_TEXT,t,i==0); y+=22; }
-  if(m_ntxt[w]==0){ text(FS,1,24,y,C_WHITE,k==R_FAIL?"A module reported a failure":m_title[w],1); y+=22; }
+  i0=first_line(w,word);
+  for(i=i0;i<i0+3&&i<m_ntxt[w];i++){ fit(t,m_txt[w][i],maxc); text(FS,1,24,y,i==i0?C_WHITE:C_TEXT,t,i==i0); y+=22; }
+  if(m_ntxt[w]<=i0){ text(FS,1,24,y,C_WHITE,k==R_FAIL?"A module reported a failure":m_title[w],1); y+=22; }
   if(k==R_SESSION) text(FS,1,24,y,C_GREY,"A restart of the PCM switches it off again.",0);
   text(FS,1,24,210,C_WHITE,"You can remove the USB stick now",0);
 }
@@ -1042,7 +1059,7 @@ int main(int argc,char**argv){
       removed=hold_page(h,1);
     } else if(g_kind==R_SESSION){
       removed=hold_page(hold>15?(unsigned)hold:15,1);
-    } else if(g_kind==R_FAIL){
+    } else if(g_kind==R_FAIL || g_kind==R_NOTREADY){
       removed=hold_page(g_probe?120:30,1);
     } else {
       removed=hold_page(g_probe?600:60,1);
