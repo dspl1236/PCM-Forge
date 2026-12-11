@@ -397,6 +397,10 @@ PCM-Forge/
 - **[DrGER2/MMI3GP-LAN-Setup](https://github.com/DrGER2/MMI3GP-LAN-Setup)** — Original Audi LTE setup method (same adapter works on PCM 3.1)
 - **[WillCoder/PCM_31_AUX-BT](https://github.com/WillCoder/PCM_31_AUX-BT)** — Found the BT/AUX boot fix and the `/proc/as` runtime-patch method that the **BT / AUX Fix** module builds on
 
+## Support
+
+The tools are free and stay free. If one saved you a trip to the dealer, you can [leave a tip](https://hausofdub.com/products/buy-us-a-coffee/).
+
 ## Disclaimer
 
 PCM-Forge modifies your PCM 3.1 head unit. The activation tool rewrites `PagSWAct.002` (the original is backed up automatically). The toolkit modules go further — for example **BT / AUX Fix** patches the running `PCM3Root` in memory, **Telnet** opens a root shell, and **USB Ethernet** loads a network driver. All of it is designed to be **brick-safe**: everything runs from USB or a live `/proc` / `/HBpersistence` patch, nothing modifies the read-only firmware, and a reboot reverts runtime changes. Still, **use at your own risk**. This project is not affiliated with Porsche, Volkswagen Group, or Harman Becker.
