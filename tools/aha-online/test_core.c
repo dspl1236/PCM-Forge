@@ -11,21 +11,24 @@ static int fails;
 
 /* -- the platform, faked -------------------------------------------------------------------- */
 static const char *http_body;           /* 0: the fetch fails */
+static const char *http_body_apos;      /* if set: the answer to a query with an apostrophe */
 static char http_path[512];
-static int http_calls;
+static int http_calls, slept;
 static unsigned now_s = 1000;
 int aha_plat_http_get(const char *host, unsigned port, const char *path, char *body, int cap)
 {
     int n;
+    const char *src = http_body_apos && strstr(path, "%27") ? http_body_apos : http_body;
     http_calls++;
     snprintf(http_path, sizeof http_path, "%s:%u%s", host, port, path);
-    if (!http_body) return -1;
-    n = (int)strlen(http_body);
+    if (!src) return -1;
+    n = (int)strlen(src);
     if (n > cap) n = cap;
-    memcpy(body, http_body, (size_t)n);
+    memcpy(body, src, (size_t)n);
     return n;
 }
 unsigned aha_plat_now(void) { return now_s; }
+void aha_plat_sleep(unsigned s) { slept += (int)s; now_s += s; }
 void aha_plat_log(const char *line) { printf("  log: %s\n", line); }
 
 /* -- helpers ---------------------------------------------------------------------------------- */
@@ -387,6 +390,50 @@ int main(void)
       g16(&r); gstr(&r, s); CHECK(!strcmp(s, "1200 West Main Street"));      /* the address in full */
       g64(&r); g8(&r);
       g16(&r); gstr(&r, s); CHECK(!strcmp(s, "Cafe - Westgate St Rd")); }
+
+    /* the apostrophe the speller cannot type: which words get one */
+    { char q[64];
+      CHECK(aha_search_apostrophe("LOWES", q, sizeof q) && !strcmp(q, "LOWE'S"));
+      CHECK(aha_search_apostrophe("WENDYS BURGERS", q, sizeof q) && !strcmp(q, "WENDY'S BURGER'S"));
+      CHECK(aha_search_apostrophe("bobs", q, sizeof q) && !strcmp(q, "bob's"));
+      CHECK(!aha_search_apostrophe("GAS", q, sizeof q));             /* too short */
+      CHECK(!aha_search_apostrophe("GLASS", q, sizeof q));           /* SS */
+      CHECK(!aha_search_apostrophe("LOWE'S", q, sizeof q));          /* has one */
+      CHECK(!aha_search_apostrophe("CAFE", q, sizeof q)); }
+
+    /* roads are not places; few places: asked again with the apostrophe, a second later */
+    aha_init(&cfg);
+    http_body = "[{\"lat\":\"40.1\",\"lon\":\"-83.0\",\"category\":\"highway\",\"type\":\"residential\",\"name\":\"Lowes Drive\","
+                "\"address\":{\"road\":\"Lowes Drive\"}},{\"lat\":\"40.3\",\"lon\":\"-83.0\",\"category\":\"shop\",\"name\":\"Lowes Foods\"}]";
+    http_body_apos = "[{\"lat\":\"40.11\",\"lon\":\"-83.0\",\"category\":\"shop\",\"name\":\"Lowe's\",\"address\":{\"road\":\"North Main Street\"}},"
+                     "{\"lat\":\"40.12\",\"lon\":\"-83.0\",\"category\":\"shop\",\"name\":\"Lowe's\",\"address\":{\"road\":\"East Avenue\"}},"
+                     "{\"lat\":\"40.13\",\"lon\":\"-83.0\",\"category\":\"shop\",\"name\":\"Lowe's\"}]";
+    http_calls = 0; slept = 0;
+    search_request(&b, "LOWES", 40.1, -83.0, 20, "us");
+    ask(0x15, &b); answer(&err, &pay); CHECK(err == 0 && http_calls == 2 && slept == 1);
+    CHECK(strstr(http_path, "&q=LOWE%27S&") != 0);
+    b.n = 0; p_u16(&b, 0x0001); p_u16(&b, 0x4348); p_u16(&b, 0x4152); p_u16(&b, 0x5345); p_u16(&b, 0);
+    ask(0x07, &b); n = answer(&err, &pay); CHECK(err == 0 && pay[0] == 3);
+    b.n = 0; p_u8(&b, 1); p_u16(&b, 0x100); p_u16(&b, 0); p_u16(&b, 0); p_u16(&b, 0); p_u8(&b, 1); p_u16(&b, 0x4002);
+    ask(0x08, &b); n = answer(&err, &pay);
+    { struct rd r = { pay, 1 }; char s[96]; g64(&r); g8(&r); g16(&r); gstr(&r, s); CHECK(!strcmp(s, "Lowe's - N Main St")); }
+    /* the apostrophe finds no more: the first answer stays (the road still left out) */
+    http_body_apos = "[]"; http_calls = 0;
+    search_request(&b, "FOODS", 40.1, -83.0, 20, "us");
+    ask(0x15, &b); answer(&err, &pay); CHECK(err == 0 && http_calls == 2);
+    b.n = 0; p_u16(&b, 0x0001); p_u16(&b, 0x4348); p_u16(&b, 0x4152); p_u16(&b, 0x5345); p_u16(&b, 0);
+    ask(0x07, &b); n = answer(&err, &pay); CHECK(err == 0 && pay[0] == 1);
+    b.n = 0; p_u8(&b, 1); p_u16(&b, 0x100); p_u16(&b, 0); p_u16(&b, 0); p_u16(&b, 0); p_u8(&b, 1); p_u16(&b, 0x4002);
+    ask(0x08, &b); n = answer(&err, &pay);
+    { struct rd r = { pay, 1 }; char s[96]; g64(&r); g8(&r); g16(&r); gstr(&r, s); CHECK(!strcmp(s, "Lowes Foods")); }
+    /* enough places: no second request */
+    http_body = NOMINATIM; http_body_apos = 0; http_calls = 0;
+    { int i; static char many[4096]; many[0] = '['; many[1] = 0;
+      for (i = 0; i < 6; i++) { char one[128]; snprintf(one, sizeof one, "%s{\"lat\":\"40.1%d\",\"lon\":\"-83.0\",\"name\":\"Lowes %d\"}", i ? "," : "", i, i); strcat(many, one); }
+      strcat(many, "]"); http_body = many; }
+    search_request(&b, "LOWESX LOWES", 40.1, -83.0, 20, "us");
+    ask(0x15, &b); answer(&err, &pay); CHECK(err == 0 && http_calls == 1);
+    http_body = 0;
 
     /* the demo's places: five, in miles for the US, no network */
     { struct aha_config demo = { "x", 80, 1, 0, 0 };

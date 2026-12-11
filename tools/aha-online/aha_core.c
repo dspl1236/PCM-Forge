@@ -458,6 +458,7 @@ static int on_binary(u8 *out, int cap, u16 seq, struct r *r)
 #define POI_KEEP   10
 #define POI_BOX_KM 40                   /* half the side of the box searched */
 #define POI_REUSE_S 60                  /* the same search at the same place: no new fetch */
+#define POI_FEW    5                    /* fewer: try the query with an apostrophe too */
 
 #define P_LONGITUDE 0x3001
 #define P_LATITUDE  0x3002
@@ -483,7 +484,7 @@ struct poi {
     char title[80], street[80], city[48], state[32], zip[16], country[8], phone[32];
     char formatted[176], desc[16];
 };
-static struct poi g_poi[POI_FETCH];
+static struct poi g_poi[POI_FETCH], g_poi_first[POI_FETCH];
 static int g_npoi;
 static char g_lang[8];
 static u16 g_useq;                      /* the sequence of our own updates */
@@ -757,6 +758,8 @@ int aha_search_results(const char *j, int n, int lat_e7, int lon_e7, int miles, 
         while (i < n && j[i] != '{' && j[i] != ']') i++;
         if (i >= n || j[i] == ']') break;
         a = i; b = j_close(j, n, i); i = b;
+        /* a road is no point of interest: "LOWES" finds Lowes Drive before the shops */
+        { char cat[16]; if (j_str(j, b, a, "\"category\":\"", cat, sizeof cat) && meq(cat, "highway", 8)) continue; }
         if (poi_of(j, b, a, &g_poi[cnt], lat_e7, lon_e7, miles)) cnt++;
     }
     for (x = 1; x < cnt; x++)                        /* nearest first (insertion sort) */
@@ -765,6 +768,27 @@ int aha_search_results(const char *j, int n, int lat_e7, int lon_e7, int miles, 
         }
     if (keep > POI_KEEP || keep <= 0) keep = POI_KEEP;
     return cnt < keep ? cnt : keep;
+}
+
+/* The speller has no apostrophe, and OpenStreetMap writes "Lowe's", "McDonald's": a search
+   for "LOWES" misses them. The query with an apostrophe before the final S of each word of four
+   letters or more ending in S ("LOWES" -> "LOWE'S"); 0 if there is none to add (or the query
+   has one already). */
+int aha_search_apostrophe(const char *q, char *out, int cap)
+{
+    int i = 0, k = 0, changed = 0;
+    for (; q[i]; i++) if (q[i] == '\'') return 0;
+    for (i = 0; q[i] && k < cap - 2; i++) {
+        int s = (q[i] == 'S' || q[i] == 's'), end = !q[i + 1] || q[i + 1] == ' ', w = 0;
+        if (s && end) {
+            while (w < i && q[i - 1 - w] != ' ') w++;              /* letters before the S */
+            if (w >= 3 && ((q[i - 1] >= 'A' && q[i - 1] <= 'Z') || (q[i - 1] >= 'a' && q[i - 1] <= 'z'))
+                && q[i - 1] != 'S' && q[i - 1] != 's') { out[k++] = '\''; changed = 1; }
+        }
+        out[k++] = q[i];
+    }
+    out[k] = 0;
+    return changed && !q[i];
 }
 
 /* the request path for Nominatim: query near (lat, lon), inside a box of +-box_km */
@@ -875,6 +899,24 @@ static int on_search(u8 *out, int cap, u16 seq, struct r *r)
             return answer(out, cap, seq, UNAVAILABLE_RESOURCE, 0, 0);
         }
         g_npoi = k;
+        /* few places: perhaps an apostrophe the speller cannot type ("LOWES" for "Lowe's").
+           Asked too, a second later (Nominatim: one request a second); the one with more wins */
+        if (k < POI_FEW) {
+            static char alt[136];
+            int k2;
+            if (aha_search_apostrophe(query, alt, sizeof alt)) {
+                mcopy((u8 *)g_poi_first, g_poi, sizeof g_poi);
+                aha_plat_sleep(1);
+                aha_search_path(path, sizeof path, alt, lat, lon, POI_BOX_KM, g_lang);
+                n = aha_plat_http_get(host, g_cfg.search_host ? g_cfg.search_port : 443, path, json, sizeof json - 1);
+                k2 = -1;
+                if (n >= 0) { json[n] = 0; k2 = aha_search_results(json, n, lat * 1000, lon * 1000, miles, (int)limit); }
+                l_start(); l_s("search: also as \""); l_s(alt); l_s("\": "); l_i(k2 < 0 ? 0 : k2);
+                l_s(k2 > k ? " places, taken" : " places, not better"); l_end();
+                if (k2 > k) g_npoi = k2;
+                else mcopy((u8 *)g_poi, g_poi_first, sizeof g_poi);
+            }
+        }
     }
     g_last.valid = 1; g_last.lat_e2 = lat / 100; g_last.lon_e2 = lon / 100; g_last.at = aha_plat_now();
     mcopy((u8 *)g_last.query, query, slen(query) + 1);

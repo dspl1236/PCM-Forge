@@ -26,6 +26,8 @@ typedef unsigned int u32;
 extern int aha_plat_http_get(const char *host, unsigned port, const char *path, char *body, int cap);
 /* seconds since some fixed time (monotonic) */
 extern unsigned aha_plat_now(void);
+/* wait s seconds (between two requests to one server) */
+extern void aha_plat_sleep(unsigned s);
 /* one line for the log (no newline in it) */
 extern void aha_plat_log(const char *line);
 
@@ -68,6 +70,7 @@ void aha_e7_dbl(int e7, u8 *out);
 int aha_search_path(char *out, int cap, const char *query, int lat_e4, int lon_e4, int box_km, const char *lang);
 /* Nominatim's answer (format=jsonv2, addressdetails, extratags) -> the search's places, the
    nearest `keep` (at most 10) first; how many, or -1 if it is not a list */
+int aha_search_apostrophe(const char *q, char *out, int cap);
 int aha_search_results(const char *json, int n, int lat_e7, int lon_e7, int miles, int keep);
 
 #endif

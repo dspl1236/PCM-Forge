@@ -1,6 +1,6 @@
 {
     "name": "online-services",
-    "version": "1.1.0",
+    "version": "1.2.0",
     "description": "Brings the PCM 3.1's own online services back with no phone: <b>NAVI &gt; POI &gt; Online search</b> (places from OpenStreetMap, with routes to them) and the online weather. The PCM asked Harman's Aha phone app for these, and that app and its servers are gone; this module puts a small stand-in for it on the PCM itself, which answers over the PCM's own internet. <b>Needs the USB Ethernet module</b> with internet (for every boot: its <i>Every boot</i> mode), and the <b>Online Services</b> activation (Codes tab, on firmware that has it). 'Every boot' adds a few small files and one line in /HBpersistence (never the firmware); 'Remove' takes them out again.",
     "author": "dspl1236",
     "status": "beta",

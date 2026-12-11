@@ -26,7 +26,7 @@ P="${FORGE_P:-/HBpersistence}"          # override only for off-car testing
 T="${FORGE_TMP:-/dev/shmem}"
 # the build of bin/aha_online this script ships with (tests/test_online_services.py
 # checks it against the binary): an install copies the binary only when this differs
-VER="1.1 sha256:4ce6590e3b46"
+VER="1.2 sha256:709e36b685cf"
 HOOK="[ -f $P/aha_hook.sh ] && /bin/ksh $P/aha_hook.sh > /dev/null 2>&1 &   # PCM-Forge online-services: online weather + POI search at every boot (remove with the online-services stick)"
 TMPD=/tmp; [ -d /fs/tmpfs ] && TMPD=/fs/tmpfs
 LOG="${USBROOT}/pcm_online.txt"

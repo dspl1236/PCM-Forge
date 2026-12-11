@@ -77,6 +77,8 @@ unsigned aha_plat_now(void)
     return (unsigned)t.sec;
 }
 
+void aha_plat_sleep(unsigned s) { sleep(s); }
+
 /* plain HTTP or, on port 443, HTTPS (BearSSL): net.c */
 int aha_plat_http_get(const char *host, unsigned port, const char *path, char *body, int cap)
 {
