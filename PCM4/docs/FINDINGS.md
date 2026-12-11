@@ -53,7 +53,7 @@ VAG **FEC** (Feature Enabling Code = *FreischaltCode*) / **SWaP** (Software as P
 
 The firmware ships the complete factory **GEM engineering script library**
 (`/eso/hmi/engdefs/scripts/`, ~568 scripts) that writes the activation/coding bits
-*directly*, downstream of the FEC crypto. Four independent layers:
+*directly*, downstream of the FEC crypto. Three independent layers (a fourth turned out not to work):
 
 1. **File-flag toggles** — `touch`/`rm` flags like `/navigation/FSID_Navi_Enabled`
    (`naviAppEnable.sh`).
@@ -61,8 +61,12 @@ The firmware ships the complete factory **GEM engineering script library**
    (partition `0xC0040114`), e.g. online services, OTA, picture-nav, cluster mode.
 3. **`VIPCmd ee vc <feature> 1`** — the RCC factory variant-coding channel
    (Online_Navi__Google_Earth, VZO, WIFI_Hotspot, Picture_Navi, LTE_Modul, …).
-4. **Global FEC kill switches** — `fec_off.sh` (remove `USE_FEC`/`USE_FEC_SIG`),
-   `disablesigcheck.sh` (move map `content.sig` aside).
+4. **Not a layer: the FEC scripts.** `fec_off.sh` (removes `USE_FEC`/`USE_FEC_SIG`) and
+   `disablesigcheck.sh` (moves map `content.sig` aside) were read as global kill switches.
+   On MU1416/MU1417 they are not: no binary reads those flag files, the navigation's FEC
+   flag is switched on in code, and `disablesigcheck.sh` makes the map check **fail**. Don't
+   run them. Map licences (FSCs) are not covered by layers 1–3 either; see
+   [`FILE_FORMATS.md`](FILE_FORMATS.md) §6.
 
 These are the **manufacturer's own scripts**. The bypass is simply running them from a root
 shell instead of the locked engineering menu. **No FSC, no VIN, no filesystem rewrite** —

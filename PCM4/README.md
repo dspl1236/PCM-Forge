@@ -20,7 +20,7 @@ and [MMI3G-Toolkit](https://github.com/dspl1236/MMI3G-Toolkit) (Audi/VW MMI3G+) 
   PKCS#1** → signatures (FSCs) are **not forgeable**.
 - **The crypto was never the lock.** The firmware ships a complete factory **GEM
   engineering script library** that writes the activation/coding bits *directly*
-  (`dumb_persistence_writer`, `VIPCmd ee vc`, FSID flag files, `fec_off.sh`). With a root
+  (`dumb_persistence_writer`, `VIPCmd ee vc`, FSID flag files). With a root
   shell you run the manufacturer's own scripts — no FSC, **no VIN**, no filesystem rewrite.
 - **Getting that shell:** the RCC exposes **telnet / qconn / serial** (bench/network), and
   for end-users the **SD-card software-update path** is exploitable via the publicly
