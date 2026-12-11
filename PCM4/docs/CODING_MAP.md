@@ -85,9 +85,9 @@ Partition `3221356628` = 0xC0040114 (coding block); `3221356656` = 0xC0040130 (c
 | `/navigation/FSID_Navi_Disabled` | rm/touch |
 | `/navigation/FSID_Navi_Enabled` | rm/touch |
 | `/navigation/LoadStylesFromSDCard` | rm/touch |
-| `/navigation/NO_FEC_SIG` | touch |
-| `/navigation/USE_FEC` | touch |
-| `/navigation/USE_FEC_SIG` | touch |
+| `/navigation/NO_FEC_SIG` | touch (no effect: nothing reads it, see FILE_FORMATS §6) |
+| `/navigation/USE_FEC` | touch (no effect: nothing reads it) |
+| `/navigation/USE_FEC_SIG` | touch (no effect: nothing reads it) |
 | `/navigation/VZOLGI_ENABLED` | touch |
 
 _Auto-extracted from feature_scripts.txt (factory GEM scripts). Values are the

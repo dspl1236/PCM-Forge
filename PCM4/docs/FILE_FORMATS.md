@@ -150,11 +150,26 @@ Notes only, no map data is distributed here.
   - `content.sig` (~600 bytes) signs it.
 - **On-unit gate (FEC):** this is the map licence described in [`FINDINGS.md`](FINDINGS.md).
   - The content package names FSC-IDs, and `Checker_FecChecker` only accepts the DB if that FSID is activated on the unit.
-  - A genuine map FSC is VIN-bound and RSA-signed, so it can't be forged.
-  - The factory scripts switch the enforcement off instead (root needed):
-    - `fec_off.sh` removes `/navigation/USE_FEC` and `USE_FEC_SIG`;
-    - `disablesigcheck.sh` moves `content.sig` aside and touches `/navigation/NO_FEC_SIG`.
-    See `handoff/UNLOCK_PLAYBOOK.md` and `research/MIB2_ACTIVATION_RESEARCH.md`.
+  - **One FSC per brand.** The unit turns its configured brand into a two-digit code and checks the FSC
+    that starts with it: `02` Audi, `03` Bentley, `06` Porsche, `09` VW. In the NAR 2024–2025 package
+    (`"FSC": "02310036,09310012,06310036,03310036"`) **a Porsche checks FSID `0x06310036`**; the
+    `02310036` in the file name is the Audi one. An enabled entry E covers a requested F when
+    `(E & 0xFFFFFF00) <= F <= E`, so a later `0x063100xx` (xx ≥ 0x36) also covers it.
+  - A genuine map FSC is VIN-bound and RSA-signed with Porsche's own FEC key, so it can't be forged.
+    No FSID table is built into the firmware.
+  - **The factory FEC scripts are not a way round it** (checked on MU1416 US and MU1417 EU, whose
+    navigation libraries are byte-identical):
+    - `fec_off.sh` removes `/navigation/USE_FEC` and `USE_FEC_SIG`, but no binary reads those files
+      (searched in `app.img`, the MMX IFS and both RCC IFS images, as ASCII and UTF-16). The
+      navigation's "FEC active" flag is set to 1 in its constructor and nothing else writes it.
+      `fec_off.sh` and `fec_on.sh` change nothing.
+    - `disablesigcheck.sh` moves `content.sig` aside and touches `/navigation/NO_FEC_SIG`. With the
+      flag on, a missing `content.sig` counts as a bad signature, so this makes the map check
+      **fail**. `enablesigcheck.sh` undoes it.
+    - Both scripts first remount `/mnt/system` and `/mnt/app` read-write, so they are not free to run.
+  - The enabled-FEC list comes from the RCC FecManager (`/mnt/efs-persist/FEC/ExceptionList.txt`).
+    Earlier notes say that list is protected only by MD5; that is **not verified**, and changing it
+    would affect every feature on the unit, not just maps.
 
 **PCM 3.1 relevance:** none directly. PCM 3.1 reads the Becker LIT/GDB/XAC family; the PCM 3.1
 North America port used Audi MMI 3G+ / RNS-850 data, which is that same family. Using `.psf` data on a

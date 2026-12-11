@@ -460,6 +460,8 @@ These scripts directly manipulate the FEC system - the actual cryptographic laye
 | **enablesigcheck.sh** | Enable signature check |
 | **enable_cache_fecs.sh / disable_cache_fecs.sh** | FEC cache control |
 
+> **Correction (2026-12):** on MU1416 (US) and MU1417 (EU) these scripts are **not** kill switches. Nothing in the firmware reads `USE_FEC`, `USE_FEC_SIG` or `NO_FEC_SIG`; the navigation's FEC flag is switched on in code at start-up; and `disablesigcheck.sh` makes the map check **fail**, because a missing `content.sig` counts as a bad one. See [`../docs/FILE_FORMATS.md`](../docs/FILE_FORMATS.md) §6. The text below is kept as the original research log.
+
 **`fec_off.sh` and `disablesigcheck.sh` are the smoking guns.** If these scripts disable
 FEC enforcement / signature verification globally, every feature unlocks. These are
 factory GEM scripts shipped in the firmware.
@@ -580,6 +582,8 @@ There is a matching `/eso/bin/dumb_persistence_reader` to read current values.
 
 ### Mechanism C: FEC Signature Bypass (THE GLOBAL KILL SWITCH)
 
+> **Correction (2026-12):** on MU1416 (US) and MU1417 (EU) these scripts are **not** kill switches. Nothing in the firmware reads `USE_FEC`, `USE_FEC_SIG` or `NO_FEC_SIG`; the navigation's FEC flag is switched on in code at start-up; and `disablesigcheck.sh` makes the map check **fail**, because a missing `content.sig` counts as a bad one. See [`../docs/FILE_FORMATS.md`](../docs/FILE_FORMATS.md) §6. The text below is kept as the original research log.
+
 These scripts disable the FEC cryptographic signature checking outright:
 
 **fec_off.sh**:
@@ -654,8 +658,8 @@ shipped in the factory firmware, all requiring only filesystem write access (roo
    bypassing FEC (online services, OTA, picture nav, cluster, station logos)
 3. **VIPCmd coding** — RCC factory coding channel for all variant features
    including Google Earth / Street View
-4. **FEC kill switch** — fec_off.sh + disablesigcheck.sh disable signature
-   verification globally
+4. ~~**FEC kill switch** — fec_off.sh + disablesigcheck.sh disable signature
+   verification globally~~ (wrong on MU1416/MU1417: see the correction above)
 
 **The 2048-bit RSA was never the lock.** It validates FEC containers, but the entire
 enforcement can be switched off with factory shell scripts that manipulate flag files
@@ -897,7 +901,7 @@ Key facts:
 ### Unlock vs bypass (the honest picture)
 - **Legit unlock** = a valid FSC (RSA-2048 signed, VIN-bound). Not forgeable (uncrackable).
 - **Bypass** (needs root, via SWDL-CVE or RCC telnet/qconn): the factory GEM layer —
-  fec_off.sh / disablesigcheck.sh (kill enforcement), dumb_persistence_writer (MMX
+  dumb_persistence_writer (MMX
   coding bits), VIPCmd ee vc (RCC coding), FSID file flags. Plus a likely RCC-side
   vector: **inject FEC state directly into efs-system** (where FECHISTORY lives).
 

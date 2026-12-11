@@ -99,9 +99,10 @@ on -f rcc /ffs/extbin/apps/bin/VIPCmd ee vc WIFI_Hotspot 1
 on -f rcc /ffs/extbin/apps/bin/VIPCmd ee vc Picture_Navi 1
 # full settable list: research doc Session 4b
 
-# Global FEC kill switch (optional, nav layer)
-/eso/hmi/engdefs/scripts/fec_off.sh              # rm USE_FEC / USE_FEC_SIG
-/eso/hmi/engdefs/scripts/disablesigcheck.sh      # defeats map-DB content.sig
+# NOT a map unlock: don't run fec_off.sh or disablesigcheck.sh.
+# On MU1416/MU1417 fec_off.sh changes nothing (no binary reads USE_FEC/USE_FEC_SIG),
+# and disablesigcheck.sh makes the map check FAIL (a missing content.sig counts as bad).
+# See docs/FILE_FORMATS.md section 6.
 
 # system reset to apply
 mount -uw /mnt/system; touch /etc/ooc.allow.reset; echo hmi-sys-reset > /dev/ooc/reset
@@ -116,7 +117,8 @@ downstream bits. Online services are the exception (backend VIN check → `activ
 - Verify: `dumb_persistence_reader` reads back coding bits; ESD/GEM "SWaP" menu shows state;
   feature appears after restart.
 - Revert: each `activate_*` has a `deactivate_*`; `naviAppRestoreDefault.sh` returns to
-  FEC control; `fec_on.sh` / `enablesigcheck.sh` restore enforcement.
+  FEC control; if `disablesigcheck.sh` was run, `enablesigcheck.sh` puts the map's
+  `content.sig` files back (without them the map check fails).
 
 ---
 
