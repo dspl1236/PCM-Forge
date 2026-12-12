@@ -23,7 +23,9 @@
 # (which software), named fields of /UpdateHistory (hardware ID, hard disk
 # model, active map code level), /HBpersistence/CVALUE0002032d.CVA (map
 # region), the file list of /mnt/nav, the sizes of the map pack files and the
-# partition size from df. It never reads the VIN, the activation file or any personal data.
+# partition size from df, and whether the 3.43 zoom add-on (gd2map) is installed: its folder
+# /HBpersistence/gd2map, its start-up line in /HBpersistence/hdd_ready.sh and its log
+# /dev/shmem/gd2map.log. It never reads the VIN, the activation file or any personal data.
 #
 # Usage (the Toolkit's run.sh calls it):  ksh map_check.sh <stick path>
 # MAPCHECK_* variables point the checks at a test tree (tests/test_map_check.py).
@@ -37,6 +39,7 @@ EXE=${MAPCHECK_EXE:-/HBproject/PCM3Reload}
 NAVDEV=${MAPCHECK_NAVDEV:-/dev/hd0t79}
 HD=${MAPCHECK_HD:-hd}          # the unit's hexdump (/proc/boot/hd); the tests pass a stand-in
 HOLD=${MAPCHECK_HOLD:-20}      # seconds the verdict stays on the status screen
+GLOG=${MAPCHECK_GDLOG:-/dev/shmem/gd2map.log}   # the zoom add-on's log (this boot only)
 R=$U/map_check_report.txt
 TMPD=${MAPCHECK_TMP:-/tmp}; [ -z "$MAPCHECK_TMP" ] && [ -d /fs/tmpfs ] && TMPD=/fs/tmpfs
 NEED3=26700      # MB the nav partition needs for the 3.xx set (installed size + 1 GB)
@@ -431,6 +434,44 @@ if [ $HDD = 1 ]; then
 fi
 rep "map activation: not read. If navigation works today it is active; the web app's Backup tab shows its level."
 
+# --- the 3.43 zoom add-on (gd2map) ---
+# Without it, 3.43 reads only the first 2 GB of the two-file 3.xx set's GDB, so the map is blank
+# when zoomed out. GZ: none / off (switched off) / nohook (no start-up line) / on.
+# GR, from this boot's log: working (size fix done) / failed / waiting (serving, the map has not
+# opened the GDB yet) / stopped (did not start or serve) / nolog.
+GD=$P/gd2map; GZ=none; GR=""
+if [ -f "$GD/gd2map" ]; then
+  if [ -f "$GD/off" ]; then GZ=off
+  elif grep -q '# gd2map$' "$P/hdd_ready.sh" 2>/dev/null; then GZ=on
+  else GZ=nohook; fi
+fi
+if [ $GZ != none ]; then
+  GL=$(sed -n 's/.*\(size fix: .*\)/\1/p' "$GLOG" 2>/dev/null | sed -n '$p')
+  case $GL in
+    *"size fix: GDB resource"*|*"size fix: already done"*) GR=working;;
+    ?*) GR=failed;;
+    *) if grep -q ']: serving '  "$GLOG" 2>/dev/null; then GR=waiting
+       elif [ -f "$GLOG" ]; then GR=stopped; GL=$(sed -n '$p' "$GLOG")
+       else GR=nolog; fi;;
+  esac
+fi
+case $GZ in
+  none)   rep "3.43 zoom add-on (gd2map): not installed";;
+  off)    rep "3.43 zoom add-on (gd2map): installed, but switched off ($GD/off is there)";;
+  nohook) rep "3.43 zoom add-on (gd2map): installed, but its start-up line in $P/hdd_ready.sh is missing, so it does not start";;
+  on)     rep "3.43 zoom add-on (gd2map): installed and switched on";;
+esac
+case $GR in
+  working) rep "  this boot: working (${GL#size fix: })";;
+  failed)  rep "  this boot: NOT working (${GL#size fix: })";;
+  waiting) rep "  this boot: running; the map has not opened its data yet (open the map, then run the check again)";;
+  stopped) rep "  this boot: not running ($GL)";;
+  nolog)   rep "  this boot: no log, so it did not start";;
+esac
+[ $GZ != none ] && [ "$SET" = 4 ] && rep "WARNING: the zoom add-on is built for software 3.43 only and must not be on this PCM. Remove it with its uninstall step (see the Maps tab)."
+# the two-file 3.xx set on 3.43 needs it
+TWOF=0; case "$CHK" in *" U3G "*) TWOF=1;; esac
+
 # the Porsche restore set for this software
 case $SET in 3) RS="$R12";; 4) RS="$R15";; *) RS="the Porsche restore set for this software";; esac
 
@@ -506,6 +547,14 @@ elif [ "$V6" = "$SET" ] && [ $BADU -gt 0 ]; then
   PW="packs"; AR="are"; [ $BADU = 1 ] && PW="pack" && AR="is"
   W="MAP PACKS MISSING: the 6.24 update ($SET.xx set) is installed, but $BADU of its packs $AR missing or incomplete. Install the $SET.xx set again."
   S="MAP PACKS MISSING: see the report"; H="MAP PACKS MISSING"; F1="$BADU map $PW missing or incomplete."; F2="Install the $SET.xx set again."
+elif [ "$V6" = "$SET" ] && [ $FAM = 3 ] && [ $TWOF = 1 ] && [ $GZ$GR != onworking ] && [ $GZ$GR != onwaiting ]; then
+  case $GZ$GR in
+    none)  WZ="is not installed"; F1="The zoom add-on is not installed.";;
+    off*)  WZ="is switched off";  F1="The zoom add-on is switched off.";;
+    *)     WZ="is installed but not working this boot (the report says why)"; F1="The zoom add-on is not working.";;
+  esac
+  W="ZOOM ADD-ON NEEDED: the 6.24 update (3.xx set) is installed, but the 3.43 zoom add-on $WZ, so the map is blank when zoomed out. See the Maps tab."
+  S="ZOOM ADD-ON NEEDED: see the report"; H="ZOOM ADD-ON NEEDED"; F2="The map is blank zoomed out."
 elif [ "$V6" = "$SET" ]; then
   W="UP TO DATE: the 6.24 update ($SET.xx set) is installed."
   S="UP TO DATE: 6.24 map is installed"; RES=ok; H="UP TO DATE"; F1="The 6.24 map ($SET.xx set) is installed."

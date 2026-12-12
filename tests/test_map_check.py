@@ -145,6 +145,21 @@ class Unit:
         self.folders("U4" if fam == "4" else ("U3G" if two_file else "U3"))
         self.folders("SH")
 
+    def gd2map(self, off=False, hook=True, log=None):
+        """The 3.43 zoom add-on as its install leaves it; log = this boot's /dev/shmem/gd2map.log lines."""
+        d = self.hbp / "gd2map"
+        d.mkdir(exist_ok=True)
+        for f in ("gd2map", "run.sh", "uninstall.sh"):
+            (d / f).write_text("x\n", encoding="utf-8")
+        if off:
+            (d / "off").write_text("", encoding="utf-8")
+        if hook:
+            (self.hbp / "hdd_ready.sh").write_text(
+                "#!/bin/ksh\n[ -f /HBpersistence/gd2map/run.sh ] && /proc/boot/ksh /HBpersistence/gd2map/run.sh # gd2map\n",
+                encoding="utf-8", newline="\n")
+        if log is not None:
+            (self.t / "gd2map.log").write_text("".join(l + "\n" for l in log), encoding="utf-8", newline="\n")
+
     def snapshot(self):
         out = {}
         for root in (self.hbp, self.uh, self.nav):
@@ -159,7 +174,8 @@ class Unit:
                    MAPCHECK_P=px(self.hbp), MAPCHECK_UH=px(self.uh), MAPCHECK_NAV=px(self.nav),
                    MAPCHECK_EXE=px(self.exe), MAPCHECK_NAVDEV=px(self.navdev or self.t / "no_such_device"),
                    MAPCHECK_HD=px(sys.executable) + " " + px(self.t / "hd.py"),
-                   MAPCHECK_TMP=px(self.tmp), MAPCHECK_HOLD="0", MAPCHECK_PACKS=px(self.packs_file))
+                   MAPCHECK_TMP=px(self.tmp), MAPCHECK_HOLD="0", MAPCHECK_PACKS=px(self.packs_file),
+                   MAPCHECK_GDLOG=px(self.t / "gd2map.log"))
         if self.navbytes is not None:
             env["MAPCHECK_NAVBYTES"] = str(self.navbytes)
         if getattr(self, "bin", None):
@@ -454,6 +470,8 @@ def test_installed_update_with_every_pack_is_up_to_date(unit, fam, two_file, usb
     unit.v6(fam, two_file=two_file, usb=usb)
     if fam == "4":
         unit.software(SW476)
+    if two_file:
+        unit.gd2map(log=GD2MAP_WORKING)
     text, verdict = unit.run()
     assert verdict == "UP TO DATE: the 6.24 update (%s.xx set) is installed." % fam
     rel = "U4" if fam == "4" else ("U3G" if two_file else "U3")
@@ -462,6 +480,78 @@ def test_installed_update_with_every_pack_is_up_to_date(unit, fam, two_file, usb
             assert "  %s: OK\n" % d in text
     assert "fix:" not in text and "PCM31_NA_N311" not in text
     assert unit.result[:2] == ["ok", "UP TO DATE"]
+
+
+GD2MAP_WORKING = [
+    "gd2map: hook started",
+    "41.2 gd2map-serve[123]: serving /mnt/nav/pkgdb/GDB_NA_6_24_0/AJ031_v36a.gdb: .gdb 0x7ffe15cc + .gd2 0x2ea1a12e",
+    "58.9 gd2map-serve[123]: PCM3Reload (pid 77 thread 12) opens the .gdb through gd2map",
+    "59.0 gd2map-serve[123]: size fix: GDB resource 0x8a1b2c0 (sp+0xc58, administrator 0x8a1b000): size 0x7ffe15cc -> 0xae9f36fa",
+]
+
+
+@needs_shell
+@pytest.mark.parametrize("how,log,want,line", [
+    ("none", None, "is not installed", "3.43 zoom add-on (gd2map): not installed"),
+    ("off", GD2MAP_WORKING[:1] + ["gd2map: /HBpersistence/gd2map/off present, not started"], "is switched off",
+     "installed, but switched off"),
+    ("nohook", None, "is installed but not working this boot (the report says why)", "start-up line"),
+    ("nolog", None, "is installed but not working this boot (the report says why)", "  this boot: no log, so it did not start"),
+    ("failed", GD2MAP_WORKING[:3] + ["59.0 gd2map-serve[123]: size fix: PCM3Reload is not the 3.43 build (code at 0x1000 differs): nothing written"],
+     "is installed but not working this boot (the report says why)", "  this boot: NOT working (PCM3Reload is not the 3.43 build"),
+])
+def test_two_file_3xx_set_on_343_needs_the_zoom_add_on(unit, how, log, want, line):
+    unit.v6("3", two_file=True)
+    if how != "none":
+        unit.gd2map(off=how == "off", hook=how != "nohook", log=log)
+    text, verdict = unit.run()
+    assert verdict == ("ZOOM ADD-ON NEEDED: the 6.24 update (3.xx set) is installed, but the 3.43 zoom add-on %s, "
+                       "so the map is blank when zoomed out. See the Maps tab." % want), text
+    assert line in text
+    assert unit.result[:2] == ["notready", "ZOOM ADD-ON NEEDED"]
+    assert unit.screen == "ZOOM ADD-ON NEEDED: see the report"
+
+
+@needs_shell
+def test_zoom_add_on_working_or_waiting_for_the_map_is_up_to_date(unit):
+    unit.v6("3", two_file=True)
+    unit.gd2map(log=GD2MAP_WORKING)
+    text, verdict = unit.run()
+    assert verdict == "UP TO DATE: the 6.24 update (3.xx set) is installed."
+    assert "3.43 zoom add-on (gd2map): installed and switched on\n  this boot: working (GDB resource" in text
+    unit.gd2map(log=GD2MAP_WORKING[:2])
+    text, verdict = unit.run()
+    assert verdict == "UP TO DATE: the 6.24 update (3.xx set) is installed."
+    assert "  this boot: running; the map has not opened its data yet" in text
+
+
+@needs_shell
+def test_single_file_3xx_set_needs_no_zoom_add_on(unit):
+    unit.v6("3")
+    text, verdict = unit.run()
+    assert verdict == "UP TO DATE: the 6.24 update (3.xx set) is installed."
+    assert "3.43 zoom add-on (gd2map): not installed" in text
+
+
+@needs_shell
+def test_zoom_add_on_on_476_is_a_warning(unit):
+    unit.v6("4")
+    unit.software(SW476)
+    unit.gd2map(log=["gd2map: hook started"])
+    text, verdict = unit.run()
+    assert verdict == "UP TO DATE: the 6.24 update (4.xx set) is installed."
+    assert "WARNING: the zoom add-on is built for software 3.43 only and must not be on this PCM." in text
+
+
+@needs_shell
+def test_the_check_only_reads_the_zoom_add_on(unit):
+    unit.v6("3", two_file=True)
+    unit.gd2map(log=GD2MAP_WORKING)
+    before = unit.snapshot()
+    log_before = (unit.t / "gd2map.log").read_bytes()
+    unit.run()
+    assert unit.snapshot() == before
+    assert (unit.t / "gd2map.log").read_bytes() == log_before
 
 
 @needs_shell
