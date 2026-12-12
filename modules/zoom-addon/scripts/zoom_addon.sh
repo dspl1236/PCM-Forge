@@ -25,6 +25,7 @@ export PATH="/proc/boot:/bin:/usr/bin:/sbin:/usr/sbin:/mnt/ifs_app/bin:/mnt/ifs_
 P="${ZOOM_P:-/HBpersistence}"          # the overrides are for off-car testing only
 N="${ZOOM_NAV:-/mnt/nav}"
 EXE="${ZOOM_EXE:-/HBproject/PCM3Reload}"
+UH="${ZOOM_UH:-/UpdateHistory}"
 LOGF="${ZOOM_LOG:-/dev/shmem/gd2map.log}"
 TMPD=${ZOOM_TMP:-/tmp}; [ -z "$ZOOM_TMP" ] && [ -d /fs/tmpfs ] && TMPD=/fs/tmpfs
 D=$P/gd2map
@@ -57,17 +58,27 @@ RESTART=""   # the RESTART NEEDED page shows the steps itself (pull the stick, I
 echo "PCM-Forge zoom add-on (gd2map $VER), mode '$MODE'" > "$R"
 prog "1/3 Checking the PCM"
 
-# software: 3.43 only (the binary checks PCM3Reload's code itself as well)
+# software: 3.43 only (the binary checks PCM3Reload's code itself as well).
+# 1. The size of PCM3Reload, when the file can be listed. On real units (3.43 bench and a
+#    4.76 car) it cannot: /HBproject/PCM3Reload links to a file that is gone once it runs.
+# 2. Then the update history: SystemReleaseID V3.43 (the Map Update Check reads it the same way).
 sz=$(size_of $EXE)
 [ "$sz" = "$SIZE343" ] || [ -n "$ZOOM_EXE" ] || { s2=$(size_of /mnt/ifs_app/HBproject/PCM3Reload); [ "$s2" = 0 ] || sz=$s2; }
-rep "PCM3Reload: $sz bytes (software 3.43: $SIZE343)"
+REL=$(sed -n "s/.*VersionName=SystemReleaseID *: *Version=\([^ :]*\).*/\1/p" "$UH/release.cfg" 2>/dev/null)
+SW=other
+case $sz in
+  $SIZE343) SW=3.43;;
+  24*)      SW=4;;
+  0) case $REL in V3.43) SW=3.43;; V4*) SW=4;; esac;;
+esac
+rep "software: $SW (PCM3Reload: $sz bytes, 3.43 is $SIZE343; update history: ${REL:-not found})"
 INST=0; [ -f $D/gd2map ] && INST=1
 rep "installed now: $INST; running now: $(running && echo yes || echo no)"
 [ -f "$LOGF" ] && { rep "this boot's gd2map log:"; cat "$LOGF" >> "$R" 2>/dev/null; }
 
-if [ "$sz" != "$SIZE343" ] && [ "$MODE" != remove ]; then
-  case $sz in
-    24*) finish notready "NOT NEEDED ON 4.xx" "Software 4.xx draws the full map by itself." "Nothing was changed.";;
+if [ "$SW" != 3.43 ] && [ "$MODE" != remove ]; then
+  case $SW in
+    4) finish notready "NOT NEEDED ON 4.xx" "Software 4.xx draws the full map by itself." "Nothing was changed.";;
     *)   finish notready "NOT SOFTWARE 3.43" "The zoom add-on is for software 3.43 only." "Nothing was changed.";;
   esac
 fi

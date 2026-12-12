@@ -11,7 +11,7 @@ software is not changed.
 
 ONLY FOR SOFTWARE 4.76
 Check with the Map Update Check (PCM-Forge Toolkit tab) or INFO > Option > Show System
-Version. Software 3.43 needs the 3.xx set (not posted yet). North America map only.
+Version. Software 3.43 needs the 3.xx set. North America map only.
 The PCM must have a working North America map today: the update reuses Porsche's terrain
 data. A blank or replaced drive needs Porsche's terrain discs first (Maps tab, "No map on
 the PCM").
