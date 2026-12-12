@@ -1,0 +1,64 @@
+{
+    "name": "zoom-addon",
+    "version": "1.0.0",
+    "description": "<b>Software 3.43 only</b>, after the 3.xx set of the North America 2021/2022 map update (see the <b>Maps</b> tab, step 5). Software 3.43 cannot read the new map's second file by itself, so the road map is blank when zoomed out past about 2 mi. This add-on (gd2map, about 70 KB) starts at every boot and lets the PCM read it: after the next restart the map has full detail at every zoom step. <i>Install</i> copies it to /HBpersistence/gd2map and adds one start-up line to /HBpersistence/hdd_ready.sh (never the firmware); it also updates an older install. <i>Switch off</i> / <i>Switch on</i> keep the files; <i>Remove</i> takes everything out again. Every change works from the next restart (pull the stick, then hold INFO + CAR together until the screen goes black). It refuses on any other software (4.76 draws the full map by itself) and without the two-file 3.xx set, and changes nothing then. The result shows on the status screen and in <code>zoom_addon_report.txt</code> on the stick; the Map Update Check reports whether it is working. <b>Experimental: proven on a real 3.43 unit (installed there through the service console: several cold starts, every zoom step to 500 mi, a 190 mi route); the stick itself has run in an emulator of the 3.43 unit, not yet in a car.</b>",
+    "author": "dspl1236",
+    "status": "experimental",
+    "compatible": [
+        "PCM3.1"
+    ],
+    "standalone": true,
+    "run_script": "zoom_addon.sh",
+    "script_dir": "/scripts/ZoomAddon",
+    "installs_to_flash": true,
+    "files": [
+        {
+            "path": "scripts/zoom_addon.sh"
+        },
+        {
+            "path": "scripts/gd2map_run.sh"
+        },
+        {
+            "path": "scripts/gd2map_uninstall.sh"
+        },
+        {
+            "path": "bin/gd2map"
+        }
+    ],
+    "options": {
+        "mode": {
+            "label": "What to do",
+            "type": "select",
+            "default": "install",
+            "values": [
+                {
+                    "value": "install",
+                    "label": "Install (or update)",
+                    "short": "Install",
+                    "note": "Copies gd2map (about 70 KB) and its start-up script to /HBpersistence/gd2map and adds one line to /HBpersistence/hdd_ready.sh. Needs software 3.43 and the two-file 3.xx map set already installed (the map discs first). Over an older install it replaces the add-on; the old copy is deleted at the next boot. Full zoom from the next restart."
+                },
+                {
+                    "value": "disable",
+                    "label": "Switch off (stock map, files stay)",
+                    "short": "Switch off",
+                    "group": "Undo",
+                    "note": "Leaves the files but does not start the add-on any more: from the next restart the map is blank when zoomed out again, as without it. Switch on brings it back."
+                },
+                {
+                    "value": "enable",
+                    "label": "Switch on again",
+                    "short": "Switch on",
+                    "group": "Undo",
+                    "note": "Undoes Switch off: full zoom from the next restart."
+                },
+                {
+                    "value": "remove",
+                    "label": "Remove",
+                    "short": "Remove",
+                    "group": "Undo",
+                    "note": "Takes the start-up line out of hdd_ready.sh (or the file, if the add-on created it) and deletes /HBpersistence/gd2map. The add-on keeps running until the next restart; after it the PCM is as before. Remove it before installing Porsche's restore set."
+                }
+            ]
+        }
+    }
+}
