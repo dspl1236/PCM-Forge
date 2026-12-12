@@ -94,7 +94,7 @@ esac
 rep "software: $SW${HOW:+ (from the $HOW)}"
 case $FAM in
   1) rep "NOTE: the map sets are tested on software 3.43 and 4.76 (and 2.47 in the emulator), not on $SW.";;
-  2) rep "NOTE: on software 2.47 the 3.xx set is tested in the emulator only: it installs, and address entry, POI search and routes work. The 3.43 zoom add-on does not run on 2.47, so the map is blank when zoomed out (it drew to the 750 m step).";;
+  2) rep "NOTE: on software 2.47 the 3.xx set is tested in the emulator only: it installs, and address entry, POI search and routes work. Like 3.43 it needs the zoom add-on, or the map is blank when zoomed out (it drew to the 750 m step); the add-on supports 2.47 too, but has only run in an emulator of the 2.47 unit, not on a real one.";;
 esac
 rep "update history: SystemReleaseID $REL, HeadunitReleaseID $(val HeadunitReleaseID)"
 if [ "$sz" = 0 ]; then
@@ -468,7 +468,7 @@ case $GR in
   stopped) rep "  this boot: not running ($GL)";;
   nolog)   rep "  this boot: no log, so it did not start";;
 esac
-[ $GZ != none ] && [ "$SET" = 4 ] && rep "WARNING: the zoom add-on is built for software 3.43 only and must not be on this PCM. Remove it with its uninstall step (see the Maps tab)."
+[ $GZ != none ] && [ "$SET" = 4 ] && rep "WARNING: the zoom add-on is built for software 3.43 and 2.47 only and must not be on this PCM. Remove it with its uninstall step (see the Maps tab)."
 # the two-file 3.xx set on 3.43 needs it
 TWOF=0; case "$CHK" in *" U3G "*) TWOF=1;; esac
 
@@ -547,13 +547,14 @@ elif [ "$V6" = "$SET" ] && [ $BADU -gt 0 ]; then
   PW="packs"; AR="are"; [ $BADU = 1 ] && PW="pack" && AR="is"
   W="MAP PACKS MISSING: the 6.24 update ($SET.xx set) is installed, but $BADU of its packs $AR missing or incomplete. Install the $SET.xx set again."
   S="MAP PACKS MISSING: see the report"; H="MAP PACKS MISSING"; F1="$BADU map $PW missing or incomplete."; F2="Install the $SET.xx set again."
-elif [ "$V6" = "$SET" ] && [ $FAM = 3 ] && [ $TWOF = 1 ] && [ $GZ$GR != onworking ] && [ $GZ$GR != onwaiting ]; then
+elif [ "$V6" = "$SET" ] && { [ $FAM = 3 ] || [ $FAM = 2 ]; } && [ $TWOF = 1 ] && [ $GZ$GR != onworking ] && [ $GZ$GR != onwaiting ]; then
   case $GZ$GR in
     none)  WZ="is not installed"; F1="The zoom add-on is not installed.";;
     off*)  WZ="is switched off";  F1="The zoom add-on is switched off.";;
     *)     WZ="is installed but not working this boot (the report says why)"; F1="The zoom add-on is not working.";;
   esac
-  W="ZOOM ADD-ON NEEDED: the 6.24 update (3.xx set) is installed, but the 3.43 zoom add-on $WZ, so the map is blank when zoomed out. See the Maps tab."
+  ZN="3.43 zoom add-on"; [ $FAM = 2 ] && ZN="zoom add-on (experimental on 2.47)"
+  W="ZOOM ADD-ON NEEDED: the 6.24 update (3.xx set) is installed, but the $ZN $WZ, so the map is blank when zoomed out. See the Maps tab."
   S="ZOOM ADD-ON NEEDED: see the report"; H="ZOOM ADD-ON NEEDED"; F2="The map is blank zoomed out."
 elif [ "$V6" = "$SET" ]; then
   W="UP TO DATE: the 6.24 update ($SET.xx set) is installed."
@@ -569,7 +570,7 @@ elif [ $BADP -gt 0 ]; then
   W="NOT READY: $BADP $PW of the Porsche map $AR missing or incomplete. Install $RS first, then the $SET.xx set."
   S="NOT READY: map packs missing"; F1="$BADP Porsche map $PW $AR missing."; F2="Install the restore set first."
 elif [ $FAM = 2 ]; then
-  W="READY (emulator only): use the 3.xx set (this PCM runs software 2.47). In the emulator it installs and address entry, POI search and routes work, but it is not tested in a car yet, and the map is blank when zoomed out (the 3.43 zoom add-on does not run on 2.47). Please send map_check_report.txt to the project."
+  W="READY (emulator only): use the 3.xx set (this PCM runs software 2.47). In the emulator it installs and address entry, POI search and routes work, but it is not tested in a car yet. Like 3.43 it then needs the zoom add-on (Maps tab, step 5; on 2.47 it has only run in the emulator), or the map is blank when zoomed out. Please send map_check_report.txt to the project."
   S="READY: 3.xx set (2.47, untested)"; RES=ok; H="READY: 3.xx set (2.47)"; F1="Software 2.47: emulator-tested only."; F2="Map: ${MAP#Porsche }"
 else
   W="READY: use the $SET.xx set (this PCM runs software $SW)."

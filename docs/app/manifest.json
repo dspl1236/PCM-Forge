@@ -43,7 +43,7 @@
     },
     "map-check": {
       "status": "experimental",
-      "description": "Run this before the North America 2021/2022 map update (see the <b>Maps</b> tab). It runs on any PCM 3.1 software and reports what is installed. It tells you which set fits this PCM: the 3.xx set (software 3.43) or the 4.xx set (software 4.76), or why the PCM is not ready: no navigation drive, not a North America map, Porsche's terrain data missing, or a nav partition that is too small. <b>Other software:</b> on 2.47 it names the 3.xx set, tested in the emulator only (the map is blank when zoomed out on 2.47); on any other version it says NOT TESTED and names the tested way. Owners of those units can help by sending the report. On 3.43 it also reports the zoom add-on: the two-file 3.xx set needs it, or the map is blank when zoomed out. It also checks every map pack of the installed map (Porsche's map, the terrain data, the 2021/2022 update and the optional satellite view): a pack that is missing or incomplete is listed with the disc that brings it back. <b>Europe:</b> on a PCM with Porsche's Europe map it checks for the coming Europe update instead (in testing, not released yet): the Europe terrain packs it builds on, the Europe activation level and the space it needs, and it lists the terrain and pack folders on the drive. Owners of European cars can help by running it and sharing the report (it holds no VIN). The verdict shows on the status screen for 20 seconds and is written to <code>map_check_report.txt</code> on the stick with the details. The check only reads: it changes no maps, settings or software, and it never reads the VIN or the activation file. <b>Experimental: it has run on two real cars (software 4.76 and 4.73), on a real 3.43 unit (from its service console, not a stick) and in an emulator of the 2.47, 3.43 and 4.76 units.</b>",
+      "description": "Run this before the North America 2021/2022 map update (see the <b>Maps</b> tab). It runs on any PCM 3.1 software and reports what is installed. It tells you which set fits this PCM: the 3.xx set (software 3.43) or the 4.xx set (software 4.76), or why the PCM is not ready: no navigation drive, not a North America map, Porsche's terrain data missing, or a nav partition that is too small. <b>Other software:</b> on 2.47 it names the 3.xx set, tested in the emulator only (with the zoom add-on, which supports 2.47 in the emulator only); on any other version it says NOT TESTED and names the tested way. Owners of those units can help by sending the report. On 3.43 and 2.47 it also reports the zoom add-on: the two-file 3.xx set needs it, or the map is blank when zoomed out. It also checks every map pack of the installed map (Porsche's map, the terrain data, the 2021/2022 update and the optional satellite view): a pack that is missing or incomplete is listed with the disc that brings it back. <b>Europe:</b> on a PCM with Porsche's Europe map it checks for the coming Europe update instead (in testing, not released yet): the Europe terrain packs it builds on, the Europe activation level and the space it needs, and it lists the terrain and pack folders on the drive. Owners of European cars can help by running it and sharing the report (it holds no VIN). The verdict shows on the status screen for 20 seconds and is written to <code>map_check_report.txt</code> on the stick with the details. The check only reads: it changes no maps, settings or software, and it never reads the VIN or the activation file. <b>Experimental: it has run on two real cars (software 4.76 and 4.73), on a real 3.43 unit (from its service console, not a stick) and in an emulator of the 2.47, 3.43 and 4.76 units.</b>",
       "standalone": true,
       "run_script": "map_check.sh",
       "script_dir": "/scripts/MapCheck",
@@ -56,11 +56,11 @@
       "files": [
         {
           "path": "module.json",
-          "size": 2161
+          "size": 2192
         },
         {
           "path": "scripts/map_check.sh",
-          "size": 34234
+          "size": 34480
         }
       ]
     },
@@ -334,7 +334,7 @@
     },
     "zoom-addon": {
       "status": "experimental",
-      "description": "<b>Software 3.43 only</b>, after the 3.xx set of the North America 2021/2022 map update (see the <b>Maps</b> tab, step 5). Software 3.43 cannot read the new map's second file by itself, so the road map is blank when zoomed out past about 2 mi. This add-on (gd2map, about 70 KB) starts at every boot and lets the PCM read it: after the next restart the map has full detail at every zoom step. <i>Install</i> copies it to /HBpersistence/gd2map and adds one start-up line to /HBpersistence/hdd_ready.sh (never the firmware); it also updates an older install. <i>Switch off</i> / <i>Switch on</i> keep the files; <i>Remove</i> takes everything out again. Every change works from the next restart (pull the stick, then hold INFO + CAR together until the screen goes black). It refuses on any other software (4.76 draws the full map by itself) and without the two-file 3.xx set, and changes nothing then. The result shows on the status screen and in <code>zoom_addon_report.txt</code> on the stick; the Map Update Check reports whether it is working. <b>Experimental: proven on a real 3.43 unit (installed there through the service console: several cold starts, every zoom step to 500 mi, a 190 mi route); the stick itself has run in an emulator of the 3.43 unit, not yet in a car.</b>",
+      "description": "<b>Software 3.43</b> (and 2.47, experimental), after the 3.xx set of the North America 2021/2022 map update (see the <b>Maps</b> tab, step 5). Software 3.43 and 2.47 cannot read the new map's second file by itself, so the road map is blank when zoomed out past about 2 mi. This add-on (gd2map, about 70 KB) starts at every boot and lets the PCM read it: after the next restart the map has full detail at every zoom step. <i>Install</i> copies it to /HBpersistence/gd2map and adds one start-up line to /HBpersistence/hdd_ready.sh (never the firmware); it also updates an older install. <i>Switch off</i> / <i>Switch on</i> keep the files; <i>Remove</i> takes everything out again. Every change works from the next restart (pull the stick, then hold INFO + CAR together until the screen goes black). It refuses on any other software (4.76 draws the full map by itself) and without the two-file 3.xx set, and changes nothing then. The result shows on the status screen and in <code>zoom_addon_report.txt</code> on the stick; the Map Update Check reports whether it is working. <b>Experimental: proven on a real 3.43 unit (installed there through the service console: several cold starts, every zoom step to 500 mi, a 190 mi route); the stick itself has run in an emulator of the 3.43 unit, not yet in a car. Software 2.47 is supported too, but has only run in an emulator of the 2.47 unit: owners of a 2.47 unit can help by sending the report.</b>",
       "standalone": true,
       "run_script": "zoom_addon.sh",
       "script_dir": "/scripts/ZoomAddon",
@@ -382,11 +382,11 @@
       "files": [
         {
           "path": "module.json",
-          "size": 3757
+          "size": 3922
         },
         {
           "path": "bin/gd2map",
-          "size": 68412
+          "size": 68536
         },
         {
           "path": "scripts/gd2map_run.sh",
@@ -398,7 +398,7 @@
         },
         {
           "path": "scripts/zoom_addon.sh",
-          "size": 11009
+          "size": 11400
         }
       ]
     }

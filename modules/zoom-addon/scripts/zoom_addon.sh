@@ -2,8 +2,9 @@
 # ============================================================
 # PCM-Forge  zoom-addon  --  full map zoom for the 2021/2022
 # North America map (3.xx set) on PCM 3.1 software 3.43
+# (and 2.47, experimental)
 # ------------------------------------------------------------
-# Software 3.43 cannot read the second file of the new map
+# Software 3.43 (and 2.47) cannot read the second file of the new map
 # (AJ031_v36a.gd2), so without help the map is blank when
 # zoomed out. gd2map is a small server that starts at every
 # boot (from /HBpersistence/hdd_ready.sh) and serves the map
@@ -16,7 +17,7 @@
 #         enable    switch it back on
 #         remove    take the files and the start-up line out again
 # Every change works from the next PCM restart. Writes only
-# /HBpersistence (never the firmware); 3.43 only.
+# /HBpersistence (never the firmware); 3.43 and 2.47 only.
 # Part of PCM-Forge: github.com/dspl1236/PCM-Forge
 # ============================================================
 U="${1:-/fs/usb0}"
@@ -32,12 +33,13 @@ D=$P/gd2map
 H=$P/hdd_ready.sh
 R=$U/zoom_addon_report.txt
 SIZE343=22876160                       # PCM3Reload of software 3.43
+SIZE247=22863872                       # ... and of 2.47 (experimental: emulator only)
 GDB=$N/pkgdb/GDB_NA_6_24_0/AJ031_v36a.gdb
 GD2=$N/pkgdb/GDB2_NA_6_24_0/AJ031_v36a.gd2
 LINE='[ -f /HBpersistence/gd2map/run.sh ] && /proc/boot/ksh /HBpersistence/gd2map/run.sh # gd2map'
 # the build of bin/gd2map this script ships with (tests/test_zoom_addon.py checks it against
 # the binary): an install copies the binary only when this differs from the installed one
-VER="fix2 sha256:029a09fe534f"
+VER="fix2_247 sha256:57ff6d4965a4"
 
 prog() { echo "$1" > "$TMPD/forge_progress" 2>/dev/null; }
 rep()  { echo "$*" >> "$R"; }
@@ -58,28 +60,30 @@ RESTART=""   # the RESTART NEEDED page shows the steps itself (pull the stick, I
 echo "PCM-Forge zoom add-on (gd2map $VER), mode '$MODE'" > "$R"
 prog "1/3 Checking the PCM"
 
-# software: 3.43 only (the binary checks PCM3Reload's code itself as well).
+# software: 3.43, or 2.47 (experimental); the binary checks PCM3Reload's code itself as well.
 # 1. The size of PCM3Reload, when the file can be listed. On real units (3.43 bench and a
 #    4.76 car) it cannot: /HBproject/PCM3Reload links to a file that is gone once it runs.
-# 2. Then the update history: SystemReleaseID V3.43 (the Map Update Check reads it the same way).
+# 2. Then the update history: SystemReleaseID V3.43 / V2.47 (the Map Update Check reads it the same way).
 sz=$(size_of $EXE)
 [ "$sz" = "$SIZE343" ] || [ -n "$ZOOM_EXE" ] || { s2=$(size_of /mnt/ifs_app/HBproject/PCM3Reload); [ "$s2" = 0 ] || sz=$s2; }
 REL=$(sed -n "s/.*VersionName=SystemReleaseID *: *Version=\([^ :]*\).*/\1/p" "$UH/release.cfg" 2>/dev/null)
 SW=other
 case $sz in
   $SIZE343) SW=3.43;;
+  $SIZE247) SW=2.47;;
   24*)      SW=4;;
-  0) case $REL in V3.43) SW=3.43;; V4*) SW=4;; esac;;
+  0) case $REL in V3.43) SW=3.43;; V2.47) SW=2.47;; V4*) SW=4;; esac;;
 esac
-rep "software: $SW (PCM3Reload: $sz bytes, 3.43 is $SIZE343; update history: ${REL:-not found})"
+rep "software: $SW (PCM3Reload: $sz bytes, 3.43 is $SIZE343, 2.47 is $SIZE247; update history: ${REL:-not found})"
+[ "$SW" = 2.47 ] && rep "NOTE: software 2.47 is experimental: the add-on has run in an emulator of the 2.47 unit, not yet on a real one."
 INST=0; [ -f $D/gd2map ] && INST=1
 rep "installed now: $INST; running now: $(running && echo yes || echo no)"
 [ -f "$LOGF" ] && { rep "this boot's gd2map log:"; cat "$LOGF" >> "$R" 2>/dev/null; }
 
-if [ "$SW" != 3.43 ] && [ "$MODE" != remove ]; then
+if [ "$SW" != 3.43 ] && [ "$SW" != 2.47 ] && [ "$MODE" != remove ]; then
   case $SW in
     4) finish notready "NOT NEEDED ON 4.xx" "Software 4.xx draws the full map by itself." "Nothing was changed.";;
-    *)   finish notready "NOT SOFTWARE 3.43" "The zoom add-on is for software 3.43 only." "Nothing was changed.";;
+    *)   finish notready "NOT SOFTWARE 3.43" "The zoom add-on is for software 3.43 (and 2.47) only." "Nothing was changed.";;
   esac
 fi
 
