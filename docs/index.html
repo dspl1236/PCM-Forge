@@ -378,7 +378,7 @@ body::before{content:'';position:fixed;inset:0;background-image:linear-gradient(
       <div class="card-title">Good to know</div>
       <div class="maps-body">
         <ul>
-          <li><strong>Zoom on 3.43:</strong> full detail when zoomed out needs the USB add-on from step 5. Without it the road map stops when zoomed out (on a real 3.43 unit at the 2 mi step; further out the map is blank, or satellite imagery if the satellite pack is installed). 4.76 has full detail at every step with the discs alone.</li>
+          <li><strong>Zoom on 3.43:</strong> full detail when zoomed out needs the USB add-on from step 5. Without it the road map stops when zoomed out (on a real 3.43 unit at the 2 mi step; further out the map is blank, or satellite imagery if the satellite pack is installed). 4.76 has full detail at every step with the discs alone (checked on a real 4.76 car).</li>
           <li><strong>Saved destinations</strong> from the old map may not open. If address entry is greyed out after the update, pick the country again.</li>
           <li><strong>POI categories</strong> include an Audi dealer group. It comes with the source data.</li>
           <li><strong>POI search by phone number</strong> finds one place per number, so a number shared by a whole chain leads to one of its branches.</li>
@@ -2080,7 +2080,7 @@ function mapsRender() {
 
   document.getElementById('maps-status').innerHTML = MAPS.released
     ? '<div class="maps-note green"><strong>Released.</strong> Read every step before you burn anything.</div>'
-    : '<div class="maps-note"><strong>In testing &mdash; not released yet.</strong> Both sets install and work in an emulator of the 3.43 and 4.76 units: address entry, routes and POI search. The 3.xx set has also been installed from DVDs on a real 3.43 unit on the bench: the map draws and a route works (demo mode). The 4.xx set has been installed from DVDs on a real 4.76 car: all six discs went in and the map draws. Checks of every zoom step, routes and POI search on that car are still to come. The 3.43 zoom add-on (step 5) has not run on real hardware yet, so the update downloads are not posted. Porsche&rsquo;s terrain discs and restore sets are posted (below, &ldquo;No map on the PCM&rdquo;).</div>';
+    : '<div class="maps-note"><strong>In testing &mdash; not released yet.</strong> Both sets install and work in an emulator of the 3.43 and 4.76 units: address entry, routes and POI search. The 3.xx set has also been installed from DVDs on a real 3.43 unit on the bench: the map draws and a route works (demo mode). The 4.xx set has been installed from DVDs on a real 4.76 car: all six discs went in, and the map draws at every zoom step, routes work and POI search works. The 3.43 zoom add-on (step 5) has not run on real hardware yet, so the update downloads are not posted. Porsche&rsquo;s terrain discs and restore sets are posted (below, &ldquo;No map on the PCM&rdquo;).</div>';
 
   let h = keys.map(mapsSetTable).join('');
   if (!mapsSet) h = '<div class="maps-note">Pick your software version in step 1 to see only your set.</div>' + h;
