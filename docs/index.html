@@ -397,7 +397,7 @@ body::before{content:'';position:fixed;inset:0;background-image:linear-gradient(
           <p><strong>Already saw Error code 1023:</strong> confirm it and install the 2 terrain discs; the update then activates on the next start (tested on 3.43). The terrain discs do no harm on a PCM that still has Porsche&rsquo;s map.</p>
           <div id="maps-terrain"></div>
           <p><strong>Going back to Porsche&rsquo;s maps:</strong> the restore sets put Porsche&rsquo;s own map back, terrain included: the 2012 map for 3.43 (3 discs), the 2015 map for 4.76 (5 discs). They also work on an empty drive. After an update, let navigation finish its first start before restore disc 1.</p>
-          <p>Tested in the emulator only. On 4.76 with an empty drive, the emulator can stop at disc 1 with &ldquo;Error code 1038&rdquo; (nothing is written). If a real PCM does that, please <a href="https://github.com/dspl1236/PCM-Forge/issues" target="_blank" rel="noopener" style="color:var(--accent)">report it</a>.</p>
+          <p>Tested in the emulator only. <strong>&ldquo;Error code 1038&rdquo; at disc 1</strong> (only on a 4.76 PCM with no maps at all): a timing race at start-up, and nothing is written. Confirm the message, eject and insert disc 1 again. If it fails three times in a row, please <a href="https://github.com/dspl1236/PCM-Forge/issues" target="_blank" rel="noopener" style="color:var(--accent)">report it</a>.</p>
           <div id="maps-restore"></div>
         </details>
         <details class="maps-more">
@@ -1984,7 +1984,7 @@ const MAPS_TERRAIN = {label: 'Porsche terrain 4.0.2, for 3.43 and 4.76',
 const MAPS = {
   sets: {
     '3xx': {
-      released: false,
+      released: true,
       label: '3.xx set', sw: '3.43', installed: '25.6 GB', screen: 'PCM31 NA 6.24 v6 for 3.xx (1/6)',
       discs: [
         {n: 1, file: 'PCM31_NA624_v6_FOR_SW3XX_D1of6.iso', size: 2147043328},
@@ -2083,7 +2083,7 @@ function mapsRender() {
 
   document.getElementById('maps-status').innerHTML =
     '<div class="maps-note green"><strong>4.xx set (software 4.76): released.</strong> Installed on a real 4.76 car: all six discs, then every zoom step, routes and POI search. Read every step before you burn anything.</div>'
-    + '<div class="maps-note"><strong>3.xx set (software 3.43): in testing.</strong> It installs and routes on a real 3.43 unit, but the 3.43 zoom add-on (step 5) has not run on a real PCM yet, so its downloads are not posted. Porsche&rsquo;s terrain discs and restore sets are posted (below, &ldquo;No map on the PCM&rdquo;).</div>';
+    + '<div class="maps-note green"><strong>3.xx set (software 3.43): released.</strong> Installed on a real 3.43 unit from burned DVDs; with the zoom add-on (step 5, required on 3.43) it draws every zoom step out to 500 mi and routes. The add-on stick itself has run in the emulator only so far: please report how it went.</div>';
 
   let h = keys.map(mapsSetTable).join('');
   if (!mapsSet) h = '<div class="maps-note">Pick your software version in step 1 to see only your set.</div>' + h;
