@@ -326,7 +326,7 @@ body::before{content:'';position:fixed;inset:0;background-image:linear-gradient(
           <li><strong>A USB stick</strong> (FAT32, any size) for the Map Update Check in step 1. Software 3.43 uses it again for the zoom add-on in step 5.</li>
           <li><strong>Navigation that works today</strong> on a North America car. That means the North America map activation is already in the PCM. If the PCM asks for a map code, the <strong>Codes</strong> tab makes one that unlocks every map level.</li>
           <li><strong>Porsche&rsquo;s own map still on the drive.</strong> The update reuses the terrain data that only Porsche&rsquo;s map discs carry. A replaced or blank drive needs Porsche&rsquo;s terrain discs (2 discs, below) or a restore set installed first.</li>
-          <li><strong>Power for the whole install:</strong> engine running or a battery charger connected. The PCM copies six discs and must not switch off in between.</li>
+          <li><strong>Power for the whole install:</strong> engine running or a battery charger connected. The PCM copies six discs and must not switch off in between. (On a real 4.76 car the install also carried on through a drive and an ignition-off stop between discs: the PCM stayed on and waited for the next disc. Do not count on that with a weak battery.)</li>
           <li><strong>Drive space</strong> is handled for you: the old map is removed first. Installed size is <span id="maps-installed">25.6 GB (3.xx set) or 33.2 GB (4.xx set)</span>.</li>
         </ul>
       </div>
@@ -349,6 +349,7 @@ body::before{content:'';position:fixed;inset:0;background-image:linear-gradient(
       <div class="maps-body">
         <ol>
           <li>The Map Update Check (step 1) should have said <code>READY</code> for the set you burned.</li>
+          <li><strong>Unplug everything from the PCM&rsquo;s USB port</strong> (sticks, phones, USB adapters) and <strong>switch the audio to the radio</strong>. On a real car, a USB adapter that was still starting up while music played from the hard drive led to Error 3000 at disc 1 (below).</li>
           <li>Start the engine or connect the charger. Switch the PCM on and wait about two minutes until navigation has fully started.</li>
           <li>Insert <strong>disc 1</strong> and confirm the update question. The version screen should read <code id="maps-screen">PCM31 NA 6.24 v6 for 3.xx (1/6)</code><span id="maps-screen-alt"> (or <code>for 4.xx</code> with the 4.xx set)</span>. If it names the other software family, eject the disc: that is the wrong set.</li>
           <li>The PCM restarts once, removes the old map and copies disc 1.</li>
@@ -357,6 +358,7 @@ body::before{content:'';position:fixed;inset:0;background-image:linear-gradient(
           <li>Check it: enter an address and start a route, and open POI search. On 4.76, also zoom the map all the way out. On 3.43, do step 5 first.</li>
         </ol>
         <div class="maps-note">If the PCM refuses a disc, stop and take a photo of the screen. Nothing is removed from the drive until the first disc starts copying.</div>
+        <div class="maps-note"><strong>&ldquo;Error 3000: Unexpected system reset&rdquo;</strong> means the PCM restarted during the copy. Navigation shows no map until the install is finished, which is expected. Confirm the message, unplug anything still in the USB port, then restart the PCM by holding the power knob in until it restarts. When it is up again, insert the <strong>same disc</strong>: it carries on where it stopped. This happened once at disc 1 on a real 4.76 car, and the retry then ran through all six discs.</div>
       </div>
     </div>
 
@@ -2078,7 +2080,7 @@ function mapsRender() {
 
   document.getElementById('maps-status').innerHTML = MAPS.released
     ? '<div class="maps-note green"><strong>Released.</strong> Read every step before you burn anything.</div>'
-    : '<div class="maps-note"><strong>In testing &mdash; not released yet.</strong> Both sets install and work in an emulator of the 3.43 and 4.76 units: address entry, routes and POI search. The 3.xx set has also been installed from DVDs on a real 3.43 unit on the bench: the map draws and a route works (demo mode). The 4.xx set and the 3.43 zoom add-on (step 5) have not run on real hardware yet, so the update downloads are not posted. Porsche&rsquo;s terrain discs and restore sets are posted (below, &ldquo;No map on the PCM&rdquo;).</div>';
+    : '<div class="maps-note"><strong>In testing &mdash; not released yet.</strong> Both sets install and work in an emulator of the 3.43 and 4.76 units: address entry, routes and POI search. The 3.xx set has also been installed from DVDs on a real 3.43 unit on the bench: the map draws and a route works (demo mode). The 4.xx set has been installed from DVDs on a real 4.76 car: all six discs went in and the map draws. Checks of every zoom step, routes and POI search on that car are still to come. The 3.43 zoom add-on (step 5) has not run on real hardware yet, so the update downloads are not posted. Porsche&rsquo;s terrain discs and restore sets are posted (below, &ldquo;No map on the PCM&rdquo;).</div>';
 
   let h = keys.map(mapsSetTable).join('');
   if (!mapsSet) h = '<div class="maps-note">Pick your software version in step 1 to see only your set.</div>' + h;
