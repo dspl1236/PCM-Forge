@@ -1960,14 +1960,16 @@ async function tkBuild() {
 // ===== TAB 5: Maps =====
 // Everything the Maps tab lists comes from this object. Each set is published on its own:
 // set its `released` to true. Its discs are MAPS_DL + set key + '/' + file, the shared discs
-// MAPS_DL + 'shared/' + file, and the set's folder holds README.txt and SHA256SUMS (all six discs).
-// An unreleased set shows "link not posted yet", the shared discs included.
-// The restore sets are posted already (each folder: its discs, the satellite disc, SHA256SUMS, README.txt).
+// MAPS_DL + 'shared/' + file. An unreleased set shows "link not posted yet", the shared discs included.
+// The restore sets are posted already (each folder: its discs and the satellite disc).
+// The discs are on dl.hausofdub.com (R2). Each set's README.txt and SHA256SUMS live in this repo under
+// docs/maps/ (served with this page), in the same folder names, so a text fix is a normal PR.
 const MAPS_DL = 'https://dl.hausofdub.com/PCM/Nav/Maps-NA-2021-2022/';
 const MAPS_RESTORE = 'https://dl.hausofdub.com/PCM/Nav/Maps-NA-Porsche-Restore/';
+const MAPS_DOCS = 'maps/';
 const MAPS_SATELLITE = {file: 'PCM31_WORLD_SATELLITE_1_0_4_RESTORE_D1of1.iso', size: 3337459712};
 const MAPS_TERRAIN = {label: 'Porsche terrain 4.0.2, for 3.43 and 4.76',
-  folder: 'https://dl.hausofdub.com/PCM/Nav/Maps-NA-Porsche-Terrain/', discs: [
+  folder: 'https://dl.hausofdub.com/PCM/Nav/Maps-NA-Porsche-Terrain/', docs: MAPS_DOCS + 'Maps-NA-Porsche-Terrain/', discs: [
   {n: 1, file: 'PCM31_NA_TERRAIN_4_0_2_D1of2.iso', size: 4194365440},
   {n: 2, file: 'PCM31_NA_TERRAIN_4_0_2_D2of2.iso', size: 1202853888}]};
 const MAPS = {
@@ -1982,7 +1984,7 @@ const MAPS = {
         {n: 4, file: 'PCM31_NA624_v6_FOR_SW3XX_D4of6.iso', size: 2929770496}
       ],
       usb: {name: 'USB layout, 3.xx set', size: 16908815222, url: ''},
-      restore: {label: 'Porsche 2012 map restore, for 3.43', folder: MAPS_RESTORE + '3.xx/', discs: [
+      restore: {label: 'Porsche 2012 map restore, for 3.43', folder: MAPS_RESTORE + '3.xx/', docs: MAPS_DOCS + 'Maps-NA-Porsche-Restore/3.xx/', discs: [
         {n: 1, file: 'PCM31_NA_2012_RESTORE_D1of3.iso', size: 4509423616},
         {n: 2, file: 'PCM31_NA_2012_RESTORE_D2of3.iso', size: 4100945920},
         {n: 3, file: 'PCM31_NA_2012_RESTORE_D3of3.iso', size: 4194365440}
@@ -1998,7 +2000,7 @@ const MAPS = {
         {n: 4, file: 'PCM31_NA624_v6_FOR_SW4XX_D4of6.iso', size: 4409888768}
       ],
       usb: {name: 'USB layout, 4.xx set', size: 24501077150, url: ''},
-      restore: {label: 'Porsche 2015 map restore, for 4.76', folder: MAPS_RESTORE + '4.xx/', discs: [
+      restore: {label: 'Porsche 2015 map restore, for 4.76', folder: MAPS_RESTORE + '4.xx/', docs: MAPS_DOCS + 'Maps-NA-Porsche-Restore/4.xx/', discs: [
         {n: 1, file: 'PCM31_NA_2015_RESTORE_D1of5.iso', size: 4182513664},
         {n: 2, file: 'PCM31_NA_2015_RESTORE_D2of5.iso', size: 4591583232},
         {n: 3, file: 'PCM31_NA_2015_RESTORE_D3of5.iso', size: 1845147648},
@@ -2024,6 +2026,10 @@ function mapsOneLink(item) {
   return '<table class="maps-table"><tr><td>' + mapsEsc(item.name) + '</td><td class="num">' + mapsGB(item.size)
        + '</td><td class="num">' + mapsLink(item.url) + '</td></tr></table>';
 }
+function mapsDocLinks(docs) {
+  return '<div class="maps-body"><p><a href="' + mapsEsc(docs + 'README.txt') + '" target="_blank" rel="noopener" style="color:var(--accent)">README</a>'
+       + ' &middot; check each download against the <a href="' + mapsEsc(docs + 'SHA256SUMS') + '" target="_blank" rel="noopener" style="color:var(--accent)">SHA-256 list</a> before burning.</p></div>';
+}
 function mapsRestoreTable(key) {
   return mapsDiscTable(MAPS.sets[key].restore, true);
 }
@@ -2039,8 +2045,7 @@ function mapsDiscTable(r, withSat) {
      + mapsGB(r.discs.reduce((t, d) => t + d.size, 0)) + '</td><td></td></tr>';
   if (withSat) h += row('sat.', MAPS_SATELLITE.file, MAPS_SATELLITE.size);
   h += '</table>';
-  h += '<div class="maps-body"><p><a href="' + mapsEsc(url('README.txt')) + '" target="_blank" rel="noopener" style="color:var(--accent)">README</a>'
-     + ' &middot; check each download against the <a href="' + mapsEsc(url('SHA256SUMS')) + '" target="_blank" rel="noopener" style="color:var(--accent)">SHA-256 list</a> before burning.</p></div>';
+  h += mapsDocLinks(r.docs);
   return h;
 }
 function mapsSetTable(key) {
@@ -2056,9 +2061,7 @@ function mapsSetTable(key) {
        + '</td><td class="num">' + mapsLink(s.released ? folder + encodeURIComponent(d.file) : '') + '</td></tr>';
   });
   h += '<tr><td></td><td style="color:var(--text2)">6 discs</td><td class="num">' + mapsGB(total) + '</td><td></td></tr></table>';
-  if (s.released)
-    h += '<div class="maps-body"><p><a href="' + mapsEsc(own + 'README.txt') + '" target="_blank" rel="noopener" style="color:var(--accent)">README</a>'
-       + ' &middot; check each download against the <a href="' + mapsEsc(own + 'SHA256SUMS') + '" target="_blank" rel="noopener" style="color:var(--accent)">SHA-256 list</a> before burning.</p></div>';
+  if (s.released) h += mapsDocLinks(MAPS_DOCS + 'Maps-NA-2021-2022/' + key + '/');
   return h;
 }
 function mapsPick(key) {

@@ -12,3 +12,6 @@
 # a memory-patch binary bricks the head unit). Belt-and-suspenders over the ext rules.
 **/bin/*    binary
 *.o         binary
+
+# Map set READMEs and SHA-256 lists: served byte for byte, never line-ending-convert.
+docs/maps/** -text
