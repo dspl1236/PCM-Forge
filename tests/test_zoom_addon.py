@@ -119,8 +119,22 @@ class Unit:
         self.split_gdb()
 
     def software(self, size):
+        """size: the PCM3Reload file's size; None: the file cannot be listed (as on real units)."""
+        if size is None:
+            self.exe.unlink(missing_ok=True)
+            return
         with open(self.exe, "wb") as f:
             f.truncate(size)
+
+    def release(self, rel):
+        """The update history's SystemReleaseID (None: no update history)."""
+        uh = self.t / "UpdateHistory"
+        uh.mkdir(exist_ok=True)
+        if rel is None:
+            (uh / "release.cfg").unlink(missing_ok=True)
+        else:
+            (uh / "release.cfg").write_text("VersionName=SystemReleaseID : Version=%s : Type=SYSTEM\n"
+                                            "   VersionName=HeadunitReleaseID :   Version=0114181A : Type=SYSTEM\n" % rel)
 
     def split_gdb(self, on=True):
         for d, f in (("GDB_NA_6_24_0", "AJ031_v36a.gdb"), ("GDB2_NA_6_24_0", "AJ031_v36a.gd2")):
@@ -141,7 +155,7 @@ class Unit:
 
     def run(self, mode, **fakes):
         pre = "".join("%s() { %s; }\n" % (k, v) for k, v in dict(FAKES, **fakes).items())
-        env = dict(os.environ, ZOOM_P=str(self.p), ZOOM_NAV=str(self.nav), ZOOM_EXE=str(self.exe),
+        env = dict(os.environ, ZOOM_P=str(self.p), ZOOM_NAV=str(self.nav), ZOOM_EXE=str(self.exe), ZOOM_UH=str(self.t / "UpdateHistory"),
                    ZOOM_TMP=str(self.tmp), ZOOM_LOG=str(self.tmp / "gd2map.log"))
         script = (self.usb / "scripts" / "zoom_addon.sh").as_posix()
         out = subprocess.run([SH, "-c", pre + '. "$0"', script, str(self.usb), mode],
@@ -222,6 +236,27 @@ def test_update_over_an_older_running_copy_sets_it_aside(unit):
 @pytest.mark.parametrize("size,head", [(SW476, "NOT NEEDED ON 4.xx"), (SW247, "NOT SOFTWARE 3.43")])
 def test_refuses_other_software_and_writes_nothing(unit, size, head):
     unit.software(size)
+    for mode in ("install", "disable", "enable"):
+        assert unit.run(mode) == ("notready", head)
+    assert unit.snapshot() == {}
+
+
+@needs_shell
+def test_real_unit_without_a_listable_pcm3reload_uses_the_update_history(unit):
+    # the 3.43 bench unit (2026-12-12): /HBproject/PCM3Reload links to a file that is gone
+    unit.software(None)
+    unit.release("V3.43")
+    assert unit.run("install") == ("restart", "ZOOM ADD-ON INSTALLED")
+    assert "update history: V3.43" in (unit.usb / "zoom_addon_report.txt").read_text()
+    assert (unit.d / "gd2map").read_bytes() == BIN.read_bytes()
+
+
+@needs_shell
+@pytest.mark.parametrize("rel,head", [("V4.76", "NOT NEEDED ON 4.xx"), ("V2.47", "NOT SOFTWARE 3.43"),
+                                      (None, "NOT SOFTWARE 3.43")])
+def test_update_history_of_other_software_is_refused(unit, rel, head):
+    unit.software(None)
+    unit.release(rel)
     for mode in ("install", "disable", "enable"):
         assert unit.run(mode) == ("notready", head)
     assert unit.snapshot() == {}
