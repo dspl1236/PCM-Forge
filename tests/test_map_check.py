@@ -20,7 +20,7 @@ REPO = Path(__file__).resolve().parents[1]
 MOD = REPO / "modules" / "map-check"
 RUN = MOD / "scripts" / "map_check.sh"
 
-SW343, SW476, SW476_ARB = 22876160, 24682496, 24956928
+SW247, SW343, SW476, SW476_ARB = 22863872, 22876160, 24682496, 24956928
 
 # the unit's /proc/boot/hd: 16 bytes a line, ASCII column from column 56, NUL and space as '.'
 HD_STANDIN = r'''
@@ -246,7 +246,8 @@ def test_stock_343_is_ready_for_the_3xx_set_and_nothing_changes(unit):
 @pytest.mark.parametrize("size,want", [
     (SW476, "READY: use the 4.xx set (this PCM runs software 4.76)"),
     (SW476_ARB, "READY: use the 4.xx set (this PCM runs software 4.76 (Arabic release))"),
-    (15000000, "NOT READY: the software is not 3.43 or 4.76"),
+    (SW247, "READY (emulator only): use the 3.xx set (this PCM runs software 2.47)."),
+    (15000000, "NOT TESTED: software 3.43, PCM3Reload 15000000 bytes. "),
 ])
 def test_software_decides_the_set(unit, size, want):
     unit.software(size)
@@ -257,7 +258,9 @@ def test_software_decides_the_set(unit, size, want):
 @pytest.mark.parametrize("release, want", [
     ("V3.43", "READY: use the 3.xx set (this PCM runs software 3.43)."),
     ("V4.76", "READY: use the 4.xx set (this PCM runs software 4.76)."),
-    ("V2.47", "NOT READY: the software is not 3.43 or 4.76."),
+    ("V2.47", "READY (emulator only): use the 3.xx set (this PCM runs software 2.47)."),
+    ("V4.73", "NOT TESTED: software 4.73. "),
+    ("V1.35", "NOT TESTED: software 1.35. "),
 ])
 def test_update_history_decides_when_the_program_cannot_be_listed(unit, release, want):
     """A real 4.76 unit (958.2, 2026-12-10) listed no PCM3Reload at either path; its
@@ -266,15 +269,14 @@ def test_update_history_decides_when_the_program_cannot_be_listed(unit, release,
     (unit.uh / "release.cfg").write_text(RELEASE_CFG.replace("V3.43", release), encoding="utf-8", newline="\n")
     text, verdict = unit.run()[:2]
     assert verdict.startswith(want)
-    if release != "V2.47":
-        assert "(from the update history)" in text
+    assert "(from the update history)" in text
     assert "PCM3Reload: not listed" in text
 
 
 @needs_shell
 def test_a_listed_program_of_unknown_size_is_not_overruled_by_the_update_history(unit):
     unit.software(12345678)
-    assert unit.run()[1].startswith("NOT READY: the software is not 3.43 or 4.76.")
+    assert unit.run()[1].startswith("NOT TESTED: software 3.43, PCM3Reload 12345678 bytes.")
 
 
 @needs_shell
@@ -290,6 +292,39 @@ def test_not_ready_cases(unit):
     shutil.rmtree(unit.pkgdb)
     assert unit.run()[1].startswith("NOT READY: no navigation drive")
     assert unit.screen == "NOT READY: no navigation drive"
+
+
+@needs_shell
+def test_other_software_is_checked_and_named(unit):
+    """Any software is checked; only 3.43 / 4.76 (and 2.47 in the emulator) are tested."""
+    unit.exe.unlink()
+    cfg = unit.uh / "release.cfg"
+    cfg.write_text(RELEASE_CFG.replace("V3.43", "V4.73"), encoding="utf-8", newline="\n")
+    text, verdict = unit.run()
+    assert "the tested way is to update the PCM to 4.76 with Porsche's update disc first" in verdict
+    assert "NOTE: the map sets are tested on software 3.43 and 4.76 (and 2.47 in the emulator), not on 4.73." in text
+    assert "current map: Porsche North America 2012" in text          # the drive is still checked
+    assert unit.screen == "NOT TESTED: send the report"
+    assert unit.result[:3] == ["notready", "NOT TESTED", "No map set is tested on this software."]
+    cfg.write_text(RELEASE_CFG.replace("V3.43", "V1.35"), encoding="utf-8", newline="\n")
+    verdict = unit.run()[1]
+    assert "neither is known to work on this software" in verdict and "nearest" not in verdict
+    assert "Porsche's update disc takes this unit (PCME01XX0920) to software 2.47" in verdict
+    assert unit.result[3] == "Porsche's disc takes it to 2.47."
+    (unit.uh / "versioninfolist").write_bytes(VERSIONINFOLIST.replace(b"PCME01XX0920", b"PCMG01XX0829"))
+    verdict = unit.run()[1]
+    assert "This unit (PCMG01XX0829) is a 2008 unit: Porsche's update discs stop at 1.35 for it." in verdict
+
+
+@needs_shell
+def test_247_is_ready_in_the_emulator_only(unit):
+    unit.software(SW247)
+    text, verdict = unit.run()
+    assert "NOTE: on software 2.47 the 3.xx set is tested in the emulator only" in text
+    assert unit.screen == "READY: 3.xx set (2.47, untested)"
+    assert unit.result[:3] == ["ok", "READY: 3.xx set (2.47)", "Software 2.47: emulator-tested only."]
+    unit.v6("3", two_file=True)
+    assert unit.run()[1] == "UP TO DATE: the 6.24 update (3.xx set) is installed."
 
 
 @needs_shell
@@ -348,7 +383,7 @@ def test_installed_update_and_wrong_set(unit):
     assert unit.run()[1] == "UP TO DATE: the 6.24 update (4.xx set) is installed."
     unit.software(SW343)                               # 4.xx set on a 3.43 unit: works, so no "install"
     verdict = unit.run()[1]
-    assert verdict.startswith("WRONG SET: the 4.xx set is installed on software 3.43. It works")
+    assert verdict.startswith("WRONG SET: the 4.xx set is installed on software 3.43. On 3.43 it works")
     assert unit.screen == "WRONG SET: see the Maps tab"
 
 
@@ -359,11 +394,11 @@ def test_status_screen_lines_fit(unit):
     lines = re.findall(r'^\s*S="([^"]*)"', text, re.M)
     assert len(lines) >= 14
     for s in lines:
-        assert len(s.replace("$FAM", "4")) <= 36, s
+        assert len(s.replace("$FAM", "4").replace("$SET", "4")) <= 36, s
 
     def worst(s):
         for k, v in (("${MAP#Porsche }", "North America 2015"), ("$SW", "4.76 (Arabic release)"),
-                     ("$FAM", "4"), ("$V6", "4"), ("$BADU", "12"), ("$BADP", "12"),
+                     ("$FAM", "4"), ("$SET", "4"), ("$T", "4.76"), ("$V6", "4"), ("$BADU", "12"), ("$BADP", "12"),
                      ("$PW", "packs"), ("$AR", "are")):
             s = s.replace(k, v)
         assert "$" not in s, s
@@ -556,13 +591,13 @@ def test_only_the_shared_discs_installed_is_an_unfinished_update(unit):
     assert verdict.startswith("MAP PACKS MISSING: the 6.24 update (4.xx set) is installed, but 13 of its packs")
 
 
-def standin_commands(unit, mounted=True, slog_lines=10):
+def standin_commands(unit, mounted=True, slog_lines=10, df=True):
     """df / sloginfo as a real 4.76 answers them, ahead of the unit's own commands."""
     b = unit.t / "bin"
     b.mkdir()
     nav = unit.nav.as_posix()
     cmds = {
-        "df": 'echo "Filesystem 1k-blocks Used Available Use% Mounted on"\n'
+        "df": "" if not df else 'echo "Filesystem 1k-blocks Used Available Use% Mounted on"\n'
               + ('echo "/dev/hd0t79  51383902  22198603  29185299  44%%  %s/"\n' % nav if mounted else "echo \"/dev/fs0p0  1000  1000  0  100%  /\"\n"),
         "sloginfo": "".join('echo "Dec 10 16:%02d:00 3 19 0 hddmounter: mount /mnt/nav line %d"\necho "Dec 10 16:%02d:01 3 19 0 other line"\n'
                             % (i, i, i) for i in range(1, slog_lines + 1))
@@ -708,3 +743,17 @@ def test_europe_pack_table_matches_the_built_sets():
     assert len([r for r in rows if r[0] == "ESH"]) == 13
     assert {r[1] for r in rows if r[0] == "E3"} == {"LIT_ECE_6_36_0_%s" % c for c in "ABCDE"}
     assert {r[4] for r in rows if r[0] == "ESH"} == {"4", "5", "6"}
+
+
+@needs_shell
+def test_europe_on_247_is_not_tested(unit):
+    europe(unit, sw=SW247)
+    assert unit.run()[1].startswith("NOT TESTED: software 2.47.")
+
+
+@needs_shell
+def test_nav_mount_unknown_when_df_gives_no_answer(unit):
+    """df lives on the drive: on software 2.47 in the emulator it gave no answer, which is not "not mounted"."""
+    standin_commands(unit, df=False)
+    text = unit.run()[0]
+    assert "nav mount: not known (df gave no answer); the map folder can be read" in text.splitlines()

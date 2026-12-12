@@ -60,24 +60,39 @@ rep "stick: $U"
 # 1. The size of PCM3Reload identifies the release exactly, when the file can be
 #    listed. On a real 4.76 unit (958.2, 2026-12-10) it could not be, at either path.
 # 2. Only then the update history names the release (SystemReleaseID V3.43 / V4.76).
+#    FAM: 3 / 4 = 3.43 / 4.76 (tested on real units), 2 = 2.47 (the 3.xx set, tested in the
+#    emulator only), 1 = any other software (checked and reported, but no set is tested on it),
+#    0 = unknown. SET = the map set for the software: 3 or 4, empty for 1.xx.
 sz=$(size_of "$EXE")
 [ "$sz" = 0 ] && sz=$(size_of /mnt/ifs_app/HBproject/PCM3Reload)
 REL=$(val SystemReleaseID)
 HOW="program size"
 case $sz in
+  22863872) SW=2.47; FAM=2;;
   22876160) SW=3.43; FAM=3;;
   24682496) SW=4.76; FAM=4;;
   24956928) SW="4.76 (Arabic release)"; FAM=4;;
   0) HOW="update history"
      case $REL in
+       V2.47) SW=2.47; FAM=2;;
        V3.43) SW=3.43; FAM=3;;
        V4.76) SW=4.76; FAM=4;;
        "")    SW="unknown (no update history, PCM3Reload not found)"; FAM=0; HOW="";;
-       *)     SW="other (${REL#V}, not 3.43 or 4.76)"; FAM=1;;
+       *)     SW="${REL#V}"; FAM=1;;
      esac;;
-  *) SW="other ($sz bytes, not 3.43 or 4.76)"; FAM=1;;
+  *) SW="${REL:+${REL#V}, }PCM3Reload $sz bytes"; FAM=1;;
+esac
+SET=""
+case $FAM in
+  2|3) SET=3;;
+  4)   SET=4;;
+  1)   case $REL in V2*|V3*) SET=3;; V4*) SET=4;; esac;;
 esac
 rep "software: $SW${HOW:+ (from the $HOW)}"
+case $FAM in
+  1) rep "NOTE: the map sets are tested on software 3.43 and 4.76 (and 2.47 in the emulator), not on $SW.";;
+  2) rep "NOTE: on software 2.47 the 3.xx set is tested in the emulator only: it installs, and address entry, POI search and routes work. The 3.43 zoom add-on does not run on 2.47, so the map is blank when zoomed out (it drew to the 750 m step).";;
+esac
 rep "update history: SystemReleaseID $REL, HeadunitReleaseID $(val HeadunitReleaseID)"
 if [ "$sz" = 0 ]; then
   rep "PCM3Reload: not listed at $EXE or /mnt/ifs_app/HBproject"
@@ -143,7 +158,10 @@ fi
 case $DFL in
   /dev/hd*) set -- $DFL; NM="mounted from $1"
             if [ -w "$N" ]; then NM="$NM, writable"; else NM="$NM, read-only"; fi;;
-  *)        NM="NOT mounted";;
+  *)        NM="NOT mounted"
+            # df lives on the drive (/mnt/data/tools): no answer at all is not proof of anything
+            [ -z "$(df -k "$N" 2>/dev/null)" ] && NM="not known (df gave no answer)"
+            [ "$NM" != "NOT mounted" ] && [ -d "$N/pkgdb" ] && NM="$NM; the map folder can be read";;
 esac
 rep "nav mount: $NM"
 # the unit's own log (a RAM ring buffer, read once): its newest line gives the time now (the unit's
@@ -204,8 +222,8 @@ if [ $HDD = 1 ]; then
   done
   [ $((H311 + H314 + H324 + HOTH + HE636 + HECE)) = 0 ] && rep "  (no North America or Europe map package)"
   # only the update's shared-disc packages: an update that stopped part way
-  if [ $H324 = 1 ] && [ -z "$V6" ] && [ $FAM -ge 3 ]; then V6=$FAM; MAP="6.24 update (part of it)"; fi
-  if [ $HE636 = 1 ] && [ -z "$E6" ] && [ $FAM -ge 3 ]; then E6=$FAM; EMAP="Europe 6.36 update (part of it)"; fi
+  if [ $H324 = 1 ] && [ -z "$V6" ] && [ -n "$SET" ]; then V6=$SET; MAP="6.24 update (part of it)"; fi
+  if [ $HE636 = 1 ] && [ -z "$E6" ] && [ -n "$SET" ]; then E6=$SET; EMAP="Europe 6.36 update (part of it)"; fi
   [ "$MAP" = none ] && MAP=$EMAP
   rep "current map: $MAP"
 fi
@@ -325,12 +343,12 @@ fix() {   # fix REL DISC
     T)    echo "$RT (disc $2 of 2)";;
     U3|U3G) echo "the 3.xx set again (disc $2 of 6, or its USB stick)";;
     U4)     echo "the 4.xx set again (disc $2 of 6, or its USB stick)";;
-    SH)     echo "the ${V6:-$FAM}.xx set again (disc $2 of 6, or its USB stick)";;
+    SH)     echo "the ${V6:-$SET}.xx set again (disc $2 of 6, or its USB stick)";;
     SAT)    echo "the satellite disc";;
     TE)     echo "Porsche's own Europe map discs (they carry the terrain packs)";;
     E3)     echo "the Europe 3.xx set again (disc $2 of 6)";;
     E4)     echo "the Europe 4.xx set again (disc $2 of 6)";;
-    ESH)    echo "the Europe ${E6:-$FAM}.xx set again (disc $2 of 6)";;
+    ESH)    echo "the Europe ${E6:-$SET}.xx set again (disc $2 of 6)";;
   esac
 }
 
@@ -382,12 +400,12 @@ if [ $HDD = 1 ]; then
     [ $H314 = 1 ] && pkm PCM31_NA_N314_1511_P$p "$R15" BADP
   done
   if [ $H324 = 1 ]; then
-    for p in 1 2 3; do pkm PCM31_NA_N324_${V6:-$FAM}X_P$p "the ${V6:-$FAM}.xx set again" BADU; done
-    for p in 1 2; do pkm PCM31_NA_N324_SH_P$p "the ${V6:-$FAM}.xx set again" BADU; done
+    for p in 1 2 3; do pkm PCM31_NA_N324_${V6:-$SET}X_P$p "the ${V6:-$SET}.xx set again" BADU; done
+    for p in 1 2; do pkm PCM31_NA_N324_SH_P$p "the ${V6:-$SET}.xx set again" BADU; done
   fi
   if [ $HE636 = 1 ]; then
-    for p in 1 2 3; do pkm PCM31_ECE_N636_${E6:-$FAM}X_P$p "the Europe ${E6:-$FAM}.xx set again" BADU; done
-    for p in 1 2 3; do pkm PCM31_ECE_N636_SH_P$p "the Europe ${E6:-$FAM}.xx set again" BADU; done
+    for p in 1 2 3; do pkm PCM31_ECE_N636_${E6:-$SET}X_P$p "the Europe ${E6:-$SET}.xx set again" BADU; done
+    for p in 1 2 3; do pkm PCM31_ECE_N636_SH_P$p "the Europe ${E6:-$SET}.xx set again" BADU; done
   fi
   [ $BADT = 0 ] && TER=1
   if [ $EU = 1 ]; then
@@ -414,82 +432,99 @@ fi
 rep "map activation: not read. If navigation works today it is active; the web app's Backup tab shows its level."
 
 # the Porsche restore set for this software
-case $FAM in 3) RS="$R12";; 4) RS="$R15";; *) RS="the Porsche restore set for this software";; esac
+case $SET in 3) RS="$R12";; 4) RS="$R15";; *) RS="the Porsche restore set for this software";; esac
 
 # --- verdict (first match wins). S = the line for the status screen, at most 36 characters.
 #     H, F1, F2 = the result for the status screen v3 (forge_result): headline <= 23, lines <= 40 ---
 RES=notready; H="NOT READY"; F2="Details: map_check_report.txt"
-ENEED=$NEEDE4; [ $FAM = 3 ] && ENEED=$NEEDE3
+ENEED=$NEEDE4; [ "$SET" = 3 ] && ENEED=$NEEDE3
 if [ $FAM = 0 ]; then
   W="NOT READY: unknown software."
   S="NOT READY: unknown software"; F1="The software could not be read."
-elif [ $FAM = 1 ]; then
-  W="NOT READY: the software is not 3.43 or 4.76. Update the PCM software with Porsche's update disc first."
-  S="NOT READY: update the software first"; F1="Software is not 3.43 or 4.76."; F2="Update the PCM software first."
+elif [ $FAM = 1 ] || { [ $FAM = 2 ] && [ $EU = 1 ]; }; then
+  H="NOT TESTED"
+  if [ -n "$SET" ]; then
+    T=3.43; [ $SET = 4 ] && T=4.76
+    W="NOT TESTED: software $SW. The map sets are tested on 3.43 and 4.76 (2.47 in the emulator). The nearest is the $SET.xx set, but it is not tested on this software: the tested way is to update the PCM to $T with Porsche's update disc first. Please send map_check_report.txt to the project; it helps to test more versions."
+    F2="Tested way: update to $T first."
+  else
+    W="NOT TESTED: software $SW. The map sets are tested on 3.43 and 4.76 (2.47 in the emulator), and neither is known to work on this software."
+    # 1.xx: Porsche's update disc takes 0919/0920 units to 2.47; the 2008 units (0828/0829) stop at 1.35
+    case $REL/$HW in
+      V1*/*0919|V1*/*0920) W="$W Porsche's update disc takes this unit (${HW}) to software 2.47, where the 3.xx set works in the emulator (not yet in a car)."
+                           F2="Porsche's disc takes it to 2.47.";;
+      V1*/*0828|V1*/*0829) W="$W This unit (${HW}) is a 2008 unit: Porsche's update discs stop at 1.35 for it.";;
+    esac
+    W="$W Please send map_check_report.txt to the project; it helps to test more versions."
+  fi
+  S="NOT TESTED: send the report"; F1="No map set is tested on this software."
 elif [ $HDD = 0 ]; then
   W="NOT READY: no navigation drive. Units without a hard drive cannot take a map update."
   S="NOT READY: no navigation drive"; F1="This PCM has no navigation drive."
 elif [ $NOMAPS = 1 ]; then
-  W="NOT READY: no map is installed. Install $RT first, then the $FAM.xx set. ($RS puts Porsche's own map back instead.)"
+  W="NOT READY: no map is installed. Install $RT first, then the $SET.xx set. ($RS puts Porsche's own map back instead.)"
   S="NOT READY: no map installed"; F1="No map is installed."; F2="Install the terrain discs first."
   [ "$REG" != USA ] && W="$W In Europe: install Porsche's own Europe map first; the Europe update builds on its terrain packs."
 elif [ $EU = 1 ] && [ $TER = 0 ]; then
   W="NOT READY: Porsche's Europe terrain packs (Terrain_ECE_4_1_0 A and B) are missing, incomplete or another version. The Europe update needs them. The report lists the terrain folders this drive has."
   S="NOT READY: Europe terrain differs"; F1="The Europe terrain packs differ."
 elif [ $EU = 1 ] && [ "$PMB" -gt 0 ] && [ "$PMB" -lt $ENEED ]; then
-  W="NOT READY: the nav partition has $PMB MB, the Europe $FAM.xx set needs about $ENEED MB."
+  W="NOT READY: the nav partition has $PMB MB, the Europe $SET.xx set needs about $ENEED MB."
   S="NOT READY: nav drive too small"; F1="The nav partition is too small."
-elif [ $EU = 1 ] && [ "$E6" = $FAM ] && [ $BADU -gt 0 ]; then
+elif [ $EU = 1 ] && [ "$E6" = "$SET" ] && [ $BADU -gt 0 ]; then
   PW="packs"; AR="are"; [ $BADU = 1 ] && PW="pack" && AR="is"
-  W="MAP PACKS MISSING: the Europe 6.36 update ($FAM.xx set) is installed, but $BADU of its packs $AR missing or incomplete. Install the Europe $FAM.xx set again."
-  S="MAP PACKS MISSING: see the report"; H="MAP PACKS MISSING"; F1="$BADU map $PW missing or incomplete."; F2="Install the Europe $FAM.xx set again."
-elif [ $EU = 1 ] && [ "$E6" = $FAM ]; then
-  W="UP TO DATE: the Europe 6.36 update ($FAM.xx set) is installed."
-  S="UP TO DATE: Europe 6.36 map"; RES=ok; H="UP TO DATE"; F1="The Europe 6.36 map ($FAM.xx set)."
+  W="MAP PACKS MISSING: the Europe 6.36 update ($SET.xx set) is installed, but $BADU of its packs $AR missing or incomplete. Install the Europe $SET.xx set again."
+  S="MAP PACKS MISSING: see the report"; H="MAP PACKS MISSING"; F1="$BADU map $PW missing or incomplete."; F2="Install the Europe $SET.xx set again."
+elif [ $EU = 1 ] && [ "$E6" = "$SET" ]; then
+  W="UP TO DATE: the Europe 6.36 update ($SET.xx set) is installed."
+  S="UP TO DATE: Europe 6.36 map"; RES=ok; H="UP TO DATE"; F1="The Europe 6.36 map ($SET.xx set)."
 elif [ $EU = 1 ] && [ "$E6" = 3 ]; then
   W="WRONG SET: the Europe 3.xx set is installed, but this PCM runs software $SW. Install the Europe 4.xx set over it."
-  S="WRONG SET: install the 4.xx set"; H="WRONG SET"; F1="The 3.xx set is on a 4.76 PCM."; F2="Install the Europe 4.xx set over it."
+  S="WRONG SET: install the 4.xx set"; H="WRONG SET"; F1="The 3.xx set is on a $SET.xx PCM."; F2="Install the Europe 4.xx set over it."
 elif [ $EU = 1 ] && [ "$E6" = 4 ]; then
   W="WRONG SET: the Europe 4.xx set is installed on software $SW. This combination is not tested: ask on the project's GitHub before changing anything."
-  S="WRONG SET: see the report"; H="WRONG SET"; F1="The 4.xx set is on a 3.43 PCM."; F2="Ask before changing it."
+  S="WRONG SET: see the report"; H="WRONG SET"; F1="The 4.xx set is on a $SET.xx PCM."; F2="Ask before changing it."
 elif [ $EU = 1 ]; then
-  W="READY: the Europe $FAM.xx set fits this PCM (software $SW). The Europe update is still in testing and not released yet."
-  S="READY: Europe $FAM.xx set"; RES=ok; H="READY: Europe $FAM.xx set"; F1="Software $SW."; F2="Map: ${MAP#Porsche }"
+  W="READY: the Europe $SET.xx set fits this PCM (software $SW). The Europe update is still in testing and not released yet."
+  S="READY: Europe $SET.xx set"; RES=ok; H="READY: Europe $SET.xx set"; F1="Software $SW."; F2="Map: ${MAP#Porsche }"
 elif [ "$REG" != USA ]; then
   W="NOT READY: the map region is not North America, and no Porsche Europe map is installed. The updates are for North America and Europe."
   S="NOT READY: not a North America map"; F1="The map region is not North America."
 elif [ $NREL -gt 1 ]; then
-  W="NOT READY: packages of two North America maps are installed. Install $RS, then the $FAM.xx set."
+  W="NOT READY: packages of two North America maps are installed. Install $RS, then the $SET.xx set."
   S="NOT READY: two maps mixed"; F1="Packages of two maps are installed."; F2="Install the restore set first."
 elif [ $TER = 0 ] && [ -n "$V6" ]; then
   W="NOT READY: Porsche's terrain data is missing or incomplete, and the 6.24 update cannot work without it. Install $RT; after the restart the $V6.xx set activates (tested on 3.43). If it does not, install the $V6.xx set again."
   S="NOT READY: terrain data missing"; F1="Porsche's terrain data is missing."; F2="Install the terrain discs."
 elif [ $TER = 0 ]; then
-  W="NOT READY: Porsche's terrain data is missing or incomplete. Install $RT first, then the $FAM.xx set."
+  W="NOT READY: Porsche's terrain data is missing or incomplete. Install $RT first, then the $SET.xx set."
   S="NOT READY: Porsche map data missing"; F1="Porsche's terrain data is missing."; F2="Install the terrain discs first."
-elif NEED=$NEED4; [ $FAM = 3 ] && NEED=$NEED3; [ "$PMB" -gt 0 ] && [ "$PMB" -lt $NEED ]; then
-  W="NOT READY: the nav partition has $PMB MB, the $FAM.xx set needs about $NEED MB."
+elif NEED=$NEED4; [ "$SET" = 3 ] && NEED=$NEED3; [ "$PMB" -gt 0 ] && [ "$PMB" -lt $NEED ]; then
+  W="NOT READY: the nav partition has $PMB MB, the $SET.xx set needs about $NEED MB."
   S="NOT READY: nav drive too small"; F1="The nav partition is too small."
-elif [ "$V6" = $FAM ] && [ $BADU -gt 0 ]; then
+elif [ "$V6" = "$SET" ] && [ $BADU -gt 0 ]; then
   PW="packs"; AR="are"; [ $BADU = 1 ] && PW="pack" && AR="is"
-  W="MAP PACKS MISSING: the 6.24 update ($FAM.xx set) is installed, but $BADU of its packs $AR missing or incomplete. Install the $FAM.xx set again."
-  S="MAP PACKS MISSING: see the report"; H="MAP PACKS MISSING"; F1="$BADU map $PW missing or incomplete."; F2="Install the $FAM.xx set again."
-elif [ "$V6" = $FAM ]; then
-  W="UP TO DATE: the 6.24 update ($FAM.xx set) is installed."
-  S="UP TO DATE: 6.24 map is installed"; RES=ok; H="UP TO DATE"; F1="The 6.24 map ($FAM.xx set) is installed."
+  W="MAP PACKS MISSING: the 6.24 update ($SET.xx set) is installed, but $BADU of its packs $AR missing or incomplete. Install the $SET.xx set again."
+  S="MAP PACKS MISSING: see the report"; H="MAP PACKS MISSING"; F1="$BADU map $PW missing or incomplete."; F2="Install the $SET.xx set again."
+elif [ "$V6" = "$SET" ]; then
+  W="UP TO DATE: the 6.24 update ($SET.xx set) is installed."
+  S="UP TO DATE: 6.24 map is installed"; RES=ok; H="UP TO DATE"; F1="The 6.24 map ($SET.xx set) is installed."
 elif [ "$V6" = 3 ]; then
   W="WRONG SET: the 3.xx set is installed, but this PCM runs software $SW. Install the 4.xx set over it."
-  S="WRONG SET: install the 4.xx set"; H="WRONG SET"; F1="The 3.xx set is on a 4.76 PCM."; F2="Install the 4.xx set over it."
+  S="WRONG SET: install the 4.xx set"; H="WRONG SET"; F1="The 3.xx set is on a $SET.xx PCM."; F2="Install the 4.xx set over it."
 elif [ "$V6" = 4 ]; then
-  W="WRONG SET: the 4.xx set is installed on software $SW. It works, but the map is blank when zoomed out. See 'I installed the wrong set' on the Maps tab before changing anything."
-  S="WRONG SET: see the Maps tab"; H="WRONG SET"; F1="The 4.xx set is on a 3.43 PCM."; F2="See the Maps tab before changing it."
+  W="WRONG SET: the 4.xx set is installed on software $SW. On 3.43 it works, but the map is blank when zoomed out. See 'I installed the wrong set' on the Maps tab before changing anything."
+  S="WRONG SET: see the Maps tab"; H="WRONG SET"; F1="The 4.xx set is on a $SET.xx PCM."; F2="See the Maps tab before changing it."
 elif [ $BADP -gt 0 ]; then
   PW="packs"; AR="are"; [ $BADP = 1 ] && PW="pack" && AR="is"
-  W="NOT READY: $BADP $PW of the Porsche map $AR missing or incomplete. Install $RS first, then the $FAM.xx set."
+  W="NOT READY: $BADP $PW of the Porsche map $AR missing or incomplete. Install $RS first, then the $SET.xx set."
   S="NOT READY: map packs missing"; F1="$BADP Porsche map $PW $AR missing."; F2="Install the restore set first."
+elif [ $FAM = 2 ]; then
+  W="READY (emulator only): use the 3.xx set (this PCM runs software 2.47). In the emulator it installs and address entry, POI search and routes work, but it is not tested in a car yet, and the map is blank when zoomed out (the 3.43 zoom add-on does not run on 2.47). Please send map_check_report.txt to the project."
+  S="READY: 3.xx set (2.47, untested)"; RES=ok; H="READY: 3.xx set (2.47)"; F1="Software 2.47: emulator-tested only."; F2="Map: ${MAP#Porsche }"
 else
-  W="READY: use the $FAM.xx set (this PCM runs software $SW)."
-  S="READY: use the $FAM.xx map set"; RES=ok; H="READY: use $FAM.xx set"; F1="Software $SW."; F2="Map: ${MAP#Porsche }"
+  W="READY: use the $SET.xx set (this PCM runs software $SW)."
+  S="READY: use the $SET.xx map set"; RES=ok; H="READY: use $SET.xx set"; F1="Software $SW."; F2="Map: ${MAP#Porsche }"
 fi
 rep "VERDICT: $W"
 rep "map check: done"
