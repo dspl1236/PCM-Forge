@@ -50,7 +50,7 @@ Full chart, hard drive sizes, SSD swaps, the phone, and which features each vers
 
 Check your version: press **INFO** → **Option** → **Show System Version**.
 
-**Firmware update ISO (v4.76 / v3.43 / v2.47 — all in one):** [hausofdub.com/iso/PCM_NA_20150721.ISO](https://hausofdub.com/iso/PCM_NA_20150721.ISO) — burn to DVD-R (Verbatim recommended, 4x speed). North America region, also confirmed working on ROW units.
+**Firmware update ISO (v4.76 / v3.43 / v2.47 — all in one):** [dl.hausofdub.com/PCM/Update/PCM_NA_20150721.ISO](https://dl.hausofdub.com/PCM/Update/PCM_NA_20150721.ISO) (4.58 GB) — burn to DVD-R (Verbatim recommended, 4x speed). North America region, also confirmed working on ROW units.
 
 **Wiring diagrams:** [hausofdub.com/wireview](https://hausofdub.com/wireview/) — browse by model, year and system. Each sheet shows its connector pinout alongside the drawing, and prints or exports to SVG and PNG. The PCM and gateway connectors this project works against are in [research/CAYENNE_958_PINOUTS.md](research/CAYENNE_958_PINOUTS.md).
 
