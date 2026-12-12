@@ -1958,10 +1958,12 @@ async function tkBuild() {
 }
 
 // ===== TAB 5: Maps =====
-// Everything the Maps tab lists comes from this object. To publish: set each `url`,
-// set `checksums` to the SHA-256 list, then set `released` to true.
-// `released: false` shows the "in testing" banner and "link not posted yet" for empty urls.
+// Everything the Maps tab lists comes from this object. Each set is published on its own:
+// set its `released` to true. Its discs are MAPS_DL + set key + '/' + file, the shared discs
+// MAPS_DL + 'shared/' + file, and the set's folder holds README.txt and SHA256SUMS (all six discs).
+// An unreleased set shows "link not posted yet", the shared discs included.
 // The restore sets are posted already (each folder: its discs, the satellite disc, SHA256SUMS, README.txt).
+const MAPS_DL = 'https://dl.hausofdub.com/PCM/Nav/Maps-NA-2021-2022/';
 const MAPS_RESTORE = 'https://files.hausofdub.com/ISO/PCM3.1/Maps-NA-Porsche-Restore/';
 const MAPS_SATELLITE = {file: 'PCM31_WORLD_SATELLITE_1_0_4_RESTORE_D1of1.iso', size: 3337459712};
 const MAPS_TERRAIN = {label: 'Porsche terrain 4.0.2, for 3.43 and 4.76',
@@ -1969,16 +1971,15 @@ const MAPS_TERRAIN = {label: 'Porsche terrain 4.0.2, for 3.43 and 4.76',
   {n: 1, file: 'PCM31_NA_TERRAIN_4_0_2_D1of2.iso', size: 4194365440},
   {n: 2, file: 'PCM31_NA_TERRAIN_4_0_2_D2of2.iso', size: 1202853888}]};
 const MAPS = {
-  released: false,
-  checksums: '',
   sets: {
     '3xx': {
+      released: false,
       label: '3.xx set', sw: '3.43', installed: '25.6 GB', screen: 'PCM31 NA 6.24 v6 for 3.xx (1/6)',
       discs: [
-        {n: 1, file: 'PCM31_NA624_v6_FOR_SW3XX_D1of6.iso', size: 2147043328, url: ''},
-        {n: 2, file: 'PCM31_NA624_v6_FOR_SW3XX_D2of6.iso', size: 2475866112, url: ''},
-        {n: 3, file: 'PCM31_NA624_v6_FOR_SW3XX_D3of6.iso', size: 2147063808, url: ''},
-        {n: 4, file: 'PCM31_NA624_v6_FOR_SW3XX_D4of6.iso', size: 2929770496, url: ''}
+        {n: 1, file: 'PCM31_NA624_v6_FOR_SW3XX_D1of6.iso', size: 2147043328},
+        {n: 2, file: 'PCM31_NA624_v6_FOR_SW3XX_D2of6.iso', size: 2475866112},
+        {n: 3, file: 'PCM31_NA624_v6_FOR_SW3XX_D3of6.iso', size: 2147063808},
+        {n: 4, file: 'PCM31_NA624_v6_FOR_SW3XX_D4of6.iso', size: 2929770496}
       ],
       usb: {name: 'USB layout, 3.xx set', size: 16908815222, url: ''},
       restore: {label: 'Porsche 2012 map restore, for 3.43', folder: MAPS_RESTORE + '3.xx/', discs: [
@@ -1988,12 +1989,13 @@ const MAPS = {
       ]}
     },
     '4xx': {
+      released: true,
       label: '4.xx set', sw: '4.76', installed: '33.2 GB', screen: 'PCM31 NA 6.24 v6 for 4.xx (1/6)',
       discs: [
-        {n: 1, file: 'PCM31_NA624_v6_FOR_SW4XX_D1of6.iso', size: 4294035456, url: ''},
-        {n: 2, file: 'PCM31_NA624_v6_FOR_SW4XX_D2of6.iso', size: 4294072320, url: ''},
-        {n: 3, file: 'PCM31_NA624_v6_FOR_SW4XX_D3of6.iso', size: 4294031360, url: ''},
-        {n: 4, file: 'PCM31_NA624_v6_FOR_SW4XX_D4of6.iso', size: 4409888768, url: ''}
+        {n: 1, file: 'PCM31_NA624_v6_FOR_SW4XX_D1of6.iso', size: 4294035456},
+        {n: 2, file: 'PCM31_NA624_v6_FOR_SW4XX_D2of6.iso', size: 4294072320},
+        {n: 3, file: 'PCM31_NA624_v6_FOR_SW4XX_D3of6.iso', size: 4294031360},
+        {n: 4, file: 'PCM31_NA624_v6_FOR_SW4XX_D4of6.iso', size: 4409888768}
       ],
       usb: {name: 'USB layout, 4.xx set', size: 24501077150, url: ''},
       restore: {label: 'Porsche 2015 map restore, for 4.76', folder: MAPS_RESTORE + '4.xx/', discs: [
@@ -2006,8 +2008,8 @@ const MAPS = {
     }
   },
   shared: [
-    {n: 5, file: 'PCM31_NA624_v6_SHARED_D5of6.iso', size: 4239140864, url: ''},
-    {n: 6, file: 'PCM31_NA624_v6_SHARED_D6of6.iso', size: 2970374144, url: ''}
+    {n: 5, file: 'PCM31_NA624_v6_SHARED_D5of6.iso', size: 4239140864},
+    {n: 6, file: 'PCM31_NA624_v6_SHARED_D6of6.iso', size: 2970374144}
   ]
 };
 let mapsSet = null;
@@ -2043,15 +2045,20 @@ function mapsDiscTable(r, withSat) {
 }
 function mapsSetTable(key) {
   const s = MAPS.sets[key];
-  const rows = s.discs.concat(MAPS.shared);
-  const total = rows.reduce((t, d) => t + d.size, 0);
-  let h = '<div style="font-weight:600;margin-bottom:6px">' + s.label + ' &mdash; for software ' + s.sw + '</div>'
+  const own = MAPS_DL + key + '/';
+  const rows = s.discs.map(d => [d, own]).concat(MAPS.shared.map(d => [d, MAPS_DL + 'shared/']));
+  const total = rows.reduce((t, r) => t + r[0].size, 0);
+  let h = '<div style="font-weight:600;margin:10px 0 6px">' + s.label + ' &mdash; for software ' + s.sw
+        + (s.released ? '' : ' <span class="maps-wait">(in testing, not posted yet)</span>') + '</div>'
         + '<table class="maps-table"><tr><th>Disc</th><th>File</th><th style="text-align:right">Size</th><th></th></tr>';
-  rows.forEach(d => {
+  rows.forEach(([d, folder]) => {
     h += '<tr><td>' + d.n + '</td><td class="file">' + mapsEsc(d.file) + '</td><td class="num">' + mapsGB(d.size)
-       + '</td><td class="num">' + mapsLink(d.url) + '</td></tr>';
+       + '</td><td class="num">' + mapsLink(s.released ? folder + encodeURIComponent(d.file) : '') + '</td></tr>';
   });
   h += '<tr><td></td><td style="color:var(--text2)">6 discs</td><td class="num">' + mapsGB(total) + '</td><td></td></tr></table>';
+  if (s.released)
+    h += '<div class="maps-body"><p><a href="' + mapsEsc(own + 'README.txt') + '" target="_blank" rel="noopener" style="color:var(--accent)">README</a>'
+       + ' &middot; check each download against the <a href="' + mapsEsc(own + 'SHA256SUMS') + '" target="_blank" rel="noopener" style="color:var(--accent)">SHA-256 list</a> before burning.</p></div>';
   return h;
 }
 function mapsPick(key) {
@@ -2062,15 +2069,12 @@ function mapsRender() {
   const keys = mapsSet ? [mapsSet] : ['3xx', '4xx'];
   ['3xx', '4xx'].forEach(k => document.getElementById('maps-opt-' + k).classList.toggle('on', mapsSet === k));
 
-  document.getElementById('maps-status').innerHTML = MAPS.released
-    ? '<div class="maps-note green"><strong>Released.</strong> Read every step before you burn anything.</div>'
-    : '<div class="maps-note"><strong>In testing &mdash; not released yet.</strong> Both sets work in an emulator of the 3.43 and 4.76 units. On real hardware: the 3.xx set on a 3.43 bench unit (map and a route), and the 4.xx set on a 4.76 car (every zoom step, routes, POI search). The 3.43 zoom add-on (step 5) has not run on a real PCM yet, so the update downloads are not posted. Porsche&rsquo;s terrain discs and restore sets are posted (below, &ldquo;No map on the PCM&rdquo;).</div>';
+  document.getElementById('maps-status').innerHTML =
+    '<div class="maps-note green"><strong>4.xx set (software 4.76): released.</strong> Installed on a real 4.76 car: all six discs, then every zoom step, routes and POI search. Read every step before you burn anything.</div>'
+    + '<div class="maps-note"><strong>3.xx set (software 3.43): in testing.</strong> It installs and routes on a real 3.43 unit, but the 3.43 zoom add-on (step 5) has not run on a real PCM yet, so its downloads are not posted. Porsche&rsquo;s terrain discs and restore sets are posted (below, &ldquo;No map on the PCM&rdquo;).</div>';
 
   let h = keys.map(mapsSetTable).join('');
   if (!mapsSet) h = '<div class="maps-note">Pick your software version in step 1 to see only your set.</div>' + h;
-  h += '<div class="maps-body"><p>' + (MAPS.checksums
-      ? 'Check each download against the <a href="' + mapsEsc(MAPS.checksums) + '" target="_blank" rel="noopener" style="color:var(--accent)">SHA-256 list</a> before burning.'
-      : 'A SHA-256 list for checking the downloads will be posted with the links.') + '</p></div>';
   document.getElementById('maps-downloads').innerHTML = h;
 
   document.getElementById('maps-installed').textContent = mapsSet
