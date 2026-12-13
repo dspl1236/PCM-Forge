@@ -75,7 +75,7 @@ if [ "$MODE" = "remove" ]; then
         *)            M="remove FAILED: $R (see the log)" ;;
     esac
     echo "[..] $M" >> "$LOG"
-    echo "usb-net: $M" > "${USBROOT}/pcm_ran.txt"
+    echo "usb-net: $M" >> "${USBROOT}/pcm_ran.txt"
     sync 2>/dev/null; exit 0
 fi
 if [ -z "$DRVPATH" ]; then echo "[ERR] ${DRV} not found on USB" >> "$LOG"; exit 1; fi
@@ -255,5 +255,5 @@ if [ -n "$BOOT" ]; then
     fi
     echo "[..] $DONE" >> "$LOG"
 fi
-echo "$DONE" > "${USBROOT}/pcm_ran.txt"
+echo "usb-net: $DONE" >> "${USBROOT}/pcm_ran.txt"
 sync 2>/dev/null

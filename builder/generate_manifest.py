@@ -89,6 +89,7 @@ def build_manifest():
         total_bytes += sum(f['size'] for f in files)
 
         manifest['modules'][mod_name] = {
+            'version': mod_meta.get('version', ''),
             'status': mod_meta.get('status', 'alpha'),
             'description': mod_meta.get('description', ''),
             # the card: a short 'for' tag, a few detail lines, and the full notes

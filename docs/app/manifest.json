@@ -15,6 +15,7 @@
   },
   "modules": {
     "flash-backup": {
+      "version": "1.2.0",
       "status": "beta",
       "description": "Copies the PCM's whole flash (system, settings, activations) to the stick in 1-2 minutes. Read-only.",
       "for": "PCM 3.1",
@@ -49,6 +50,7 @@
       ]
     },
     "map-check": {
+      "version": "1.5.1",
       "status": "experimental",
       "description": "Shows which map is installed and which 2021/2022 map set fits this PCM. Changes nothing.",
       "for": "Any software",
@@ -74,11 +76,12 @@
         },
         {
           "path": "scripts/map_check.sh",
-          "size": 34480
+          "size": 34523
         }
       ]
     },
     "online-services": {
+      "version": "1.2.0",
       "status": "beta",
       "description": "Brings back NAVI online search and the online weather, with no phone.",
       "for": "PCM 3.1",
@@ -149,6 +152,7 @@
       ]
     },
     "sysinfo": {
+      "version": "3.4.1",
       "status": "ready",
       "description": "A full diagnostic report of the PCM, for troubleshooting. Takes several minutes.",
       "for": "PCM 3.1",
@@ -170,11 +174,11 @@
       "files": [
         {
           "path": "module.json",
-          "size": 818
+          "size": 819
         },
         {
           "path": "scripts/sysinfo_dump.sh",
-          "size": 33472
+          "size": 33484
         },
         {
           "path": "scripts/sysinfo_run.sh",
@@ -183,6 +187,7 @@
       ]
     },
     "usb-net": {
+      "version": "1.5.1",
       "status": "tested",
       "description": "Gets a USB Ethernet adapter working: network, internet and telnet, for this session or every boot.",
       "for": "PCM 3.1 / MMI 3G+ / RNS-850",
@@ -333,7 +338,7 @@
         },
         {
           "path": "module.json",
-          "size": 8562
+          "size": 8563
         },
         {
           "path": "bin/devn-asix-universal.so",
@@ -361,11 +366,12 @@
         },
         {
           "path": "scripts/usb_net_run.sh",
-          "size": 12896
+          "size": 12907
         }
       ]
     },
     "zoom-addon": {
+      "version": "1.1.0",
       "status": "experimental",
       "description": "Without it, roads disappear when you zoom out past about 2 mi on the new 3.xx map set.",
       "for": "3.43 / 2.47 \u00b7 6.24+ maps",

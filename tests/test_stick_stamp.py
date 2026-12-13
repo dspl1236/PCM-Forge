@@ -85,8 +85,9 @@ def test_the_web_app_writes_the_stamp_on_every_stick():
     assert "getFileHandle(STICK_STAMP_NAME" in html
     assert "usbDownloadStamp(isDiag, feats)" in html
     assert "path: STICK_STAMP_NAME" in html
-    # The Backup tab reads it back.
-    assert "parseStickStamp(await _readFile(stampFile" in html
+    # The Read Stick tab reads it back (tests/test_read_stick.py runs that part).
+    assert "S.stamp=parseStickStamp(texts[STICK_STAMP_NAME])" in html
+    assert "pcm-forge-stick\\.txt" in html
 
 
 @pytest.mark.skipif(NODE is None, reason="node not installed")

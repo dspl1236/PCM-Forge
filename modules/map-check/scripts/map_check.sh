@@ -432,7 +432,7 @@ if [ $HDD = 1 ]; then
   [ $RESTORE = 1 ] && rep "A restore set installs from its disc 1, whichever disc holds the pack."
   [ $TERFIX = 1 ] && rep "The terrain discs install from disc 1, whichever disc holds the pack. They are on the Maps tab of the web app (No map on the PCM)."
 fi
-rep "map activation: not read. If navigation works today it is active; the web app's Backup tab shows its level."
+rep "map activation: not read. If navigation works today it is active; the web app's Read Stick tab shows its level from a diagnostic or System Info stick."
 
 # --- the 3.43 zoom add-on (gd2map) ---
 # Without it, 3.43 reads only the first 2 GB of the two-file 3.xx set's GDB, so the map is blank
