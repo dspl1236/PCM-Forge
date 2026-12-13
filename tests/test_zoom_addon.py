@@ -22,6 +22,7 @@ MOD = REPO / "modules" / "zoom-addon"
 RUN = MOD / "scripts" / "zoom_addon.sh"
 BIN = MOD / "bin" / "gd2map"
 SW343, SW476, SW247 = 22876160, 24682496, 22863872
+SW135 = 22000000      # any other PCM3Reload size
 HOOK = "[ -f /HBpersistence/gd2map/run.sh ] && /proc/boot/ksh /HBpersistence/gd2map/run.sh # gd2map"
 
 
@@ -53,10 +54,12 @@ def test_ver_names_the_shipped_binary():
     assert ver.group(1) == want, "bin/gd2map changed: set VER in zoom_addon.sh to sha256:" + want
 
 
-def test_binary_is_the_bench_proven_sh4_build():
+def test_binary_is_the_fix2_247_sh4_build():
+    # fix2_247: the bench-proven 3.43 size fix (fix_bench2, md5 9c72d5ff...) with a build table
+    # for 3.43 and 2.47; for 3.43 every check and address is the same as fix_bench2's
     data = BIN.read_bytes()
     assert data[:4] == b"\x7fELF" and data[5] == 1 and int.from_bytes(data[18:20], "little") == 42
-    assert hashlib.md5(data).hexdigest() == "9c72d5ffe1c334ad85e9dcf1e5eeafe6"
+    assert hashlib.md5(data).hexdigest() == "c7f43beb335db91216b6d84e6e37213b"
 
 
 def test_module_and_manifest():
@@ -233,7 +236,7 @@ def test_update_over_an_older_running_copy_sets_it_aside(unit):
 
 
 @needs_shell
-@pytest.mark.parametrize("size,head", [(SW476, "NOT NEEDED ON 4.xx"), (SW247, "NOT SOFTWARE 3.43")])
+@pytest.mark.parametrize("size,head", [(SW476, "NOT NEEDED ON 4.xx"), (SW135, "NOT SOFTWARE 3.43")])
 def test_refuses_other_software_and_writes_nothing(unit, size, head):
     unit.software(size)
     for mode in ("install", "disable", "enable"):
@@ -252,7 +255,7 @@ def test_real_unit_without_a_listable_pcm3reload_uses_the_update_history(unit):
 
 
 @needs_shell
-@pytest.mark.parametrize("rel,head", [("V4.76", "NOT NEEDED ON 4.xx"), ("V2.47", "NOT SOFTWARE 3.43"),
+@pytest.mark.parametrize("rel,head", [("V4.76", "NOT NEEDED ON 4.xx"), ("V1.35", "NOT SOFTWARE 3.43"),
                                       (None, "NOT SOFTWARE 3.43")])
 def test_update_history_of_other_software_is_refused(unit, rel, head):
     unit.software(None)
@@ -260,6 +263,24 @@ def test_update_history_of_other_software_is_refused(unit, rel, head):
     for mode in ("install", "disable", "enable"):
         assert unit.run(mode) == ("notready", head)
     assert unit.snapshot() == {}
+
+
+@needs_shell
+@pytest.mark.parametrize("how", ["size", "update history"])
+def test_installs_on_247_as_experimental(unit, how):
+    # 2.47 (experimental, emulator only): by the program size, or on a real unit by the update history
+    if how == "size":
+        unit.software(SW247)
+    else:
+        unit.software(None)
+        unit.release("V2.47")
+    assert unit.run("install") == ("restart", "ZOOM ADD-ON INSTALLED")
+    rep = (unit.usb / "zoom_addon_report.txt").read_text()
+    assert "software: 2.47" in rep and "NOTE: software 2.47 is experimental" in rep
+    assert (unit.d / "gd2map").read_bytes() == BIN.read_bytes()
+    assert unit.hook.read_text().splitlines()[-1] == HOOK
+    assert unit.run("disable")[1] == "ZOOM ADD-ON SWITCHED OFF" and (unit.d / "off").exists()
+    assert unit.run("remove")[1] == "ZOOM ADD-ON REMOVED" and not unit.d.exists()
 
 
 @needs_shell

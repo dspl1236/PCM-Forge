@@ -340,6 +340,10 @@ def test_247_is_ready_in_the_emulator_only(unit):
     assert unit.screen == "READY: 3.xx set (2.47, untested)"
     assert unit.result[:3] == ["ok", "READY: 3.xx set (2.47)", "Software 2.47: emulator-tested only."]
     unit.v6("3", two_file=True)
+    # like 3.43, the two-file set needs the zoom add-on (on 2.47: experimental, emulator only)
+    assert unit.run()[1] == ("ZOOM ADD-ON NEEDED: the 6.24 update (3.xx set) is installed, but the zoom add-on "
+                             "(experimental on 2.47) is not installed, so the map is blank when zoomed out. See the Maps tab.")
+    unit.gd2map(log=GD2MAP_WORKING)
     assert unit.run()[1] == "UP TO DATE: the 6.24 update (3.xx set) is installed."
 
 
@@ -540,7 +544,7 @@ def test_zoom_add_on_on_476_is_a_warning(unit):
     unit.gd2map(log=["gd2map: hook started"])
     text, verdict = unit.run()
     assert verdict == "UP TO DATE: the 6.24 update (4.xx set) is installed."
-    assert "WARNING: the zoom add-on is built for software 3.43 only and must not be on this PCM." in text
+    assert "WARNING: the zoom add-on is built for software 3.43 and 2.47 only and must not be on this PCM." in text
 
 
 @needs_shell
