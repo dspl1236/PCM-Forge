@@ -292,7 +292,7 @@ body::before{content:'';position:fixed;inset:0;background-image:linear-gradient(
       <div class="card-title">North America map update &mdash; 2021/2022</div>
       <div class="maps-body">
         <p>Newer navigation maps for PCM 3.1: the United States, Canada and Mexico, map year 2021/2022 (NAR 6.24). Many PCM 3.1 cars still carry Porsche maps from 2012 to 2015. The data is Audi&rsquo;s MMI 3G release of the same map, converted to the PCM&rsquo;s format with a converter built for this project.</p>
-        <p>It installs from DVD like any Porsche map update: no flashing, and the PCM software is not changed. Software 3.43 needs one small USB install after the discs (step 5).</p>
+        <p>It installs from six DVDs like any Porsche map update, or from one USB stick through the engineering menu: no flashing, and the PCM software is not changed. Software 3.43 needs one small add-on after the map (step 5).</p>
       </div>
       <div id="maps-status"></div>
     </div>
@@ -304,7 +304,7 @@ body::before{content:'';position:fixed;inset:0;background-image:linear-gradient(
         <p>You can also read the software yourself: <strong>INFO</strong> &rarr; <strong>Option</strong> &rarr; <strong>Show System Version</strong>.</p>
       </div>
       <div class="maps-pick">
-        <button class="maps-opt" id="maps-opt-3xx" onclick="mapsPick('3xx')"><b>Software 3.43</b><span>Earlier units (hardware ID with <code>01</code>). Use the 3.xx set, then the USB step.</span></button>
+        <button class="maps-opt" id="maps-opt-3xx" onclick="mapsPick('3xx')"><b>Software 3.43</b><span>Earlier units (hardware ID with <code>01</code>). Use the 3.xx set, then the zoom add-on (step 5).</span></button>
         <button class="maps-opt" id="maps-opt-4xx" onclick="mapsPick('4xx')"><b>Software 4.76</b><span>Later &ldquo;MOPF&rdquo; units (hardware ID with <code>02</code>). Use the 4.xx set.</span></button>
       </div>
       <div class="maps-body">
@@ -320,7 +320,8 @@ body::before{content:'';position:fixed;inset:0;background-image:linear-gradient(
       <div class="card-title">2 &middot; What you need</div>
       <div class="maps-body">
         <ul>
-          <li><strong>Six blank single-layer DVDs</strong> (DVD-R or DVD+R, 4.7 GB) and a DVD burner.</li>
+          <li class="maps-dvd"><strong>Six blank single-layer DVDs</strong> (DVD-R or DVD+R, 4.7 GB) and a DVD burner. Or install from one USB stick: pick it in step 3.</li>
+          <li class="maps-usb"><strong>One USB stick of 32 GB or larger</strong> for the map (it is erased), and the <strong>Engineering</strong> activation on the PCM: the <a href="#" onclick="switchTab('generate');return false" style="color:var(--accent)">Codes</a> tab makes it.</li>
           <li><strong>A USB stick</strong> (FAT32, any size) for the Map Update Check, and on 3.43 for step 5.</li>
           <li><strong>Navigation that works today</strong> with a North America map. If the PCM asks for a map code, the <strong>Codes</strong> tab makes one.</li>
           <li><strong>Porsche&rsquo;s map still on the drive:</strong> the update reuses its terrain data. A blank or replaced drive: see &ldquo;No map on the PCM&rdquo; below.</li>
@@ -331,19 +332,35 @@ body::before{content:'';position:fixed;inset:0;background-image:linear-gradient(
     </div>
 
     <div class="card">
-      <div class="card-title">3 &middot; Download and burn</div>
-      <div id="maps-downloads"></div>
-      <div class="maps-body">
-        <ol>
-          <li>Burn each <code>.iso</code> as a <strong>disc image</strong> (Windows: right-click &rarr; <strong>Burn disc image</strong>), slowly (4x), with <strong>verify</strong> ticked.</li>
-          <li>Number the discs 1 to 6. Discs 5 and 6 are the same for both sets.</li>
-        </ol>
+      <div class="card-title">3 &middot; <span id="maps-step3-title">Download and burn</span></div>
+      <div class="maps-pick">
+        <button class="maps-opt" id="maps-route-dvd" onclick="mapsPickRoute('dvd')"><b>DVDs</b><span>Six discs, inserted one after another like a Porsche map update. No activation needed.</span></button>
+        <button class="maps-opt" id="maps-route-usb" onclick="mapsPickRoute('usb')"><b>USB stick</b><span>One 32 GB stick, started from the engineering menu (needs the Engineering activation). Tested in the emulator, not yet in a car.</span></button>
+      </div>
+      <div class="maps-dvd">
+        <div id="maps-downloads"></div>
+        <div class="maps-body">
+          <ol>
+            <li>Burn each <code>.iso</code> as a <strong>disc image</strong> (Windows: right-click &rarr; <strong>Burn disc image</strong>), slowly (4x), with <strong>verify</strong> ticked.</li>
+            <li>Number the discs 1 to 6. Discs 5 and 6 are the same for both sets.</li>
+          </ol>
+        </div>
+      </div>
+      <div class="maps-usb">
+        <div id="maps-usb"></div>
+        <div class="maps-body">
+          <ol>
+            <li>Write the zip to a USB stick of 32 GB or larger with <strong>balenaEtcher</strong> (it takes the <code>.zip</code> as it is) or <strong>Rufus</strong> (unzip first; if it asks, <strong>DD Image</strong> mode). This erases the stick.</li>
+            <li>Afterwards the stick holds <code>config.nfm</code> and a <code>pkgdb</code> folder, and shows as about 16 GB (3.xx) or 23 GB (4.xx). Do not add or change any files.</li>
+          </ol>
+          <p><a href="maps/Maps-NA-2021-2022/PCM31_NA624_USB_Install_Guide.pdf" target="_blank" rel="noopener" style="color:var(--accent);font-weight:600">Step-by-step guide with screenshots (PDF)</a></p>
+        </div>
       </div>
     </div>
 
     <div class="card">
       <div class="card-title">4 &middot; Install</div>
-      <div class="maps-body">
+      <div class="maps-body maps-dvd">
         <ol>
           <li><strong>Unplug everything from the PCM&rsquo;s USB port</strong> and <strong>switch the audio to the radio</strong>.</li>
           <li>Start the engine or connect the charger. Switch the PCM on and wait about two minutes for navigation to start.</li>
@@ -354,15 +371,28 @@ body::before{content:'';position:fixed;inset:0;background-image:linear-gradient(
         </ol>
         <div class="maps-note"><strong>&ldquo;Error 3000: Unexpected system reset&rdquo;:</strong> the PCM restarted during the copy. Hold the power knob in until the PCM restarts, then insert the <strong>same disc</strong>: it carries on where it stopped. <strong>A disc refused:</strong> stop and take a photo of the screen. Nothing is removed until disc 1 starts copying.</div>
       </div>
+      <div class="maps-body maps-usb">
+        <div class="maps-note red"><strong>The engineering menu can make a PCM unable to start.</strong> On the SoftwareDownload page touch item 01 only. Never touch 04, 06, 07, 08 or 09. If you touch anything else by mistake, press <strong>BACK</strong> and confirm nothing.</div>
+        <ol>
+          <li><strong>Unplug everything from the PCM&rsquo;s USB port</strong> and <strong>switch the audio to the radio</strong>.</li>
+          <li>Start the engine or connect the charger. Switch the PCM on and wait about two minutes for navigation to start.</li>
+          <li>Plug in the stick and wait about 10 seconds. Hold <strong>SOURCE</strong> and press <strong>SOUND</strong>, then touch <strong>SoftwareDownload/</strong> &rarr; <strong>01 Start USB-SoftwareUpdate</strong>.</li>
+          <li>Confirm the warning. The next screen should read <code id="maps-usb-screen">PCM31 NA 6.24 v6 USB 3.xx</code><span id="maps-usb-screen-alt"> (or <code>USB 4.xx</code> with the 4.xx image)</span>: touch <strong>Yes</strong>. If it names the other one, touch <strong>No</strong>: wrong image.</li>
+          <li>The PCM restarts. The radio comes back while the map installs in the background (no progress bar), then the PCM restarts a second time. <strong>Leave the stick in and keep the PCM on</strong> until the success message. If the screen stays black after a restart, press the power knob.</li>
+          <li>Confirm the success message, remove the stick and let navigation finish its first start.</li>
+          <li>Check it: an address and a route, POI search, and zooming all the way out (on 3.43 after step 5).</li>
+        </ol>
+        <div class="maps-note"><strong>Tested in the emulator</strong> on 3.43 and 4.76: the install, address entry, routes, POI search and every zoom step. Not yet run from a stick in a car: please <a href="https://github.com/dspl1236/PCM-Forge/issues" target="_blank" rel="noopener" style="color:var(--accent)">report</a> how it went. Every screen is in the <a href="maps/Maps-NA-2021-2022/PCM31_NA624_USB_Install_Guide.pdf" target="_blank" rel="noopener" style="color:var(--accent)">guide (PDF)</a>.</div>
+      </div>
     </div>
 
     <div class="card">
       <div class="card-title">5 &middot; Software 3.43 (2.47 experimental): the zoom add-on</div>
       <div class="maps-body">
-        <p>3.xx software cannot read the new map&rsquo;s second file by itself, so after the discs a 3.43 unit draws the road map only when zoomed in (out to the 2 mi step); further out it is blank, or satellite imagery if that pack is installed. A small add-on reads it, and after the next restart the map has full detail at every zoom step. 4.76 skips this step.</p>
+        <p>3.xx software cannot read the new map&rsquo;s second file by itself, so after the map install a 3.43 unit draws the road map only when zoomed in (out to the 2 mi step); further out it is blank, or satellite imagery if that pack is installed. A small add-on reads it, and after the next restart the map has full detail at every zoom step. 4.76 skips this step.</p>
         <ol>
           <li>On the <a href="#" onclick="switchTab('toolkit');return false" style="color:var(--accent)">Toolkit</a> tab, build a stick with <strong>3.43 Zoom Add-on</strong>, mode <strong>Install</strong>.</li>
-          <li>With the PCM fully started (after the discs, navigation finished its first start), plug the stick in. The status screen says <strong>RESTART NEEDED</strong>; the report is <code>zoom_addon_report.txt</code> on the stick.</li>
+          <li>With the PCM fully started (after the map install, navigation finished its first start), plug the stick in. The status screen says <strong>RESTART NEEDED</strong>; the report is <code>zoom_addon_report.txt</code> on the stick.</li>
           <li>Pull the stick and restart the PCM: hold <strong>INFO + CAR</strong> together until the screen goes black (the status screen shows this too). Zoom out: the map draws all the way.</li>
         </ol>
         <p>It is the one part that is not a plain map install: it adds a small start-up file to the PCM&rsquo;s memory (/HBpersistence, never the firmware). The same module&rsquo;s <strong>Switch off</strong> and <strong>Remove</strong> undo it; remove it before going back to Porsche&rsquo;s maps. The <strong>Map Update Check</strong> reports whether it is working.</p>
@@ -399,18 +429,6 @@ body::before{content:'';position:fixed;inset:0;background-image:linear-gradient(
           <p><strong>Going back to Porsche&rsquo;s maps:</strong> the restore sets put Porsche&rsquo;s own map back, terrain included: the 2012 map for 3.43 (3 discs), the 2015 map for 4.76 (5 discs). They also work on an empty drive. After an update, let navigation finish its first start before restore disc 1.</p>
           <p>Tested in the emulator only. <strong>&ldquo;Error code 1038&rdquo; at disc 1</strong> (only on a 4.76 PCM with no maps at all): a timing race at start-up, and nothing is written. Confirm the message, eject and insert disc 1 again. If it fails three times in a row, please <a href="https://github.com/dspl1236/PCM-Forge/issues" target="_blank" rel="noopener" style="color:var(--accent)">report it</a>.</p>
           <div id="maps-restore"></div>
-        </details>
-        <details class="maps-more">
-          <summary>Install from a USB stick (advanced)</summary>
-          <p>One stick in place of the six discs, through the engineering menu (needs the <strong>Engineering</strong> activation from the Codes tab). A 3.43 unit still needs step 5.</p>
-          <div class="maps-note red"><strong>The engineering menu can make a PCM unable to start.</strong> On the SoftwareDownload page use item 01 only. Never press 04, 06, 07, 08 or 09.</div>
-          <ol>
-            <li>Format a stick as FAT32, 32 GB or larger (the 3.xx set is 16.9 GB, the 4.xx set 24.5 GB).</li>
-            <li>Copy <code>config.nfm</code> and the <code>pkgdb</code> folder from the set&rsquo;s USB folder to the root of the stick. Nothing else, and no <code>.def</code> files.</li>
-            <li>With the PCM fully started, plug the stick in, press <strong>SOUND + SOURCE</strong> &rarr; <strong>SoftwareDownload</strong> &rarr; <strong>01 Start USB-SoftwareUpdate</strong>.</li>
-            <li>Leave the stick in through the restart, until the success message.</li>
-          </ol>
-          <div id="maps-usb"></div>
         </details>
       </div>
     </div>
@@ -1973,6 +1991,9 @@ async function tkBuild() {
 // The restore sets are posted already (each folder: its discs and the satellite disc).
 // The discs are on dl.hausofdub.com (R2). Each set's README.txt and SHA256SUMS live in this repo under
 // docs/maps/ (served with this page), in the same folder names, so a text fix is a normal PR.
+// Each set's USB image (a zipped raw disk image, written with Etcher or Rufus) sits in the set's R2
+// folder next to its discs; its checksum is docs/maps/Maps-NA-2021-2022/<set>/SHA256SUMS-USB and the
+// guide is docs/maps/Maps-NA-2021-2022/PCM31_NA624_USB_Install_Guide.pdf.
 const MAPS_DL = 'https://dl.hausofdub.com/PCM/Nav/Maps-NA-2021-2022/';
 const MAPS_RESTORE = 'https://dl.hausofdub.com/PCM/Nav/Maps-NA-Porsche-Restore/';
 const MAPS_DOCS = 'maps/';
@@ -1985,14 +2006,14 @@ const MAPS = {
   sets: {
     '3xx': {
       released: true,
-      label: '3.xx set', sw: '3.43', installed: '25.6 GB', screen: 'PCM31 NA 6.24 v6 for 3.xx (1/6)',
+      label: '3.xx set', sw: '3.43', installed: '25.6 GB', screen: 'PCM31 NA 6.24 v6 for 3.xx (1/6)', usbScreen: 'PCM31 NA 6.24 v6 USB 3.xx',
       discs: [
         {n: 1, file: 'PCM31_NA624_v6_FOR_SW3XX_D1of6.iso', size: 2147043328},
         {n: 2, file: 'PCM31_NA624_v6_FOR_SW3XX_D2of6.iso', size: 2475866112},
         {n: 3, file: 'PCM31_NA624_v6_FOR_SW3XX_D3of6.iso', size: 2147063808},
         {n: 4, file: 'PCM31_NA624_v6_FOR_SW3XX_D4of6.iso', size: 2929770496}
       ],
-      usb: {name: 'USB layout, 3.xx set', size: 16908815222, url: ''},
+      usb: {file: 'PCM31_NA624_v6_FOR_SW3XX_USB.zip', size: 11437300496},
       restore: {label: 'Porsche 2012 map restore, for 3.43', folder: MAPS_RESTORE + '3.xx/', docs: MAPS_DOCS + 'Maps-NA-Porsche-Restore/3.xx/', discs: [
         {n: 1, file: 'PCM31_NA_2012_RESTORE_D1of3.iso', size: 4509423616},
         {n: 2, file: 'PCM31_NA_2012_RESTORE_D2of3.iso', size: 4100945920},
@@ -2001,14 +2022,14 @@ const MAPS = {
     },
     '4xx': {
       released: true,
-      label: '4.xx set', sw: '4.76', installed: '33.2 GB', screen: 'PCM31 NA 6.24 v6 for 4.xx (1/6)',
+      label: '4.xx set', sw: '4.76', installed: '33.2 GB', screen: 'PCM31 NA 6.24 v6 for 4.xx (1/6)', usbScreen: 'PCM31 NA 6.24 v6 USB 4.xx',
       discs: [
         {n: 1, file: 'PCM31_NA624_v6_FOR_SW4XX_D1of6.iso', size: 4294035456},
         {n: 2, file: 'PCM31_NA624_v6_FOR_SW4XX_D2of6.iso', size: 4294072320},
         {n: 3, file: 'PCM31_NA624_v6_FOR_SW4XX_D3of6.iso', size: 4294031360},
         {n: 4, file: 'PCM31_NA624_v6_FOR_SW4XX_D4of6.iso', size: 4409888768}
       ],
-      usb: {name: 'USB layout, 4.xx set', size: 24501077150, url: ''},
+      usb: {file: 'PCM31_NA624_v6_FOR_SW4XX_USB.zip', size: 15218255325},
       restore: {label: 'Porsche 2015 map restore, for 4.76', folder: MAPS_RESTORE + '4.xx/', docs: MAPS_DOCS + 'Maps-NA-Porsche-Restore/4.xx/', discs: [
         {n: 1, file: 'PCM31_NA_2015_RESTORE_D1of5.iso', size: 4182513664},
         {n: 2, file: 'PCM31_NA_2015_RESTORE_D2of5.iso', size: 4591583232},
@@ -2024,6 +2045,7 @@ const MAPS = {
   ]
 };
 let mapsSet = null;
+let mapsRoute = 'dvd';   // 'dvd' or 'usb' (step 3); DVDs stay the default until the stick has run in a car
 
 function mapsGB(n) { return (n / 1e9).toFixed(2) + ' GB'; }
 function mapsEsc(s) { return String(s).replace(/[&<>"]/g, c => ({'&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;'}[c])); }
@@ -2031,9 +2053,14 @@ function mapsLink(url) {
   return url ? '<a href="' + mapsEsc(url) + '" target="_blank" rel="noopener">Download</a>'
              : '<span class="maps-wait">link not posted yet</span>';
 }
-function mapsOneLink(item) {
-  return '<table class="maps-table"><tr><td>' + mapsEsc(item.name) + '</td><td class="num">' + mapsGB(item.size)
-       + '</td><td class="num">' + mapsLink(item.url) + '</td></tr></table>';
+function mapsUsbTable(key) {
+  const s = MAPS.sets[key], u = s.usb, docs = MAPS_DOCS + 'Maps-NA-2021-2022/' + key + '/';
+  return '<div style="font-weight:600;margin:10px 0 6px">USB image, ' + s.label + ' &mdash; for software ' + s.sw + '</div>'
+       + '<table class="maps-table"><tr><th>File</th><th style="text-align:right">Size</th><th></th></tr>'
+       + '<tr><td class="file">' + mapsEsc(u.file) + '</td><td class="num">' + mapsGB(u.size) + '</td><td class="num">'
+       + mapsLink(MAPS_DL + key + '/' + encodeURIComponent(u.file)) + '</td></tr></table>'
+       + '<div class="maps-body"><p>Check the zip against its <a href="' + mapsEsc(docs + 'SHA256SUMS-USB')
+       + '" target="_blank" rel="noopener" style="color:var(--accent)">SHA-256</a> before writing it.</p></div>';
 }
 function mapsDocLinks(docs) {
   return '<div class="maps-body"><p><a href="' + mapsEsc(docs + 'README.txt') + '" target="_blank" rel="noopener" style="color:var(--accent)">README</a>'
@@ -2077,9 +2104,18 @@ function mapsPick(key) {
   mapsSet = (mapsSet === key) ? null : key;
   mapsRender();
 }
+function mapsPickRoute(route) {
+  mapsRoute = route;
+  mapsRender();
+}
 function mapsRender() {
   const keys = mapsSet ? [mapsSet] : ['3xx', '4xx'];
   ['3xx', '4xx'].forEach(k => document.getElementById('maps-opt-' + k).classList.toggle('on', mapsSet === k));
+  ['dvd', 'usb'].forEach(r => {
+    document.getElementById('maps-route-' + r).classList.toggle('on', mapsRoute === r);
+    document.querySelectorAll('#tab-maps .maps-' + r).forEach(e => { e.style.display = (mapsRoute === r) ? '' : 'none'; });
+  });
+  document.getElementById('maps-step3-title').textContent = mapsRoute === 'usb' ? 'Download and write the stick' : 'Download and burn';
 
   document.getElementById('maps-status').innerHTML =
     '<div class="maps-note green"><strong>4.xx set (software 4.76): released.</strong> Installed on a real 4.76 car: all six discs, then every zoom step, routes and POI search. Read every step before you burn anything.</div>'
@@ -2096,9 +2132,11 @@ function mapsRender() {
     ? MAPS.sets[mapsSet].screen
     : 'PCM31 NA 6.24 v6 for 3.xx (1/6)';
   document.getElementById('maps-screen-alt').style.display = mapsSet ? 'none' : '';
+  document.getElementById('maps-usb-screen').textContent = mapsSet ? MAPS.sets[mapsSet].usbScreen : MAPS.sets['3xx'].usbScreen;
+  document.getElementById('maps-usb-screen-alt').style.display = mapsSet ? 'none' : '';
   document.getElementById('maps-terrain').innerHTML = mapsDiscTable(MAPS_TERRAIN, false);
   document.getElementById('maps-restore').innerHTML = keys.map(mapsRestoreTable).join('');
-  document.getElementById('maps-usb').innerHTML = keys.map(k => mapsOneLink(MAPS.sets[k].usb)).join('');
+  document.getElementById('maps-usb').innerHTML = keys.map(mapsUsbTable).join('');
 }
 
 // Auto-render toolkit if tab is already active on load
