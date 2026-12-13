@@ -113,37 +113,64 @@ tell it which image to start:
 - **`boot 801c0000`** — start IFS1 directly. The flash is mapped at `0x80000000`, so this
   is flash address `0x1C0000`. This got his unit out of a dark-screen emergency loop.
 - **`boot 80bc0000`** — start the EMERGENCY image, the factory recovery. It brings up
-  the display, the DVD drive, USB and the network, then looks for an update — **on USB
-  first, then a disc in the drive** — reads its `HBUPDATE.DEF`, checks your unit's
-  hardware ID, and flashes it (*"Emergency update successfully finished"*).
+  the display, the DVD drive, USB and the network, then looks for an update (the code
+  checks for a disc in the drive first, then USB), reads its `.def`, checks your unit's
+  hardware ID, and flashes it (*"Emergency update successfully finished"*). Which `.def`
+  it reads is covered at the end of the next section.
 
 *Still to document: where the UART pads are on the DPEC 4.1 board, the baud rate, and
 how to stop the IPL to type the command. If you know, please add it to issue #11.*
 
 ### Updating from a USB stick instead of the disc
 
-What @Auto1 used to reinstall 4.76 on a running unit. Copy these from the update disc
-(`PCM_20150721`, the 4.76 release) to the **root** of a FAT32 stick:
+@Auto1 reinstalled 4.76 on a running unit from a stick. Since then we traced what the
+engineering menu's update items do, and ran stick updates in the emulator (pcm-emu) on
+4.76 and 3.43. *The two-file stick below, with item 01 only, is tested in the emulator,
+not yet on a real unit.*
 
-- the folder for your market, e.g. `PCM31RDW400` (rest of world)
-- `HBUPDATE.DEF` and `pcm_update.disc`
-- the matching `.def`, e.g. `PCM31RDW400.def`
+**The stick.** FAT32 (the PCM can't read NTFS or exFAT). Copy two things from the update
+disc (`PCM_20150721`) to its **root**, unchanged:
 
-Then, in the engineering menu (activate **ENGINEERING**, **SOUND + SOURCE**), open
-**SoftwareDownload**:
+| Software on the unit now | `.def` file | Folder |
+|---|---|---|
+| 4.76 | `PCM31RDW400.def` | `PCM31RDW400` |
+| 3.43 | `PCM31RDW300.def` | `PCM31RDW300` |
 
-- **04 Activate HBUPDATE.def on USB** — choose your market's `.def`. This step matters:
-  the disc's own `HBUPDATE.DEF` lists only the first-generation `01` units (the 2.47
-  release), so a `02` unit (e.g. `PCME02XX1221`) answers *"Wrong update medium!"* until
-  the right `.def` is activated. The PCM keeps the original as `HBUPDATE.def.backup`;
-  **03 Remove HBUPDATE.def from USB** undoes it.
-- **05 Versions of PCME02XX…** — your unit's hardware ID, which the `.def` must list.
-- **01 Start USB-SoftwareUpdate** — runs the update.
+The PCM only looks for the `.def` named for the release it is running. Other releases
+and markets follow the same pattern (e.g. `PCM31RDW200.def` on 2.47, `PCM31ARB400.def`
+on ARB 4.x), but only the two rows above have been run. `HBUPDATE.DEF` and
+`pcm_update.disc` are not needed on a stick; extra files do no harm.
 
-The EMERGENCY image (see `boot 80bc0000` above) also looks for `HBUPDATE.DEF` on USB,
-so keep a stick on which option 04 has already activated your market's `.def`: it is
-what recovers a unit that can no longer reach the menu. *(Unconfirmed: whether copying
-the market `.def` over `HBUPDATE.DEF` by hand does the same — tell us in issue #11.)*
+**On the unit.** Activate **ENGINEERING**, then hold **SOURCE** and press **SOUND**, and
+open **SoftwareDownload**:
+
+1. Wait until the list shows **05 Versions of PCM…** (your unit's hardware ID). Pressed
+   before that, 01 only shows *"Please wait..."*.
+2. **01 Start USB-SoftwareUpdate**, confirm the warning, then confirm *"Update to version …?"*.
+3. Leave the stick in. The PCM restarts twice and ends with *"System successfully updated
+   to version …"*. It only reads the stick, never writes to it.
+
+**You don't need item 04.** All **04 Activate HBUPDATE.def on USB** does is copy the
+`.def` you pick onto the name your release looks for, byte for byte. Picking
+`HBUPDATE.DEF` there on a 4.x unit is a trap: that file lists only the older `01` units
+(1.35/2.47), so the update restarts, finds nothing for your hardware ID and stops with
+*"System update aborted due to error 3000"* (nothing is flashed). **03 Remove
+HBUPDATE.def from USB** renames `HBUPDATE.DEF` to `HBUPDATE.def.backup` and deletes
+`pcm_update.disc`, so the PCM plays the stick as music again. *"Wrong update medium!"*
+comes only from a disc in the drive, never from a stick.
+
+To install a different release than the one running, its `.def` still has to sit under
+the name your current release looks for (that is what 04 does), and it must list your
+hardware ID from item 05. 4.x releases list only `02` units.
+
+**Reinstalling the same version won't repair a damaged image.** The update skips every
+part recorded as already at that version (only the I/O controller and the configuration
+are always rewritten), without checking what is actually in flash.
+
+**For the EMERGENCY image.** It opens the `.def` named by the last update (item 01
+records it), or `HBUPDATE.DEF` on a unit that has never been updated. So a recovery stick
+should carry your `.def` twice: under its own name, and a copy renamed to `HBUPDATE.DEF`.
+*(Read from the code; the emergency image has not been run yet.)*
 
 ## 5. After an update
 
