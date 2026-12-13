@@ -91,6 +91,10 @@ def build_manifest():
         manifest['modules'][mod_name] = {
             'status': mod_meta.get('status', 'alpha'),
             'description': mod_meta.get('description', ''),
+            # the card: a short 'for' tag, a few detail lines, and the full notes
+            'for': mod_meta.get('for', ''),
+            'details': mod_meta.get('details', {}),
+            'notes': mod_meta.get('notes', ''),
             'standalone': mod_meta.get('standalone', True),
             'run_script': mod_meta.get('run_script'),
             'script_dir': mod_meta.get('script_dir'),
