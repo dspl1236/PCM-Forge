@@ -23,6 +23,10 @@ python explorer.py pcm_flash.bin check
 - It takes about **1-2 minutes**. Leave the stick in until the screen says **DONE**; the screen
   shows how many MB are copied.
 - Keep the PCM on until then. A copy cut short by the car switching off has to be started again.
+- The end page says **BACKUP SAVED** when the copy is whole (64 MB), or **FAILED** with the reason:
+  no flash device, a short copy (stick full?), or nine backups already on the stick. A second copy
+  started while one is running stops with **ALREADY RUNNING**. `flash_backup.log` has the details,
+  and the web app's Read Stick tab shows the result.
 - It copies in 1 MB writes with the stick set to `commit=low` for the copy, about 1 MB/s. Without
   `bin/fcopy` it falls back to `cp`, which takes 30-40 minutes.
 

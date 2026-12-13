@@ -206,8 +206,8 @@ prog "5/6 Checking the internet"
     [ -z "$BOOT" ] && echo "This session only: re-insert the stick after a restart (or use an 'every boot' mode)."
 } >> "$LOG" 2>&1
 
-DONE="usb-net done (mode=$MODE, $IFACE)"
-[ -z "$IFACE" ] && DONE="usb-net: NO ADAPTER FOUND -- the adapter has to be plugged in while the stick runs (a USB hub works: adapter + stick together), then run the stick again"
+DONE="done (mode=$MODE, $IFACE)"
+[ -z "$IFACE" ] && DONE="NO ADAPTER FOUND -- the adapter has to be plugged in while the stick runs (a USB hub works: adapter + stick together), then run the stick again"
 if [ -n "$BOOT" ]; then
     # which driver the adapter needs at boot
     DRIVER="$ADAPTER"

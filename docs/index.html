@@ -1105,8 +1105,9 @@ function stickSummary(texts,entries,now,names){
       else if(!stopped){m.cls='stopped';stopped=true}
       else m.cls='notreached';
       m.report=stickModuleReport(id,texts,entries,ran);
-      // A module's own FAILED line wins over the runner's "ok": Flash Backup and the
-      // USB Ethernet boot setup report a failure only in their own log.
+      // A module's own FAILED line wins over the runner's "ok": a module that writes no
+      // result for the runner (Flash Backup before 1.2.1, USB Ethernet) reports a
+      // failure only in its own lines.
       if((m.cls==='ok'||m.cls==='other')&&/\bFAILED\b/.test(m.report.verdict))m.cls='fail';
       // the status screen's headline, when the module wrote no report of its own
       if(!m.report.verdict&&res&&splash[i]&&splash[i].headline)m.report.verdict=splash[i].headline;

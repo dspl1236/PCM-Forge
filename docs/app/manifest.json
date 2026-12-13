@@ -15,7 +15,7 @@
   },
   "modules": {
     "flash-backup": {
-      "version": "1.2.0",
+      "version": "1.2.1",
       "status": "beta",
       "description": "Copies the PCM's whole flash (system, settings, activations) to the stick in 1-2 minutes. Read-only.",
       "for": "PCM 3.1",
@@ -45,7 +45,7 @@
         },
         {
           "path": "scripts/flash_backup.sh",
-          "size": 6930
+          "size": 7839
         }
       ]
     },
@@ -187,7 +187,7 @@
       ]
     },
     "usb-net": {
-      "version": "1.5.1",
+      "version": "1.5.2",
       "status": "tested",
       "description": "Gets a USB Ethernet adapter working: network, internet and telnet, for this session or every boot.",
       "for": "PCM 3.1 / MMI 3G+ / RNS-850",
@@ -366,7 +366,7 @@
         },
         {
           "path": "scripts/usb_net_run.sh",
-          "size": 12907
+          "size": 12890
         }
       ]
     },

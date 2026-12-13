@@ -219,6 +219,8 @@ def test_usb_net_adds_its_line_to_pcm_ran():
     assert not re.search(r'[^>]> "\$\{USBROOT\}/pcm_ran\.txt"', sh)
     assert sh.count('>> "${USBROOT}/pcm_ran.txt"') == 2
     assert 'echo "usb-net: $DONE" >> "${USBROOT}/pcm_ran.txt"' in sh
+    # ...so no message carries the prefix itself ("usb-net: usb-net: ...")
+    assert not [l for l in sh.splitlines() if 'DONE="usb-net' in l]
 
 
 def test_module_texts_name_the_read_stick_tab():

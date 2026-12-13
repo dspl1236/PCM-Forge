@@ -19,6 +19,13 @@ LOG="$USB/flash_backup.log"
 # progress for the status splash (forge_splash v2.1) + a line in pcm_ran.txt
 prog() { echo "$1" > "$TMPD/forge_progress" 2>/dev/null; }
 say()  { echo "$1" >> "$LOG"; echo "  flash-backup: $1" >> "$USB/pcm_ran.txt" 2>/dev/null; }
+# the result for the toolkit's runner (pcm_ran.txt) and its status screen (forge_splash3):
+# line 1 ok / notready / fail, line 2 a headline of at most 23 characters, then lines of
+# at most 40. Without it the runner counts the module as ok, even after a failed copy.
+result() {
+    { echo "$1"; echo "$2"; [ -n "$3" ] && echo "$3"; [ -n "$4" ] && echo "$4"
+      echo "Details: flash_backup.log"; } > "$TMPD/forge_result" 2>/dev/null
+}
 # size of a file without awk/stat: the 5th field of ls -l
 fsize() {
     ls -l "$1" > "$TMPD/.fb_ls" 2>/dev/null || { echo 0; return; }
@@ -36,6 +43,7 @@ prog "0/100 Flash backup: starting"
 if [ ! -e "$DEV" ]; then
     say "FAILED: $DEV not found -- nothing copied"
     prog "100/100 Flash backup FAILED: no $DEV"
+    result fail "FAILED" "The flash device was not found." "Nothing was copied."
     exit 1
 fi
 ls -la "$DEV" >> "$LOG" 2>&1
@@ -48,6 +56,7 @@ if [ -f "$LOCK" ]; then
     OLD=$(cat "$LOCK" 2>/dev/null)
     if [ -n "$OLD" ] && kill -0 "$OLD" 2>/dev/null; then
         say "another Flash Backup is already running (pid $OLD) -- not starting a second copy"
+        result notready "ALREADY RUNNING" "Another copy is still running." "Wait for it, then check the stick."
         exit 0
     fi
 fi
@@ -70,6 +79,7 @@ while [ -e "$OUT" ] && [ $N -le 9 ]; do OUT="$USB/pcm_flash_$N.bin"; N=$((N + 1)
 if [ -e "$OUT" ]; then
     say "FAILED: pcm_flash.bin .. pcm_flash_9.bin already on the stick -- move them off first"
     prog "100/100 Flash backup FAILED: stick already holds 9 backups"
+    result fail "FAILED" "The stick already holds 9 backups." "Move them off, then run it again."
     rm -f "$LOCK"
     exit 1
 fi
@@ -159,11 +169,13 @@ if [ "$RC" -ne 0 ] || [ "$SIZE" != "$FULL" ]; then
     say "FAILED: the copy returned $RC and is $SIZE bytes, not $FULL (stick full?) -- deleted the partial file"
     rm -f "$OUT"
     prog "100/100 Flash backup FAILED (see flash_backup.log)"
+    result fail "FAILED" "The copy is incomplete (stick full?)." "The partial file was deleted."
     rm -f "$LOCK"
     exit 1
 fi
 say "OK: ${OUT##*/} is $SIZE bytes in ${T}s. Check it on a computer: python explorer.py ${OUT##*/} check"
 echo "PRIVACY: this file holds the unit's VIN, activations and coding -- don't post it." >> "$LOG"
 prog "100/100 Flash backup complete"
+result ok "BACKUP SAVED" "${OUT##*/}: 64 MB in ${T}s." "Check it with PCM-Explorer."
 rm -f "$LOCK"
 exit 0
