@@ -335,7 +335,7 @@ body::before{content:'';position:fixed;inset:0;background-image:linear-gradient(
       <div class="card-title">3 &middot; <span id="maps-step3-title">Download and burn</span></div>
       <div class="maps-pick">
         <button class="maps-opt" id="maps-route-dvd" onclick="mapsPickRoute('dvd')"><b>DVDs</b><span>Six discs, inserted one after another like a Porsche map update. No activation needed.</span></button>
-        <button class="maps-opt" id="maps-route-usb" onclick="mapsPickRoute('usb')"><b>USB stick</b><span>One 32 GB stick, started from the engineering menu (needs the Engineering activation). Tested in the emulator, not yet in a car.</span></button>
+        <button class="maps-opt" id="maps-route-usb" onclick="mapsPickRoute('usb')"><b>USB stick</b><span>One 32 GB stick, started from the engineering menu (needs the Engineering activation). Run on a real 4.76 car; a first install from USB not yet timed.</span></button>
       </div>
       <div class="maps-dvd">
         <div id="maps-downloads"></div>
@@ -378,11 +378,11 @@ body::before{content:'';position:fixed;inset:0;background-image:linear-gradient(
           <li>Start the engine or connect the charger. Switch the PCM on and wait about two minutes for navigation to start.</li>
           <li>Plug in the stick and wait about 10 seconds. Hold <strong>SOURCE</strong> and press <strong>SOUND</strong>, then touch <strong>SoftwareDownload/</strong> &rarr; <strong>01 Start USB-SoftwareUpdate</strong>.</li>
           <li>Confirm the warning. The next screen should read <code id="maps-usb-screen">PCM31 NA 6.24 v6 USB 3.xx</code><span id="maps-usb-screen-alt"> (or <code>USB 4.xx</code> with the 4.xx image)</span>: touch <strong>Yes</strong>. If it names the other one, touch <strong>No</strong>: wrong image.</li>
-          <li>The PCM restarts. The radio comes back while the map installs in the background (no progress bar), then the PCM restarts a second time. <strong>Leave the stick in and keep the PCM on</strong> until the success message. If the screen stays black after a restart, press the power knob.</li>
+          <li>The PCM restarts. For about a minute afterwards nothing on the screen mentions the update: leave it, it carries on by itself. The radio comes back while the map installs in the background, then the PCM restarts a second time. <strong>Leave the stick in and keep the PCM on</strong> until the success message. If the screen stays black after a restart, press the power knob.</li>
           <li>Confirm the success message, remove the stick and let navigation finish its first start.</li>
           <li>Check it: an address and a route, POI search, and zooming all the way out (on 3.43 after step 5).</li>
         </ol>
-        <div class="maps-note"><strong>Tested in the emulator</strong> on 3.43 and 4.76: the install, address entry, routes, POI search and every zoom step. Not yet run from a stick in a car: please <a href="https://github.com/dspl1236/PCM-Forge/issues" target="_blank" rel="noopener" style="color:var(--accent)">report</a> how it went. Every screen is in the <a href="maps/Maps-NA-2021-2022/PCM31_NA624_USB_Install_Guide.pdf" target="_blank" rel="noopener" style="color:var(--accent)">guide (PDF)</a>.</div>
+        <div class="maps-note"><strong>Run on a real 4.76 car:</strong> the PCM took the 4.xx stick, restarted twice and showed the success message. That car already had this map from the DVDs, so it had little or nothing to copy; how long a first install from USB takes on a real PCM is not known yet, so keep the car powered the whole time. <strong>Tested in the emulator</strong> on 3.43 and 4.76: the install, address entry, routes, POI search and every zoom step (the 3.xx stick in the emulator only). Please <a href="https://github.com/dspl1236/PCM-Forge/issues" target="_blank" rel="noopener" style="color:var(--accent)">report</a> how it went. Every screen is in the <a href="maps/Maps-NA-2021-2022/PCM31_NA624_USB_Install_Guide.pdf" target="_blank" rel="noopener" style="color:var(--accent)">guide (PDF)</a>.</div>
       </div>
     </div>
 
