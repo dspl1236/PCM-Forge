@@ -118,8 +118,40 @@ tell it which image to start:
   hardware ID, and flashes it (*"Emergency update successfully finished"*). Which `.def`
   it reads is covered at the end of the next section.
 
-*Still to document: where the UART pads are on the DPEC 4.1 board, the baud rate, and
-how to stop the IPL to type the command. If you know, please add it to issue #11.*
+### Connecting to the serial console
+
+The console is on the 10-finger gold **edge connector** on the main board, next to the
+ST10 chip. The fingers are numbered 1 to 10 on both faces: **LS** is the solder side
+(*Lötseite*), **BS** the component side (*Bestückungsseite*).
+
+| Finger | Signal | Connect to |
+|---|---|---|
+| LS 10 | GND | adapter GND |
+| LS 5 | PCM TX | adapter RX |
+| BS 5 | PCM RX | adapter TX (through the switch below) |
+
+- **3.3 V TTL, 57600 baud, 8N1, no flow control.** Leave the adapter's 3.3 V/VCC pin
+  unconnected. A 5 V adapter needs a voltage divider on the line into the PCM's RX
+  (listening alone is safe without one).
+- **Counting:** find LS 10 with a continuity tester to ground. TX is the sixth finger
+  from it (10, 9, 8, 7, 6, 5). BS 5 sits directly behind LS 5 on the other face.
+- A card-edge clip may not make good contact; thin wires soldered to the fingers are
+  more reliable.
+
+**Getting the IPL prompt.** The IPL only waits for commands if the PCM's RX is held at
+GND at power-on; otherwise it boots the images in flash. Wire BS 5 to the middle pin of
+a small changeover (SPDT) switch, with one side to GND and the other to the adapter's
+TX. Power on with the switch at GND, then flip it to TX: the IPL answers with `=>`.
+`help` lists its commands, `scan` lists the images in flash (application IFS at
+`0x801c0000`, EMERGENCY at `0x80bc0000`), and `boot <address>` starts one (above).
+
+**The QNX shell.** Without the GND trick the same line becomes the QNX console once the
+unit is up: wait about a minute after power-on, then press Enter for the prompt. Type
+slowly, or paste with a delay between characters. A long line sent in one go can arrive
+garbled, and a garbled shell line can do something you didn't type (a stray `>` turns
+it into a command that overwrites a file).
+
+Audi's MMI 3G recovery guides describe the same pinout on the same Harman platform.
 
 ### Updating from a USB stick instead of the disc
 
@@ -190,3 +222,5 @@ should carry your `.def` twice: under its own name, and a copy renamed to `HBUPD
 
 - **@Auto1** — the IPL boot commands, the emergency-update route, the engineering-menu
   flash backup, and the first real flash dump our tools were tested on.
+- **umlautian** (Rennlist, "PCM3.1 reboot problem repair attempt") — the console pinout
+  and the RX-to-GND switch that gets the IPL prompt.
