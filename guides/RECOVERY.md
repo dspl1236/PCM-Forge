@@ -215,8 +215,14 @@ should carry your `.def` twice: under its own name, and a copy renamed to `HBUPD
 - **Coding may need redoing.** After @Auto1 moved a unit from 4.73 to 4.76, AUX
   (Bluetooth) and Jukebox were gone — those are coding entries (`Auxiliary_Input`,
   `Bluetooth`, `Mehrausstattung`, `Variantencodierung`), written with PIWIS or a tool
-  that can code the PCM. Activations are not affected: no update module writes the
-  persistence region.
+  that can code the PCM.
+- **An update also rewrites factory files in `/HBpersistence`.** The 4.x application
+  module installs its own copies of `debugTools.sh`, `audiomixer-settings.txt`,
+  `TouchCalib.bin`, the coding defaults (`CVALUE*.CVA`), trace profiles and more.
+  Anything you added to `debugTools.sh` (the start-up script some tools hook into) is
+  gone afterwards, and the touch-screen calibration goes back to the factory file, so
+  put your own changes back after an update. The activation file (`PagSWAct.002`) and
+  the VIN are not on the list: activations survive an update.
 
 ## Credits
 
