@@ -86,8 +86,8 @@ Modular USB toolkit for PCM 3.1 diagnostics and utilities. Select modules and bu
 | **Telnet Enabler** | ⚠️ Removed | Part of USB Ethernet, which starts telnet and the 2323 shell with the network |
 | **IOC Probe** | ⚠️ Removed | A research tool (it writes BAP requests to the IOC channels); kept in `tools/ioc-probe/` |
 
-### Tab 4: Backup
-Upload the `PagSWAct_backup.002` that Diagnostic mode pulls off the PCM to see exactly what's currently activated (and, for the four features above, which setting each has), then add features on top and download a **merged** `PagSWAct.002` — so you keep every existing activation instead of overwriting them.
+### Tab 4: Read Stick
+Pick a stick that has been in the car. Everything is read in the browser; nothing is uploaded. It shows which build made the stick and whether newer modules are out, what ran and what each module reported (and where a run stopped, if the stick was pulled early), and which files on the stick hold your VIN or personal data, with a redacted summary to paste into a GitHub issue. If the stick carries the `PagSWAct_backup.002` that Diagnostic mode (or System Info) pulls off the PCM, it also shows exactly what's activated (and, for the four features above, which setting each has); add features on top and download a **merged** `PagSWAct.002`, so you keep every existing activation instead of overwriting them.
 
 ### Tab 5: Maps
 Guide to the North America 2021/2022 map update for PCM 3.1 units with a hard drive: a first step with the Toolkit's Map Update Check stick, which tells you which of the two sets fits your software (3.43 or 4.76) or why the PCM is not ready, then what you need, the disc-by-disc install, the extra USB step that software 3.43 needs for full detail when zoomed out, known limits, and how to go back to Porsche's maps. **In testing:** the sets install and work in an emulator of both units, but the current build and the 3.43 USB add-on have not run on real hardware yet, so the download links are not posted.
@@ -146,7 +146,7 @@ All of the following were tested on the car and made **no** difference:
 Every stick built by the web app, the offline app or `generate_codes.py` carries a small
 `pcm-forge-stick.txt` at its root: when and by what it was built, what kind of stick it is
 (activation, diagnostic or toolkit) and which features or modules it carries. It never
-holds the VIN or a code. Drop a returned stick's folder on the **Backup** tab, or open it
+holds the VIN or a code. Drop a returned stick's folder on the **Read Stick** tab, or open it
 with **Open returned stick…** in the offline app, and it says which build made the stick, so
 the logs on it can be matched to it. A stick built before this file existed has no such
 line (the offline app says "unknown").

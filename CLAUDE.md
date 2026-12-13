@@ -29,7 +29,7 @@ web app and checks the algorithm against genuine factory codes in
 ## Working with the web app (`docs/index.html`)
 
 Single ~1300-line HTML file: markup, CSS, and JS all inline, no bundler. Five tabs — Activation
-Codes, USB Stick Builder, Toolkit, Backup, Maps (guide + download links, driven by the `MAPS` object). To preview, just open the file in a browser (or
+Codes, USB Stick Builder, Toolkit, Read Stick (reads a returned stick: what ran, the activation backup), Maps (guide + download links, driven by the `MAPS` object). To preview, just open the file in a browser (or
 serve `docs/` with any static file server) — nothing to compile.
 
 **After adding/removing/editing a module in `modules/`, regenerate the manifest:**

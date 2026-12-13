@@ -23,7 +23,7 @@ read-only. The VIN the PCM has stored is on the returned stick, in two places:
 - `pcm_dump_<date>/vin`
 - `pcm_debug_<date>.log`, under `=== VIN ===`
 
-The **Backup** tab (or **Open returned stick…** in the offline app) reads that stick for you. It
+The **Read Stick** tab (or **Open returned stick…** in the offline app) reads that stick for you. It
 shows the stored VIN and the features the PCM already has.
 
 ## 2. Activate with the donor VIN

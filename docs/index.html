@@ -133,6 +133,16 @@ body::before{content:'';position:fixed;inset:0;background-image:linear-gradient(
 .tk-for{font-size:10px;font-weight:600;color:var(--text2);border:1px solid var(--border);padding:2px 6px;border-radius:4px;margin-left:6px;vertical-align:middle;white-space:nowrap}
 .tk-more{background:none;border:0;padding:0;margin-top:6px;font:inherit;font-size:12px;color:var(--accent);cursor:pointer}
 .tk-details{padding:0 16px 14px 46px;font-size:12px;color:var(--text2);line-height:1.55}
+/* Read Stick */
+.rs-label{font-family:var(--mono);font-size:11px;letter-spacing:2px;text-transform:uppercase;color:var(--accent);margin-bottom:10px}
+.rs-state{margin-bottom:6px;line-height:1.55}
+.rs-mod{display:flex;gap:10px;padding:10px 0;border-top:1px solid var(--border);line-height:1.5}
+.rs-ic{flex:0 0 18px;font-weight:700;text-align:center}
+.rs-mod>div{flex:1 1 auto;min-width:0;overflow-wrap:anywhere}
+.rs-sub{font-size:12px;color:var(--text2);margin-top:2px}
+.rs-bad{font-size:12px;color:var(--red);margin-top:2px}
+.rs-priv{margin:6px 0 0 18px;font-size:13px;line-height:1.6}
+.rs-pre{white-space:pre-wrap;overflow-wrap:anywhere;font-family:var(--mono);font-size:11px;line-height:1.5;background:var(--bg);border:1px solid var(--border);border-radius:8px;padding:10px 12px;margin:8px 0 12px;max-height:280px;overflow:auto;color:var(--text)}
 .tk-details div{margin-bottom:4px}
 .tk-details b{color:var(--text)}
 .tk-details a{color:var(--accent)}
@@ -155,7 +165,7 @@ body::before{content:'';position:fixed;inset:0;background-image:linear-gradient(
     <button class="tab active" onclick="switchTab('generate')"><span class="tab-icon">&#9881;</span>Codes</button>
     <button class="tab" onclick="switchTab('usb')"><span class="tab-icon">&#128190;</span>USB stick</button>
     <button class="tab" onclick="switchTab('toolkit')"><span class="tab-icon">&#128295;</span>Toolkit</button>
-    <button class="tab" onclick="switchTab('backup')"><span class="tab-icon">&#128194;</span>Backup</button>
+    <button class="tab" onclick="switchTab('backup')"><span class="tab-icon">&#128194;</span>Read Stick</button>
     <button class="tab" onclick="switchTab('maps')"><span class="tab-icon">&#128506;</span>Maps</button>
   </div>
 
@@ -241,18 +251,20 @@ body::before{content:'';position:fixed;inset:0;background-image:linear-gradient(
   <!-- TAB 3: Toolkit -->
   <div id="tab-backup" class="panel">
     <div class="panel-header">
-      <h2>&#128194; Manage Backup</h2>
+      <h2>&#128194; Read Stick</h2>
       <div class="panel-desc">
-        Drop the diagnostic USB stick (the whole folder) to see which VIN the PCM stores and what's activated, then add features and download a merged file. Just the <code>PagSWAct_backup.002</code> works too.
+        Back from the car? Pick the stick's folder to see what ran and what the PCM reported. If the stick holds an activation backup, you also see the VIN the PCM stores and its features, and can add more. Everything is read here in your browser; nothing is uploaded.
       </div>
     </div>
-    <div style="border:2px dashed var(--border);border-radius:10px;padding:28px;text-align:center;margin-bottom:20px;cursor:pointer;transition:border-color .2s" id="drop-zone" onclick="document.getElementById('file-upload').click()" ondragover="event.preventDefault();this.style.borderColor='var(--accent)'" ondragleave="this.style.borderColor='var(--border)'" ondrop="event.preventDefault();this.style.borderColor='var(--border)';handleBackupDrop(event.dataTransfer)">
+    <div style="border:2px dashed var(--border);border-radius:10px;padding:28px;text-align:center;margin-bottom:20px;cursor:pointer;transition:border-color .2s" id="drop-zone" onclick="document.getElementById('folder-upload').click()" ondragover="event.preventDefault();this.style.borderColor='var(--accent)'" ondragleave="this.style.borderColor='var(--border)'" ondrop="event.preventDefault();this.style.borderColor='var(--border)';handleBackupDrop(event.dataTransfer)">
       <div style="font-size:28px;margin-bottom:8px">&#128194;</div>
-      <div style="color:var(--text2);font-size:14px" id="drop-msg">Drop the diagnostic stick's folder, or <code>PagSWAct_backup.002</code>, here &mdash; or click to browse</div>
-      <input type="file" id="file-upload" accept=".002,.bin,.log" multiple style="display:none" onchange="handleBackupFiles(this.files)">
+      <div style="color:var(--text2);font-size:14px" id="drop-msg">Drop the stick's folder here, or click to pick it</div>
+      <input type="file" id="file-upload" accept=".002,.bin,.log,.txt" multiple style="display:none" onchange="handleBackupFiles(this.files)">
       <input type="file" id="folder-upload" webkitdirectory multiple style="display:none" onchange="handleBackupFiles(this.files)">
       <button class="btn" style="margin-top:12px" onclick="event.stopPropagation();document.getElementById('folder-upload').click()">&#128193; Choose the stick folder&hellip;</button>
+      <div style="margin-top:10px;font-size:12px"><a href="#" style="color:var(--text2)" onclick="event.preventDefault();event.stopPropagation();document.getElementById('file-upload').click()">or open single files (a <code>PagSWAct_backup</code> .002, a report)</a></div>
     </div>
+    <div id="stick-report" style="display:none"></div>
     <div id="backup-info" style="display:none">
       <div id="pcm-identity"></div>
       <div style="font-family:var(--mono);font-size:11px;letter-spacing:2px;text-transform:uppercase;color:var(--accent);margin-bottom:10px">CURRENT FEATURES</div>
@@ -265,6 +277,7 @@ body::before{content:'';position:fixed;inset:0;background-image:linear-gradient(
       </div>
       <div class="sm" id="sm-manage"></div>
     </div>
+    <div id="stick-share" style="display:none;margin-top:24px"></div>
   </div>
 
     <div id="tab-toolkit" class="panel">
@@ -786,8 +799,8 @@ let backupRecords=[];
 // activation code is checked against that -- so this is the VIN codes for
 // this unit must be made for.
 let backupPcm={vin:'',build:'',source:''};
-// The dropped stick's pcm-forge-stick.txt keys (which build made it), or null.
-let backupStamp=null;
+// What the picked stick says (stickSummary), or null.
+let stickSum=null;
 
 const VIN_RE=/^[A-HJ-NPR-Z0-9]{17}$/;
 function vinHashHex(vin){return vinToNumber(vin).toString(16).padStart(8,'0')}
@@ -885,8 +898,10 @@ async function handleBackupFiles(fileList){
     .sort((a,b)=>(rank(b)-rank(a))||(b.lastModified-a.lastModified));
   const vinFile=files.find(f=>base(_fileName(f))==='vin'&&f.size<=64);
   const logs=files.filter(f=>/^(pcm_debug_.*|sysinfo)\.log$/i.test(base(_fileName(f)))).sort((a,b)=>b.lastModified-a.lastModified);
-  const stampFile=files.find(f=>base(_fileName(f))===STICK_STAMP_NAME&&f.size<=4096);
-  const stamp=stampFile?parseStickStamp(await _readFile(stampFile,true)):null;
+  // the stick's own reports (pcm_ran.txt, the stamp, each module's report)
+  const stick=await readStickFiles(files);
+  try{await tkFetchManifest()}catch(e){}
+  const S=stickSummary(stick.texts,stick.entries,stickNow(),TK_NAMES);
   const zone=document.getElementById('drop-zone');
   let recs=null;
   if(backups.length){recs=parseBackup(new Uint8Array(await _readFile(backups[0],false)))}
@@ -900,18 +915,23 @@ async function handleBackupFiles(fileList){
     if(!pcm.vin&&VIN_RE.test(info.vin)){pcm.vin=info.vin;pcm.source=_fileName(logs[0])+' (VIN section)'}
     pcm.build=info.build;
   }
-  if(!recs&&!pcm.vin){zone.style.borderColor='var(--red)';
-    document.getElementById('drop-msg').textContent='Nothing usable found \u2014 drop the diagnostic stick\u2019s folder or a PagSWAct_backup .002 file';return}
-  // A lone vin/log file adds to what is already loaded. A new backup on its
-  // own replaces the backup and forgets the old PCM details, which may have
-  // come from a different stick.
-  if(recs)backupRecords=recs;
-  if(pcm.vin||pcm.build)backupPcm=pcm;
-  else if(recs)backupPcm={vin:'',build:'',source:''};
-  // A whole stick brings its stamp; a new backup or PCM read without one
-  // forgets the old stamp, which belonged to a different stick.
-  if(stamp)backupStamp=stamp;
-  else if(recs||pcm.vin||pcm.build)backupStamp=null;
+  if(!recs&&!pcm.vin&&!S.found){zone.style.borderColor='var(--red)';
+    document.getElementById('drop-msg').textContent='Nothing PCM-Forge wrote is in there \u2014 pick the stick\u2019s top folder (the one with run.sh), or a PagSWAct_backup .002 file';return}
+  if(S.stamp||S.ran){
+    // A whole stick: everything shown comes from it, nothing from an earlier one.
+    backupRecords=recs||[];
+    backupPcm=(pcm.vin||pcm.build)?pcm:{vin:'',build:'',source:''};
+    stickSum=S;
+  }else{
+    // A lone vin/log file adds to what is already loaded. A new backup on its
+    // own replaces the backup and forgets the old PCM details, which may have
+    // come from a different stick.
+    if(recs)backupRecords=recs;
+    if(pcm.vin||pcm.build)backupPcm=pcm;
+    else if(recs)backupPcm={vin:'',build:'',source:''};
+    if(S.found)stickSum=S;
+    else if(recs||pcm.vin||pcm.build)stickSum=null;
+  }
   renderBackup();
 }
 
@@ -929,6 +949,344 @@ async function handleBackupDrop(dt){
   }
   for(const e of items)await walk(e,'',0);
   handleBackupFiles(out);
+}
+
+// ===== Read Stick: what a returned stick says =====
+// Runs in the browser on the files picked; nothing is uploaded. The stick's own
+// report files are read as text; every other file is only listed (path and
+// size), so the page can say what is on it. stickSummary is pure (no DOM), and
+// tests/test_read_stick.py runs it under node: keep it between these markers.
+const STICK_TEXTS=/^(pcm-forge-stick\.txt|pcm_ran\.txt|map_check_report\.txt|zoom_addon_report\.txt|flash_backup\.log|sysinfo\.log|pcm_online\.txt|pcm_usbnet_[^/]+\.txt|forge_splash_last\.txt|pcm_debug_[^/]+\.log)$/;
+const STICK_MARKERS=/^(pcm-forge-stick\.txt|pcm_ran\.txt|copie_scr\.sh|run\.sh)$/;
+const STICK_FLASH_SIZE=67108864;   // pcm_flash.bin: the whole 64 MB NOR
+
+// The stick's top folder within the picked paths: where its stamp, pcm_ran.txt,
+// copie_scr.sh or run.sh is (the shallowest one). Without one, the picked folder.
+function stickRootOf(paths){
+  let root=null;
+  for(const p of paths){
+    const i=p.lastIndexOf('/'),dir=p.slice(0,i+1),name=p.slice(i+1);
+    if(STICK_MARKERS.test(name)&&(root===null||dir.length<root.length))root=dir;
+  }
+  if(root!==null)return root;
+  const first=paths.length&&paths[0].includes('/')?paths[0].split('/')[0]+'/':'';
+  return first&&paths.every(p=>p.startsWith(first))?first:'';
+}
+
+// pcm_ran.txt. A toolkit stick: "PCM-Forge Toolkit: a, b", each module's own
+// progress lines ("  sysinfo: 3. Disk Space", "zoom-addon: ..."), the runner's
+// "[N] Title: result", and "PCM-Forge Toolkit done" once the whole run ended.
+// An activation stick: "PCM-Forge done". A diagnostic stick: "PCM-Forge diag
+// starting", then "PCM-Forge diag done".
+function parsePcmRan(text){
+  const out={kind:'',ids:[],results:{},steps:{},other:[],done:false};
+  for(const raw of String(text||'').split(/\r?\n/)){
+    const l=raw.replace(/\s+$/,'');if(!l.trim())continue;
+    let m;
+    if((m=/^PCM-Forge Toolkit: (.*)$/.exec(l))){out.kind='toolkit';out.ids=m[1].split(/,\s*/).filter(Boolean);continue}
+    if(l==='PCM-Forge Toolkit done'){out.kind='toolkit';out.done=true;continue}
+    if(l==='PCM-Forge done'){out.kind='activation';out.done=true;continue}
+    if((m=/^PCM-Forge diag (starting|done)$/.exec(l))){out.kind='diagnostic';out.done=m[1]==='done';continue}
+    if((m=/^\[(\d+)\] (.*?): (.*)$/.exec(l))){out.kind=out.kind||'toolkit';out.results[m[1]]={title:m[2],res:m[3]};continue}
+    if((m=/^\s*(flash-backup|sysinfo|zoom-addon|online-services|usb-net|map-check): (.*)$/.exec(l))){
+      (out.steps[m[1]]=out.steps[m[1]]||[]).push(m[2]);continue}
+    out.other.push(l.trim());
+  }
+  return out;
+}
+
+// forge_splash_last.txt (the status screen's log): "result of module N (Title): res | headline".
+function parseSplashResults(text){
+  const out={};
+  for(const l of String(text||'').split(/\r?\n/)){
+    const m=/result of module (\d+) \((.*?)\): (\S+)(?: \| (.*))?$/.exec(l);
+    if(m)out[m[1]]={title:m[2],res:m[3],headline:(m[4]||'').trim()};
+  }
+  return out;
+}
+
+// The first word of a module's result: ok, restart (done, after a restart),
+// notready (nothing done, the report says why), fail, skip / "not run (needs X)".
+function stickResClass(res){
+  if(/^ok\b/.test(res))return 'ok';
+  if(/^restart\b/.test(res))return 'restart';
+  if(/^fail/.test(res))return 'fail';
+  if(/^notready\b/.test(res))return 'notready';
+  if(/^(skip|not run)/.test(res))return 'skip';
+  return 'other';
+}
+
+// The pcm-forge-stick.txt module list: "map-check 1.5.1, zoom-addon 1.1.0"
+// (a stick built before 2026-12-14 has the names only).
+function stickItems(stamp){
+  const s=stamp&&stamp.modules;
+  if(!s||s==='-')return [];
+  return s.split(/,\s*/).filter(Boolean).map(x=>{const m=/^(\S+)(?: (\S+))?$/.exec(x.trim());return m?{id:m[1],ver:m[2]||''}:{id:x.trim(),ver:''}});
+}
+
+// What a module's own report says: its verdict, a few useful lines, and problems.
+function stickModuleReport(id,texts,entries,ran){
+  const r={verdict:'',lines:[],problems:[],file:''};
+  const lastMatch=(t,re)=>{let v='';for(const l of String(t||'').split(/\r?\n/)){const m=re.exec(l.replace(/\s+$/,''));if(m)v=m[1].trim()}return v};
+  const steps=(ran&&ran.steps[id])||[];
+  if(id==='map-check'&&texts['map_check_report.txt']!=null){
+    const t=texts['map_check_report.txt'];r.file='map_check_report.txt';
+    r.verdict=lastMatch(t,/^VERDICT: (.*)$/);
+    const sw=lastMatch(t,/^software: (.*)$/);if(sw)r.lines.push('software '+sw);
+    const map=lastMatch(t,/^current map: (.*)$/);if(map)r.lines.push('map installed: '+map);
+    if(!/^map check: done\s*$/m.test(t))r.problems.push('The report stops early: the check did not finish.');
+  }
+  if(id==='zoom-addon'&&texts['zoom_addon_report.txt']!=null){
+    const t=texts['zoom_addon_report.txt'];r.file='zoom_addon_report.txt';
+    r.verdict=lastMatch(t,/^RESULT: (.*)$/);
+    const sw=lastMatch(t,/^software: (\S+)/);if(sw)r.lines.push('software '+sw);
+    if(!r.verdict)r.problems.push('The report has no RESULT line: the add-on step did not finish.');
+  }
+  if(id==='flash-backup'){
+    if(texts['flash_backup.log']!=null){r.file='flash_backup.log';r.verdict=lastMatch(texts['flash_backup.log'],/^((?:OK|FAILED):.*)$/)}
+    if(!r.verdict&&steps.length)r.verdict=steps[steps.length-1];
+    for(const e of entries.filter(e=>/^pcm_flash(_\d)?\.bin$/.test(e.rel))){
+      if(e.size===STICK_FLASH_SIZE)r.lines.push(e.rel+': 64 MB, the full size. Check it on a computer with PCM-Explorer: python explorer.py '+e.rel+' check');
+      else r.problems.push(e.rel+' is '+e.size+' bytes, not 64 MB: it is not a whole copy. Do not restore from it.');
+    }
+  }
+  if(id==='sysinfo'&&texts['sysinfo.log']!=null){
+    const t=texts['sysinfo.log'];r.file='sysinfo.log';
+    if(/=== END OF REPORT/.test(t))r.verdict='The report is complete.';
+    else{const s=lastMatch(t,/^--- (.+?) ---$/);
+      r.problems.push(s?'The report stops in section '+s+': the run was cut short. Run it again and wait for DONE.':'The report stops before its first section.')}
+    if(/\*\*\* BACKUP INCOMPLETE/.test(t))r.problems.push('The /HBpersistence copy was incomplete (stick full?) and was removed.');
+    else{const b=lastMatch(t,/backup OK: (\d+ files)/);if(b)r.lines.push('/HBpersistence copy: '+b)}
+  }
+  if(id==='online-services'){
+    if(steps.length)r.verdict=steps[steps.length-1];
+    if(texts['pcm_online.txt']!=null){r.file='pcm_online.txt';
+      for(const l of texts['pcm_online.txt'].split(/\r?\n/))if(/^\[ERR\]|FAILED/.test(l))r.problems.push(l.trim())}
+  }
+  if(id==='usb-net'){
+    if(steps.length)r.verdict=steps[steps.length-1];
+    const logs=Object.keys(texts).filter(k=>/^pcm_usbnet_/.test(k)).sort();
+    if(logs.length){const t=texts[logs[logs.length-1]];r.file=logs[logs.length-1];
+      if(!r.verdict)r.verdict=lastMatch(t,/^\[\.\.\] (.*)$/);
+      for(const l of t.split(/\r?\n/))if(/^\[ERR\]/.test(l))r.problems.push(l.trim())}
+  }
+  return r;
+}
+
+// Everything the page shows about a stick, from { relPath: text } of the report
+// files, [{rel, size}] of every file, what the site has now ({versions, generated})
+// and the module titles. found: false when nothing PCM-Forge wrote is there.
+function stickSummary(texts,entries,now,names){
+  now=now||{};names=names||{};
+  const S={found:false,stamp:null,kind:'',items:[],updates:[],older:false,ran:null,state:'',modules:[],private:[],backups:[]};
+  const has=re=>entries.some(e=>re.test(e.rel));
+  if(texts[STICK_STAMP_NAME]!=null)S.stamp=parseStickStamp(texts[STICK_STAMP_NAME]);
+  const ran=texts['pcm_ran.txt']!=null?parsePcmRan(texts['pcm_ran.txt']):null;
+  S.ran=ran;
+  S.kind=(S.stamp&&S.stamp.kind)||(ran&&ran.kind)||'';
+  if(S.kind==='toolkit'&&S.stamp){
+    S.items=stickItems(S.stamp);
+    const v=now.versions||{};
+    for(const it of S.items)if(it.ver&&v[it.id]&&it.ver!==v[it.id])S.updates.push({id:it.id,was:it.ver,now:v[it.id]});
+    const built=(S.stamp.built||'').slice(0,10);
+    if(!S.items.some(i=>i.ver)&&now.generated&&built&&built<now.generated)S.older=true;
+  }
+  if(S.kind==='toolkit'){
+    const ids=ran&&ran.ids.length?ran.ids:S.items.map(i=>i.id);
+    const splash=parseSplashResults(texts['forge_splash_last.txt']);
+    const n=Math.max(ids.length,0,...Object.keys(ran?ran.results:{}).map(Number));
+    let stopped=false;
+    for(let i=1;i<=n;i++){
+      const id=ids[i-1]||'',res=ran&&ran.results[i];
+      const m={n:i,id,title:names[id]||(res&&res.title)||id||'module '+i,res:res?res.res:'',cls:'',report:null};
+      if(res)m.cls=stickResClass(res.res);
+      else if(!ran)m.cls='notrun';
+      else if(ran.done)m.cls='other';
+      else if(!stopped){m.cls='stopped';stopped=true}
+      else m.cls='notreached';
+      m.report=stickModuleReport(id,texts,entries,ran);
+      // A module's own FAILED line wins over the runner's "ok": Flash Backup and the
+      // USB Ethernet boot setup report a failure only in their own log.
+      if((m.cls==='ok'||m.cls==='other')&&/\bFAILED\b/.test(m.report.verdict))m.cls='fail';
+      // the status screen's headline, when the module wrote no report of its own
+      if(!m.report.verdict&&res&&splash[i]&&splash[i].headline)m.report.verdict=splash[i].headline;
+      S.modules.push(m);
+    }
+    S.state=!ran?'notrun':ran.done?'done':'stopped';
+  }else if(S.kind==='activation'){
+    S.state=ran&&ran.done?'done':has(/^PagSWAct_backup[^/]*\.002$/)?'stopped':'notrun';
+  }else if(S.kind==='diagnostic'){
+    S.state=ran&&ran.done?'done':(ran||has(/^pcm_debug_[^/]+\.log$/))?'stopped':'notrun';
+  }else{
+    // single report files, or a stick that lost its pcm_ran.txt: show each report found
+    for(const id of ['map-check','zoom-addon','flash-backup','sysinfo','online-services','usb-net']){
+      const r=stickModuleReport(id,texts,entries,ran);
+      if(r.file||r.verdict||r.lines.length||r.problems.length)
+        S.modules.push({n:S.modules.length+1,id,title:names[id]||id,res:'',cls:'other',report:r});
+    }
+  }
+  S.backups=entries.filter(e=>/^PagSWAct_backup[^/]*\.002$/.test(e.rel)).map(e=>e.rel).sort();
+  // files that hold the VIN, codes, keys or personal data
+  const P=(re,label,what)=>{const hit=entries.filter(e=>re.test(e.rel)).map(e=>e.rel).sort();
+    if(hit.length)S.private.push({label:label||hit.join(', '),what})};
+  P(/^pcm_flash(_\d)?\.bin$/,'','the whole flash: your VIN and the unit’s keys. Keep it safe for a restore.');
+  P(/^PagSWAct[^/]*\.(002|bin)$/,'','activation codes, made for your VIN.');
+  P(/^sysinfo\.log$/,'sysinfo.log','your VIN (section 11).');
+  P(/^sysinfo_dump\//,'sysinfo_dump/','your VIN, activation codes, trip log, saved destinations, paired phones and phonebook.');
+  P(/^HBpersistence_backup\//,'HBpersistence_backup/','a full copy of the PCM’s settings: VIN, paired phones, destinations.');
+  P(/^pcm_dump_[^/]+\//,'pcm_dump_…/','your VIN and activation codes.');
+  P(/^pcm_debug_[^/]+\.log$/,'','your VIN and activation codes.');
+  P(/^pcm_usbnet_[^/]+\.txt$/,'','your adapter’s MAC address and network addresses.');
+  S.found=!!(S.stamp||ran||S.modules.length||S.private.length||Object.keys(texts).length);
+  return S;
+}
+
+// For a GitHub issue: no VINs, activation codes, keys, MAC or IP addresses, or unit IDs.
+function redactStickShare(text){
+  return String(text||'')
+    .replace(/\b(?=[A-HJ-NPR-Z0-9]*\d)(?=[A-HJ-NPR-Z0-9]*[A-HJ-NPR-Z])[A-HJ-NPR-Z0-9]{17}\b/g,'<VIN>')
+    .replace(/\b[0-9a-fA-F]{64}\b/g,'<key>')
+    .replace(/\b[0-9a-fA-F]{16}\b/g,'<code>')
+    .replace(/\b(?:[0-9A-Fa-f]{2}[:-]){5}[0-9A-Fa-f]{2}\b/g,'<MAC>')
+    .replace(/\b(?:\d{1,3}\.){3}\d{1,3}\b/g,'<IP>')
+    .replace(/\b(hardware ID|serial(?: number)?|unit ID)(\s*[:=]\s*)\S+/gi,'$1$2<hidden>');
+}
+
+const STICK_WORD={ok:'OK',restart:'done, after a restart',fail:'FAILED',notready:'nothing done',skip:'not run',
+  stopped:'did not finish',notreached:'not reached',notrun:'not run yet',other:''};
+const STICK_STATE={done:'finished',stopped:'did not finish (the stick was pulled or the PCM restarted)',
+  notrun:'no pcm_ran.txt: not run in a car yet'};
+
+// The summary to paste into an issue: results only, redacted. extra: {build, features}.
+function stickShareText(S,extra){
+  const out=['PCM-Forge stick check (Read Stick tab)'];
+  if(S.stamp)out.push('Stick: '+(S.stamp.kind||'?')+', built '+(S.stamp.built||'?')+' by '+(S.stamp.builder||'?')
+    +'; '+(S.stamp.kind==='toolkit'?'modules':'features')+': '+((S.stamp.modules||S.stamp.features)||'-'));
+  else out.push('Stick: no pcm-forge-stick.txt (built before December 2026, or by hand)');
+  if(S.updates.length)out.push('Newer modules out since: '+S.updates.map(u=>u.id+' '+u.was+' -> '+u.now).join(', '));
+  if(S.state)out.push('Run: '+STICK_STATE[S.state]);
+  for(const m of S.modules){
+    const r=m.report||{lines:[],problems:[]};
+    const word=(m.cls==='skip'||m.cls==='other'?m.res:STICK_WORD[m.cls])||m.res||'-';
+    out.push('  ['+m.n+'] '+m.title+': '+word+(r.verdict?' | '+r.verdict:''));
+    for(const l of r.lines)out.push('      '+l);
+    for(const p of r.problems)out.push('      ! '+p);
+  }
+  if(extra&&extra.build)out.push('PCM software build: '+extra.build);
+  if(extra&&extra.features)out.push('Activation backup: '+extra.features);
+  return redactStickShare(out.join('\n'))+'\n';
+}
+// ===== end Read Stick (pure) =====
+
+// The picked files -> { texts: {rel: text} for the report files, entries: [{rel, size}] }.
+async function readStickFiles(files){
+  const paths=files.map(f=>_fileName(f));
+  const root=stickRootOf(paths);
+  const texts={},entries=[];
+  for(let i=0;i<files.length&&entries.length<20000;i++){
+    const p=paths[i];
+    if(root&&!p.startsWith(root))continue;
+    const rel=p.slice(root.length);
+    if(/^System Volume Information\//i.test(rel))continue;
+    entries.push({rel,size:files[i].size});
+    if(STICK_TEXTS.test(rel)&&files[i].size<=8*1024*1024)texts[rel]=await _readFile(files[i],true);
+  }
+  return {texts,entries};
+}
+// What the site has now, for "a newer module is out".
+function stickNow(){
+  const m=tkManifest;
+  if(!m||!m.modules)return {};
+  const versions={};
+  for(const k of Object.keys(m.modules))if(m.modules[k].version)versions[k]=m.modules[k].version;
+  return {versions,generated:m.generated||''};
+}
+function stickDropMsg(){
+  const parts=[];
+  const S=stickSum;
+  if(S&&S.kind)parts.push(S.kind+' stick');
+  else if(S&&S.found)parts.push('stick reports');
+  if(S&&S.modules.length)parts.push(S.modules.length+' module'+(S.modules.length>1?'s':''));
+  if(backupRecords.length)parts.push('activation backup with '+backupRecords.length+' features');
+  if(backupPcm.vin)parts.push('the PCM’s VIN');
+  return parts.length?'Read: '+parts.join(' · ')+'. Pick another folder to read a different stick.':'Drop the stick’s folder here, or click to pick it';
+}
+function stickExtra(){
+  const feats=backupRecords.map(r=>{const f=FEAT_SWMAP[r.key]||FEAT_SWONLY[r.sw];
+    return (f?f.nm:'0x'+r.sw.toString(16).padStart(4,'0'))+(r.active?'':' (inactive)')});
+  return {build:backupPcm.build||'',features:backupRecords.length?backupRecords.length+' features: '+feats.join(', '):''};
+}
+
+function renderStick(){
+  const box=document.getElementById('stick-report'),sh=document.getElementById('stick-share');
+  const S=stickSum;
+  if(!S||!S.found){box.style.display='none';box.innerHTML='';sh.style.display='none';sh.innerHTML='';return}
+  const esc=s=>String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+  const row=(k,v)=>'<div style="display:flex;flex-wrap:wrap;gap:4px 12px;margin:4px 0"><div style="flex:0 0 180px;color:var(--text2)">'+k+'</div><div style="flex:1 1 220px;min-width:0;overflow-wrap:anywhere">'+v+'</div></div>';
+  const note=(cls,t)=>'<div style="margin-top:10px;padding:10px 12px;border-radius:8px;border:1px solid var(--'+cls+');color:var(--text)">'+t+'</div>';
+  const label=t=>'<div class="rs-label">'+t+'</div>';
+  const nm=id=>TK_NAMES[id]||id;
+  let h=label('This stick')+'<div class="card" style="margin-bottom:20px">';
+  if(S.stamp){
+    h+=row('built',esc(S.stamp.built||'?')+' <span style="color:var(--text2)">by '+esc(S.stamp.builder||'?')+'</span>');
+    h+=row('kind',esc(S.stamp.kind||'?'));
+    if(S.kind==='toolkit')h+=row('modules',S.items.map(it=>esc(nm(it.id))+(it.ver?' <span style="color:var(--text2)">'+esc(it.ver)+'</span>':'')).join(', ')||'-');
+    else h+=row('features',esc(S.stamp.features||'-'));
+  }else{
+    h+=row('built','<span style="color:var(--text2)">unknown: there is no <code>'+STICK_STAMP_NAME+'</code> (a stick built before December 2026, or by hand)</span>');
+    if(S.kind)h+=row('kind',esc(S.kind));
+  }
+  if(S.updates.length)h+=note('accent','<strong>Newer modules are out:</strong> '
+    +S.updates.map(u=>esc(nm(u.id))+' '+esc(u.was)+' → '+esc(u.now)).join(', ')
+    +'. Build a fresh stick on the <strong>Toolkit</strong> tab before you run it again.');
+  else if(S.older)h+=note('accent','The toolkit has changed since this stick was built. Build a fresh stick on the <strong>Toolkit</strong> tab before you run it again.');
+  h+='</div>';
+
+  h+=label('What ran')+'<div class="card" style="margin-bottom:20px">';
+  const st={
+    done:['green','✓','The run finished.'],
+    stopped:['red','✗','The run did not finish: the stick was pulled, or the PCM restarted, before the screen said DONE. Run it again and leave the stick in until DONE.'],
+    notrun:['text2','–','No <code>pcm_ran.txt</code>: this stick has not run in a car yet, or it was pulled before the run started.'],
+  }[S.state];
+  if(S.kind==='activation'&&S.state==='done')st[2]='The activation run finished: the new activation file was copied to the PCM.'+(S.backups.length?' The PCM’s old file was saved first as <code>'+esc(S.backups[S.backups.length-1])+'</code>.':'');
+  if(S.kind==='diagnostic'&&S.state==='done')st[2]='The diagnostic run finished.';
+  if(st)h+='<div class="rs-state" style="color:var(--'+st[0]+')">'+st[1]+' '+st[2]+'</div>';
+  else h+='<div class="rs-state" style="color:var(--text2)">Reports found on the stick:</div>';
+  const IC={ok:['green','✓'],restart:['green','✓'],notready:['accent','!'],fail:['red','✗'],skip:['text2','–'],
+    stopped:['red','✗'],notreached:['text2','–'],notrun:['text2','–'],other:['text2','•']};
+  for(const m of S.modules){
+    const [c,ic]=IC[m.cls]||IC.other,r=m.report;
+    const word=m.cls==='skip'||m.cls==='other'?m.res:STICK_WORD[m.cls];
+    h+='<div class="rs-mod"><span class="rs-ic" style="color:var(--'+c+')">'+ic+'</span><div>'
+      +'<div><strong>'+esc(m.title)+'</strong> <span style="color:var(--'+c+')">'+esc(word||'')+'</span></div>'
+      +(r.verdict?'<div>'+esc(r.verdict)+'</div>':'')
+      +(m.cls==='restart'?'<div class="rs-sub">Restart the PCM for it to take effect.</div>':'')
+      +r.lines.map(l=>'<div class="rs-sub">'+esc(l)+'</div>').join('')
+      +r.problems.map(p=>'<div class="rs-bad">⚠ '+esc(p)+'</div>').join('')
+      +(r.file?'<div class="rs-sub">from <code>'+esc(r.file)+'</code></div>':'')
+      +'</div></div>';
+  }
+  h+='</div>';
+  box.innerHTML=h;box.style.display='block';
+
+  let s=label('Sharing')+'<div class="card" style="margin-bottom:20px">';
+  if(S.private.length){
+    s+='<div><strong>Keep these to yourself.</strong> Don’t attach them to an issue or a forum post:</div><ul class="rs-priv">'
+      +S.private.map(p=>'<li><code>'+esc(p.label)+'</code>: '+esc(p.what)+'</li>').join('')+'</ul>';
+  }
+  s+='<div style="margin-top:'+(S.private.length?'14':'0')+'px">Asking for help? This summary has the results only, with VINs, activation codes, MAC and IP addresses and unit IDs blanked. Check it, copy it, and paste it into a new issue.</div>'
+    +'<pre class="rs-pre" id="stick-share-text">'+esc(stickShareText(S,stickExtra()))+'</pre>'
+    +'<div style="display:flex;gap:12px;flex-wrap:wrap"><button class="btn" onclick="copyStickShare()">&#128203; Copy for a GitHub issue</button>'
+    +'<button class="btn" style="background:var(--surface2);color:var(--text);border:1px solid var(--border)" onclick="window.open(\'https://github.com/dspl1236/PCM-Forge/issues/new\',\'_blank\',\'noopener\')">Open a new issue ↗</button></div>'
+    +'<div class="sm" id="sm-share"></div></div>';
+  sh.innerHTML=s;sh.style.display='block';
+}
+function copyStickShare(){
+  const pre=document.getElementById('stick-share-text'),sm=document.getElementById('sm-share');
+  const fallback=()=>{const r=document.createRange();r.selectNodeContents(pre);const sel=getSelection();sel.removeAllRanges();sel.addRange(r);
+    sm.className='sm';sm.textContent='Selected: press Ctrl+C (or ⌘C) to copy.'};
+  if(!navigator.clipboard){fallback();return}
+  navigator.clipboard.writeText(pre.textContent).then(()=>{sm.className='sm ok';sm.textContent='✓ Copied. Paste it into the issue.'},fallback);
 }
 
 function usePcmVin(){
@@ -952,11 +1310,6 @@ function renderPcmIdentity(){
   }else{
     h+=row('VIN stored in the PCM','<span style="color:var(--text2)">not on what you dropped \u2014 it is in <code>pcm_dump_&lt;date&gt;/vin</code> and <code>pcm_debug_&lt;date&gt;.log</code> on a diagnostic stick, or <code>sysinfo_dump/vin</code> and <code>sysinfo.log</code> on a SysInfo stick</span>');
   }
-  if(backupStamp){
-    const items=backupStamp.modules||backupStamp.features||'-';
-    h+=row('stick made by',esc(backupStamp.builder||'?')+' <span style="color:var(--text2)">on '+esc(backupStamp.built||'?')+'</span>');
-    h+=row('stick kind',esc(backupStamp.kind||'?')+' <span style="color:var(--text2)">('+esc(items)+')</span>');
-  }
   if(backupPcm.build)h+=row('software build','<code>'+esc(backupPcm.build)+'</code>'+(/_LOW_/.test(backupPcm.build)?' <span style="color:var(--text2)">(factory no-hard-drive version)</span>':''));
   if(backupRecords.length){
     let st;
@@ -979,6 +1332,14 @@ function renderPcmIdentity(){
 }
 
 function renderBackup(){
+  renderStick();
+  const zone=document.getElementById('drop-zone');
+  zone.style.borderColor='var(--green)';
+  document.getElementById('drop-msg').textContent=stickDropMsg();
+  if(!backupRecords.length&&!backupPcm.vin&&!backupPcm.build){
+    document.getElementById('backup-info').style.display='none';
+    return;
+  }
   renderPcmIdentity();
   // By SWID alone: a car's record may carry another SubID (a map level, the
   // 0xffff wildcard), and adding the feature again would give the file two
@@ -1005,10 +1366,6 @@ function renderBackup(){
   }
   if(!hasNew) af.innerHTML='<div style="color:var(--green);font-size:13px">\u2713 All features already activated!</div>';
   document.getElementById('backup-info').style.display='block';
-  document.getElementById('drop-zone').style.borderColor='var(--green)';
-  document.getElementById('drop-msg').textContent=backupRecords.length
-    ?'Loaded: '+backupRecords.length+' features ('+backupRecords.length*28+' bytes)'+(backupPcm.vin?' + the PCM\u2019s VIN':'')
-    :'Loaded the PCM\u2019s VIN \u2014 drop PagSWAct_backup .002 as well to see its features';
 }
 
 function buildMerged(){
@@ -1204,7 +1561,7 @@ function downloadPagSWAct() {
 }
 
 document.getElementById('vin1').addEventListener('keydown', e => { if (e.key === 'Enter') generateCodes(); });
-// keep the Backup tab's "This PCM" comparison in step with the VIN at the top
+// keep the Read Stick tab's "This PCM" comparison in step with the VIN at the top
 document.getElementById('vin1').addEventListener('input', () => { if (backupRecords.length || backupPcm.vin) renderPcmIdentity(); });
 
 // ===== TAB 2: USB Stick Builder =====
@@ -1981,7 +2338,9 @@ async function tkBuild() {
   files.push({ path: 'copie_scr.sh', bytes: encodeBootstrap() });
 
   // pcm-forge-stick.txt: which build made this stick and which modules it carries
-  files.push({ path: STICK_STAMP_NAME, bytes: new TextEncoder().encode(stickStamp('toolkit', selected)) });
+  // (with each module's version, so the Read Stick tab can tell when a newer one is out)
+  const stampItems = selected.map(m => manifest.modules[m] && manifest.modules[m].version ? m + ' ' + manifest.modules[m].version : m);
+  files.push({ path: STICK_STAMP_NAME, bytes: new TextEncoder().encode(stickStamp('toolkit', stampItems)) });
 
   status.textContent = 'Building USB bundle (' + files.length + ' files)...';
 
