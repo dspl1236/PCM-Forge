@@ -1,5 +1,5 @@
 {
-  "generated": "2026-12-12",
+  "generated": "2026-12-13",
   "branch": "main",
   "raw_url_base": "https://raw.githubusercontent.com/dspl1236/PCM-Forge/main/",
   "core_files": {
@@ -16,7 +16,14 @@
   "modules": {
     "flash-backup": {
       "status": "beta",
-      "description": "Takes about 1-2 minutes: leave the stick in until the screen says DONE -- the screen shows how many MB are copied. Keep the PCM on until then: a copy cut short by the car switching off has to be started again. (It copies in 1 MB writes with the stick set to commit=low for the copy, about 1 MB/s; without bin/fcopy it falls back to cp, 30-40 minutes.) Copies the PCM's whole 64 MB flash (bootloader, system images and /HBpersistence) to the USB stick as pcm_flash.bin, plus the activation file and stored VIN next to it. Read-only -- it is the same read the PCM's own engineering menu does (CustomerService option 05), without needing the menu. Make one before any update or experiment, then check it on a computer with PCM-Explorer (python explorer.py pcm_flash.bin check). Never overwrites an earlier backup; a copy cut short (stick pulled or full) is deleted on the next run and reported; a second copy never runs alongside the first. The file holds your VIN and activations, so don't post it. See guides/RECOVERY.md.",
+      "description": "Copies the PCM's whole flash (system, settings, activations) to the stick in 1-2 minutes. Read-only.",
+      "for": "PCM 3.1",
+      "details": {
+        "Changes": "Nothing on the PCM: it only reads, like the engineering menu's own backup.",
+        "On the stick": "pcm_flash.bin (64 MB) with the activation file and stored VIN. It holds your VIN and activations, so don't post it.",
+        "Tip": "Leave the stick in until the screen says DONE, and keep the PCM on until then."
+      },
+      "notes": "guides/toolkit/flash-backup.md",
       "standalone": true,
       "run_script": "flash_backup.sh",
       "script_dir": "/scripts/FlashBackup",
@@ -29,7 +36,7 @@
       "files": [
         {
           "path": "module.json",
-          "size": 1466
+          "size": 1003
         },
         {
           "path": "bin/fcopy",
@@ -43,7 +50,14 @@
     },
     "map-check": {
       "status": "experimental",
-      "description": "Run this before the North America 2021/2022 map update (see the <b>Maps</b> tab). It runs on any PCM 3.1 software and reports what is installed. It tells you which set fits this PCM: the 3.xx set (software 3.43) or the 4.xx set (software 4.76), or why the PCM is not ready: no navigation drive, not a North America map, Porsche's terrain data missing, or a nav partition that is too small. <b>Other software:</b> on 2.47 it names the 3.xx set, tested in the emulator only (with the zoom add-on, which supports 2.47 in the emulator only); on any other version it says NOT TESTED and names the tested way. Owners of those units can help by sending the report. On 3.43 and 2.47 it also reports the zoom add-on: the two-file 3.xx set needs it, or the map is blank when zoomed out. It also checks every map pack of the installed map (Porsche's map, the terrain data, the 2021/2022 update and the optional satellite view): a pack that is missing or incomplete is listed with the disc that brings it back. <b>Europe:</b> on a PCM with Porsche's Europe map it checks for the coming Europe update instead (in testing, not released yet): the Europe terrain packs it builds on, the Europe activation level and the space it needs, and it lists the terrain and pack folders on the drive. Owners of European cars can help by running it and sharing the report (it holds no VIN). The verdict shows on the status screen for 20 seconds and is written to <code>map_check_report.txt</code> on the stick with the details. The check only reads: it changes no maps, settings or software, and it never reads the VIN or the activation file. <b>Experimental: it has run on two real cars (software 4.76 and 4.73), on a real 3.43 unit (from its service console, not a stick) and in an emulator of the 2.47, 3.43 and 4.76 units.</b>",
+      "description": "Shows which map is installed and which 2021/2022 map set fits this PCM. Changes nothing.",
+      "for": "Any software",
+      "details": {
+        "Changes": "Nothing: it only reads, and never reads the VIN or the activation file.",
+        "Result": "On the status screen for 20 seconds, and in map_check_report.txt on the stick.",
+        "Tested": "Two real cars (4.76, 4.73), a real 3.43 unit, and the emulator (2.47, 3.43, 4.76)."
+      },
+      "notes": "guides/toolkit/map-update-check.md",
       "standalone": true,
       "run_script": "map_check.sh",
       "script_dir": "/scripts/MapCheck",
@@ -56,7 +70,7 @@
       "files": [
         {
           "path": "module.json",
-          "size": 2192
+          "size": 876
         },
         {
           "path": "scripts/map_check.sh",
@@ -66,7 +80,13 @@
     },
     "online-services": {
       "status": "beta",
-      "description": "Brings the PCM 3.1's own online services back with no phone: <b>NAVI &gt; POI &gt; Online search</b> (places from OpenStreetMap, with routes to them) and the online weather. The PCM asked Harman's Aha phone app for these, and that app and its servers are gone; this module puts a small stand-in for it on the PCM itself, which answers over the PCM's own internet. <b>Needs the USB Ethernet module</b> with internet (for every boot: its <i>Every boot</i> mode), and the <b>Online Services</b> activation (Codes tab, on firmware that has it). 'Every boot' adds a few small files and one line in /HBpersistence (never the firmware); 'Remove' takes them out again.",
+      "description": "Brings back NAVI online search and the online weather, with no phone.",
+      "for": "PCM 3.1",
+      "details": {
+        "Needs": "USB Ethernet with internet (Every boot mode), and the Online Services activation (Codes tab).",
+        "Changes": "Every boot adds a few small files and one line in /HBpersistence, never the firmware. Remove takes them out."
+      },
+      "notes": "modules/online-services/README.md",
       "standalone": true,
       "run_script": "online_run.sh",
       "script_dir": "/scripts/OnlineServices",
@@ -108,11 +128,11 @@
       "files": [
         {
           "path": "README.md",
-          "size": 4534
+          "size": 4608
         },
         {
           "path": "module.json",
-          "size": 3325
+          "size": 3135
         },
         {
           "path": "bin/aha_online",
@@ -130,7 +150,14 @@
     },
     "sysinfo": {
       "status": "ready",
-      "description": "Full system dump: takes several minutes, so wait for DONE on the screen before pulling the stick (each finished section is listed in pcm_ran.txt, so an early pull shows how far it got). For a quick VIN and activation check, use the USB Stick tab's Diagnostic mode instead. Comprehensive PCM 3.1 diagnostic. Captures the system log (full + severity-filtered) with boot sequence, boot gates, errors and amplifier detection; the crash record; storage map with partition tables and drive geometry; amplifier resolution (which sound profile is actually live, and whether it matches the flag); odometer and vehicle data; activation codes; software identity and update history; service manager and listening ports; a full restorable /HBpersistence backup; plus the hardware/IPC/CAN/DSI device-tree probe. Read-only -- nothing on the car is modified. Also dumps the DSI service registry from /srv/servicebroker -- the broker's entire live list of registered interfaces and their versions, which no devctl can enumerate -- and the Bluetooth bring-up chain (serfpga, phone-db gate, scp_pss, address-book size, boot-hook and trace-profile presence), which is what determines whether the unit can pick Bluetooth at startup at all.",
+      "description": "A full diagnostic report of the PCM, for troubleshooting. Takes several minutes.",
+      "for": "PCM 3.1",
+      "details": {
+        "Changes": "Nothing: it only reads.",
+        "On the stick": "Logs, storage, sound profile, activations, software history and a full /HBpersistence backup. It holds your VIN, so don't post it.",
+        "Tip": "Wait for DONE on the screen. For a quick VIN and activation check, use the USB Stick tab's Diagnostic mode."
+      },
+      "notes": "guides/toolkit/system-info.md",
       "standalone": true,
       "run_script": "sysinfo_dump.sh",
       "script_dir": "/scripts/SysInfo",
@@ -143,7 +170,7 @@
       "files": [
         {
           "path": "module.json",
-          "size": 1515
+          "size": 818
         },
         {
           "path": "scripts/sysinfo_dump.sh",
@@ -157,7 +184,13 @@
     },
     "usb-net": {
       "status": "tested",
-      "description": "Universal ASIX USB-Ethernet driver for PCM 3.1 / MMI3G+ / RNS-850. Supports AX88772 / 772A / 772B / 772C (and 88178 + Linksys/NetGear rebadges) by activating Harman's own AX88772B init path from later firmware. Brings up the link, gets DHCP (or your static address, or the fixed Iris Wi-Fi dongle profile), sets up internet (default route + DNS) when there is a gateway, and enables telnet. 'This session only' loads from USB and never modifies the firmware: a restart undoes it. 'Every boot' (beta, PCM 3.1) also keeps the network and telnet after every restart with no stick, by adding a few small files to /HBpersistence; 'Remove the boot setup' takes them out again.",
+      "description": "Gets a USB Ethernet adapter working: network, internet and telnet, for this session or every boot.",
+      "for": "PCM 3.1 / MMI 3G+ / RNS-850",
+      "details": {
+        "Changes": "This session only: nothing, a restart undoes it. Every boot (beta, PCM 3.1): a few small files in /HBpersistence; Remove the boot setup takes them out.",
+        "Adapters": "ASIX AX88772, 772A/B/C and 88178, including Linksys and Netgear rebadges."
+      },
+      "notes": "modules/usb-net/README.md",
       "standalone": true,
       "run_script": "usb_net_run.sh",
       "script_dir": "/scripts/USBNet",
@@ -296,11 +329,11 @@
       "files": [
         {
           "path": "README.md",
-          "size": 11442
+          "size": 11615
         },
         {
           "path": "module.json",
-          "size": 8587
+          "size": 8562
         },
         {
           "path": "bin/devn-asix-universal.so",
@@ -334,7 +367,14 @@
     },
     "zoom-addon": {
       "status": "experimental",
-      "description": "<b>Software 3.43</b> (and 2.47, experimental), after the 3.xx set of the North America 2021/2022 map update (see the <b>Maps</b> tab, step 5). Software 3.43 and 2.47 cannot read the new map's second file by itself, so the road map is blank when zoomed out past about 2 mi. This add-on (gd2map, about 70 KB) starts at every boot and lets the PCM read it: after the next restart the map has full detail at every zoom step. <i>Install</i> copies it to /HBpersistence/gd2map and adds one start-up line to /HBpersistence/hdd_ready.sh (never the firmware); it also updates an older install. <i>Switch off</i> / <i>Switch on</i> keep the files; <i>Remove</i> takes everything out again. Every change works from the next restart (pull the stick, then hold INFO + CAR together until the screen goes black). It refuses on any other software (4.76 draws the full map by itself) and without the two-file 3.xx set, and changes nothing then. The result shows on the status screen and in <code>zoom_addon_report.txt</code> on the stick; the Map Update Check reports whether it is working. <b>Experimental: proven on a real 3.43 unit (installed there through the service console: several cold starts, every zoom step to 500 mi, a 190 mi route); the stick itself has run in an emulator of the 3.43 unit, not yet in a car. Software 2.47 is supported too, but has only run in an emulator of the 2.47 unit: owners of a 2.47 unit can help by sending the report.</b>",
+      "description": "Without it, roads disappear when you zoom out past about 2 mi on the new 3.xx map set.",
+      "for": "3.43 / 2.47 \u00b7 6.24+ maps",
+      "details": {
+        "Changes": "One small program and one start-up line in /HBpersistence, never the firmware. Switch off and Remove undo it; changes apply after a restart.",
+        "Tested": "A real 3.43 unit (installed through its service console) and the emulator; the stick not yet in a car. 2.47: emulator only.",
+        "Note": "The stick's screen and the Map Update Check call it the zoom add-on."
+      },
+      "notes": "guides/toolkit/map-zoom-support.md",
       "standalone": true,
       "run_script": "zoom_addon.sh",
       "script_dir": "/scripts/ZoomAddon",
@@ -382,7 +422,7 @@
       "files": [
         {
           "path": "module.json",
-          "size": 3922
+          "size": 3074
         },
         {
           "path": "bin/gd2map",

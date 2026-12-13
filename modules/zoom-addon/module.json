@@ -1,7 +1,14 @@
 {
     "name": "zoom-addon",
     "version": "1.1.0",
-    "description": "<b>Software 3.43</b> (and 2.47, experimental), after the 3.xx set of the North America 2021/2022 map update (see the <b>Maps</b> tab, step 5). Software 3.43 and 2.47 cannot read the new map's second file by itself, so the road map is blank when zoomed out past about 2 mi. This add-on (gd2map, about 70 KB) starts at every boot and lets the PCM read it: after the next restart the map has full detail at every zoom step. <i>Install</i> copies it to /HBpersistence/gd2map and adds one start-up line to /HBpersistence/hdd_ready.sh (never the firmware); it also updates an older install. <i>Switch off</i> / <i>Switch on</i> keep the files; <i>Remove</i> takes everything out again. Every change works from the next restart (pull the stick, then hold INFO + CAR together until the screen goes black). It refuses on any other software (4.76 draws the full map by itself) and without the two-file 3.xx set, and changes nothing then. The result shows on the status screen and in <code>zoom_addon_report.txt</code> on the stick; the Map Update Check reports whether it is working. <b>Experimental: proven on a real 3.43 unit (installed there through the service console: several cold starts, every zoom step to 500 mi, a 190 mi route); the stick itself has run in an emulator of the 3.43 unit, not yet in a car. Software 2.47 is supported too, but has only run in an emulator of the 2.47 unit: owners of a 2.47 unit can help by sending the report.</b>",
+    "description": "Without it, roads disappear when you zoom out past about 2 mi on the new 3.xx map set.",
+    "for": "3.43 / 2.47 · 6.24+ maps",
+    "details": {
+        "Changes": "One small program and one start-up line in /HBpersistence, never the firmware. Switch off and Remove undo it; changes apply after a restart.",
+        "Tested": "A real 3.43 unit (installed through its service console) and the emulator; the stick not yet in a car. 2.47: emulator only.",
+        "Note": "The stick's screen and the Map Update Check call it the zoom add-on."
+    },
+    "notes": "guides/toolkit/map-zoom-support.md",
     "author": "dspl1236",
     "status": "experimental",
     "compatible": [

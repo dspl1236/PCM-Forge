@@ -79,7 +79,7 @@ def test_module_and_manifest():
         assert sizes.get(f["path"]) == len(b), f["path"] + ": update the manifest"
     assert entry["options"] == meta["options"]
     html = (REPO / "docs" / "index.html").read_text(encoding="utf-8")
-    assert "'zoom-addon': '3.43 Zoom Add-on'" in html
+    assert "'zoom-addon': 'Map Zoom Support'" in html
 
 
 def test_shipped_scripts_are_lf_and_parse():
