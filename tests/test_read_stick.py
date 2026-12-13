@@ -217,7 +217,7 @@ def test_usb_net_adds_its_line_to_pcm_ran():
     with open(os.path.join(ROOT, "modules", "usb-net", "scripts", "usb_net_run.sh"), encoding="utf-8") as f:
         sh = f.read()
     assert not re.search(r'[^>]> "\$\{USBROOT\}/pcm_ran\.txt"', sh)
-    assert sh.count('>> "${USBROOT}/pcm_ran.txt"') == 2
+    assert sh.count('>> "${USBROOT}/pcm_ran.txt"') == 3       # remove, no driver, the run
     assert 'echo "usb-net: $DONE" >> "${USBROOT}/pcm_ran.txt"' in sh
     # ...so no message carries the prefix itself ("usb-net: usb-net: ...")
     assert not [l for l in sh.splitlines() if 'DONE="usb-net' in l]
@@ -228,3 +228,41 @@ def test_module_texts_name_the_read_stick_tab():
         with open(os.path.join(ROOT, rel), encoding="utf-8") as f:
             t = f.read()
         assert "Backup tab" not in t and "Read Stick tab" in t, rel
+
+
+@needs_node
+def test_results_on_until_a_restart_and_not_ready(tmp_path):
+    # usb-net 1.5.3 and online-services 1.2.1 report "session" (on until the PCM restarts)
+    # and "notready" (it worked, but is not ready yet: no internet)
+    out = run(tmp_path, {
+        "pcm-forge-stick.txt": STAMP % "usb-net 1.5.3, online-services 1.2.1",
+        "pcm_ran.txt": ("PCM-Forge Toolkit: usb-net, online-services\n"
+                        "usb-net: done (mode=static, en5): internet works\n[1] USB Ethernet: session\n"
+                        "online-services: started from RAM; waiting for internet (plug in the USB Ethernet"
+                        " adapter). A restart undoes it.\n[2] Online Services: notready\nPCM-Forge Toolkit done\n"),
+    })
+    a, b = out["S"]["modules"]
+    assert (a["cls"], a["report"]["verdict"]) == ("session", "done (mode=static, en5): internet works")
+    assert b["cls"] == "notready"
+    assert "  [1] USB Ethernet: on until a restart | done (mode=static, en5): internet works" in out["share"]
+    assert "  [2] Online Services: not ready | started from RAM; waiting for internet" in out["share"]
+
+
+def test_the_page_shows_the_session_result():
+    h = html()
+    assert "session:['green','✓']" in h
+    assert "A restart of the PCM switches it off again." in h
+
+
+@needs_node
+def test_sysinfo_with_an_incomplete_backup(tmp_path):
+    # sysinfo 3.4.2 reports "fail" when the /HBpersistence copy came up short
+    out = run(tmp_path, {
+        "pcm_ran.txt": "PCM-Forge Toolkit: sysinfo\n  sysinfo: complete\n[1] System Info: fail\nPCM-Forge Toolkit done\n",
+        "sysinfo.log": ("--- 15. Full /HBpersistence backup ---\n"
+                        "  *** BACKUP INCOMPLETE: only 10 of ~400 files copied -- USB likely FULL. ***\n"
+                        "=== END OF REPORT -- if you do not see this line, the run was cut short ===\n"),
+    })
+    (m,) = out["S"]["modules"]
+    assert (m["cls"], m["report"]["verdict"]) == ("fail", "The report is complete, but the /HBpersistence copy is not.")
+    assert m["report"]["problems"] == ["The /HBpersistence copy was incomplete (stick full?) and was removed."]

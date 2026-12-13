@@ -1005,11 +1005,13 @@ function parseSplashResults(text){
   return out;
 }
 
-// The first word of a module's result: ok, restart (done, after a restart),
-// notready (nothing done, the report says why), fail, skip / "not run (needs X)".
+// The first word of a module's result: ok, session (on until the PCM restarts),
+// restart (done, after a restart), notready (it ran, but the answer is "not yet":
+// the report says why), fail, skip / "not run (needs X)".
 function stickResClass(res){
   if(/^ok\b/.test(res))return 'ok';
   if(/^restart\b/.test(res))return 'restart';
+  if(/^session\b/.test(res))return 'session';
   if(/^fail/.test(res))return 'fail';
   if(/^notready\b/.test(res))return 'notready';
   if(/^(skip|not run)/.test(res))return 'skip';
@@ -1052,7 +1054,8 @@ function stickModuleReport(id,texts,entries,ran){
   }
   if(id==='sysinfo'&&texts['sysinfo.log']!=null){
     const t=texts['sysinfo.log'];r.file='sysinfo.log';
-    if(/=== END OF REPORT/.test(t))r.verdict='The report is complete.';
+    if(/=== END OF REPORT/.test(t))r.verdict=/\*\*\* BACKUP INCOMPLETE/.test(t)
+      ?'The report is complete, but the /HBpersistence copy is not.':'The report is complete.';
     else{const s=lastMatch(t,/^--- (.+?) ---$/);
       r.problems.push(s?'The report stops in section '+s+': the run was cut short. Run it again and wait for DONE.':'The report stops before its first section.')}
     if(/\*\*\* BACKUP INCOMPLETE/.test(t))r.problems.push('The /HBpersistence copy was incomplete (stick full?) and was removed.');
@@ -1105,9 +1108,9 @@ function stickSummary(texts,entries,now,names){
       else if(!stopped){m.cls='stopped';stopped=true}
       else m.cls='notreached';
       m.report=stickModuleReport(id,texts,entries,ran);
-      // A module's own FAILED line wins over the runner's "ok": a module that writes no
-      // result for the runner (Flash Backup before 1.2.1, USB Ethernet) reports a
-      // failure only in its own lines.
+      // A module's own FAILED line wins over the runner's "ok": a module that wrote no
+      // result for the runner (before Flash Backup 1.2.1, USB Ethernet 1.5.3, Online
+      // Services 1.2.1, System Info 3.4.2) reports a failure only in its own lines.
       if((m.cls==='ok'||m.cls==='other')&&/\bFAILED\b/.test(m.report.verdict))m.cls='fail';
       // the status screen's headline, when the module wrote no report of its own
       if(!m.report.verdict&&res&&splash[i]&&splash[i].headline)m.report.verdict=splash[i].headline;
@@ -1153,7 +1156,7 @@ function redactStickShare(text){
     .replace(/\b(hardware ID|serial(?: number)?|unit ID)(\s*[:=]\s*)\S+/gi,'$1$2<hidden>');
 }
 
-const STICK_WORD={ok:'OK',restart:'done, after a restart',fail:'FAILED',notready:'nothing done',skip:'not run',
+const STICK_WORD={ok:'OK',session:'on until a restart',restart:'done, after a restart',fail:'FAILED',notready:'not ready',skip:'not run',
   stopped:'did not finish',notreached:'not reached',notrun:'not run yet',other:''};
 const STICK_STATE={done:'finished',stopped:'did not finish (the stick was pulled or the PCM restarted)',
   notrun:'no pcm_ran.txt: not run in a car yet'};
@@ -1253,7 +1256,7 @@ function renderStick(){
   if(S.kind==='diagnostic'&&S.state==='done')st[2]='The diagnostic run finished.';
   if(st)h+='<div class="rs-state" style="color:var(--'+st[0]+')">'+st[1]+' '+st[2]+'</div>';
   else h+='<div class="rs-state" style="color:var(--text2)">Reports found on the stick:</div>';
-  const IC={ok:['green','✓'],restart:['green','✓'],notready:['accent','!'],fail:['red','✗'],skip:['text2','–'],
+  const IC={ok:['green','✓'],session:['green','✓'],restart:['green','✓'],notready:['accent','!'],fail:['red','✗'],skip:['text2','–'],
     stopped:['red','✗'],notreached:['text2','–'],notrun:['text2','–'],other:['text2','•']};
   for(const m of S.modules){
     const [c,ic]=IC[m.cls]||IC.other,r=m.report;
@@ -1262,6 +1265,7 @@ function renderStick(){
       +'<div><strong>'+esc(m.title)+'</strong> <span style="color:var(--'+c+')">'+esc(word||'')+'</span></div>'
       +(r.verdict?'<div>'+esc(r.verdict)+'</div>':'')
       +(m.cls==='restart'?'<div class="rs-sub">Restart the PCM for it to take effect.</div>':'')
+      +(m.cls==='session'?'<div class="rs-sub">A restart of the PCM switches it off again.</div>':'')
       +r.lines.map(l=>'<div class="rs-sub">'+esc(l)+'</div>').join('')
       +r.problems.map(p=>'<div class="rs-bad">⚠ '+esc(p)+'</div>').join('')
       +(r.file?'<div class="rs-sub">from <code>'+esc(r.file)+'</code></div>':'')

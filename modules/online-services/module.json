@@ -1,6 +1,6 @@
 {
     "name": "online-services",
-    "version": "1.2.0",
+    "version": "1.2.1",
     "description": "Brings back NAVI online search and the online weather, with no phone.",
     "for": "PCM 3.1",
     "details": {

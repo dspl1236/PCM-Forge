@@ -39,7 +39,12 @@ which is how units get bricked.)
 2. Plug the USB-Ethernet adapter into the unit (to your router/switch for DHCP, or straight to
    a PC for static).
 3. **Boot the unit fully**, then **insert the stick** (it must be an insert *event* after boot).
-4. Wait ~60–90 s, pull the stick, read `pcm_usbnet_<timestamp>.txt`.
+4. Wait ~60–90 s. With the PCM-Forge Toolkit, the end page says how it went:
+   **ACTIVE UNTIL RESTART** with *CONNECTED* (internet works) or *LOCAL NETWORK* (static, no
+   gateway); **NOT READY** with *NO INTERNET* or *NO DHCP ADDRESS* (the network is up, the
+   internet is not); **FAILED** with *NO ADAPTER*; **DONE** with *SET UP FOR EVERY BOOT*; or
+   **RESTART NEEDED** (every boot, no adapter plugged in yet). Pull the stick and read
+   `pcm_usbnet_<timestamp>.txt` for the details.
 5. If it shows an `inet` address: `telnet <that IP>` — port 23 (login `root`) or 2323 (raw shell).
    If the PCM already had the adapter up (a 772 / 772A, which it loads itself), the stick uses
    that interface and doesn't load the universal driver over it.

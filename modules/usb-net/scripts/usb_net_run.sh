@@ -1,10 +1,10 @@
 #!/bin/ksh
 # ============================================================
-# PCM-Forge  usb-net  â€”  Universal ASIX USB-Ethernet bring-up
+# PCM-Forge  usb-net  --  Universal ASIX USB-Ethernet bring-up
 # ------------------------------------------------------------
 # Loads a universal devn-asix driver (AX88772 / 772A / 772B / 772C
 # + 88178/Linksys/NetGear rebadges) into the running io-net, gets an
-# IP, and enables telnet. Runs as root from the copie_scr.sh autorun â€”
+# IP, and enables telnet. Runs as root from the copie_scr.sh autorun --
 # NO modification of the read-only firmware (loads from /tmp), so a
 # bad run just needs a reboot. Result is written back to the USB.
 #
@@ -60,8 +60,17 @@ LOG="${USBROOT}/pcm_usbnet_${DTSTAMP}.txt"
 TMPD=/tmp; [ -d /fs/tmpfs ] && TMPD=/fs/tmpfs
 # status screen: forge_splash shows this line ("n/m step") under its progress bar
 prog() { echo "$1" > "$TMPD/forge_progress" 2>/dev/null; }
+# the result for the toolkit's runner (pcm_ran.txt) and its status screen (forge_splash3):
+# line 1 ok / session / notready / restart / fail, line 2 a headline of at most 23
+# characters, then up to three lines of at most 40 (the last one "Details: <log>" when
+# there is room). Without it the runner counts the module as ok, whatever happened.
+result() {
+    { echo "$1"; echo "$2"; [ -n "$3" ] && echo "$3"; [ -n "$4" ] && echo "$4"
+      if [ -n "$5" ]; then echo "$5"; else echo "Details: ${LOG##*/}"; fi
+    } > "$TMPD/forge_result" 2>/dev/null
+}
 
-echo "PCM-Forge usb-net (universal) â€” $(date 2>/dev/null)" > "$LOG"
+echo "PCM-Forge usb-net (universal) -- $(date 2>/dev/null)" > "$LOG"
 echo "driver=$DRVPATH  mode=$MODE" >> "$LOG"
 
 SCR="${USBROOT}/scripts"
@@ -70,15 +79,23 @@ if [ "$MODE" = "remove" ]; then
     prog "1/1 Removing the boot setup"
     R=$(ksh "$SCR/net_boot_setup.sh" remove "$LOG" 2>>"$LOG")
     case "$R" in
-        removed)      M="boot setup removed: after the next restart the PCM is back to how it was" ;;
-        notinstalled) M="no boot setup on this PCM -- nothing to remove" ;;
-        *)            M="remove FAILED: $R (see the log)" ;;
+        removed)      M="boot setup removed: after the next restart the PCM is back to how it was"
+                      result ok "REMOVED" "Back to stock after the next restart." ;;
+        notinstalled) M="no boot setup on this PCM -- nothing to remove"
+                      result ok "NOTHING TO REMOVE" "No every-boot setup on this PCM." ;;
+        *)            M="remove FAILED: $R (see the log)"
+                      result fail "FAILED" "The every-boot setup was not removed." ;;
     esac
     echo "[..] $M" >> "$LOG"
     echo "usb-net: $M" >> "${USBROOT}/pcm_ran.txt"
     sync 2>/dev/null; exit 0
 fi
-if [ -z "$DRVPATH" ]; then echo "[ERR] ${DRV} not found on USB" >> "$LOG"; exit 1; fi
+if [ -z "$DRVPATH" ]; then
+    echo "[ERR] ${DRV} not found on USB" >> "$LOG"
+    echo "usb-net: FAILED: ${DRV} is not on the stick" >> "${USBROOT}/pcm_ran.txt"
+    result fail "FAILED" "The network driver is not on the stick." "Build the stick again in the web app."
+    exit 1
+fi
 
 prog "1/6 Loading the USB network driver"
 # --- an AX88772 / 772A is loaded by the PCM itself on plug-in (its own
@@ -91,10 +108,10 @@ if [ -n "$STOCK_IF" ]; then
     echo "[OK] $STOCK_IF already up: the PCM's own driver has the adapter -- not loading the universal one" >> "$LOG"
     ifconfig "$STOCK_IF" >> "$LOG" 2>&1
 elif [ -e /dev/io-net ]; then
-    echo "[OK] io-net present â€” mounting universal ASIX driver (verbose)" >> "$LOG"
+    echo "[OK] io-net present -- mounting universal ASIX driver (verbose)" >> "$LOG"
     mount -T io-net -o "verbose" "${TMPD}/${DRV}" >> "$LOG" 2>&1
 elif [ -x /sbin/io-pkt-v4-hc ]; then
-    echo "[OK] io-pkt present â€” mounting via stack" >> "$LOG"
+    echo "[OK] io-pkt present -- mounting via stack" >> "$LOG"
     mount -T io-pkt -o "verbose" "${TMPD}/${DRV}" >> "$LOG" 2>&1
 else
     echo "[ERR] no io-net / io-pkt network stack found" >> "$LOG"
@@ -139,6 +156,7 @@ net_internet() {    # $1 gateway (empty: take the DHCP one), $2 DNS (empty: the 
 }
 
 # --- address: static | dhcp (lte = dhcp: every mode now sets up internet) ---
+NOLEASE=0
 if [ -n "$IFACE" ]; then
     if [ "$MODE" = "static" ]; then
         prog "3/6 Setting address $STATIC_IP"
@@ -160,10 +178,15 @@ if [ -n "$IFACE" ]; then
         while [ $k -lt 6 ] && ! ifconfig "$IFACE" 2>/dev/null | grep -q "inet "; do sleep 2; k=$((k + 1)); done
         if ifconfig "$IFACE" 2>/dev/null | grep -q "inet "; then
             sleep 3        # the default route lands with the lease
+            # an address can be there before the lease (a 772 / 772A comes up on the
+            # PCM's own 192.168.0.90): give the router's gateway up to 10 s more
+            k=0
+            while [ $k -lt 5 ] && [ -z "$(default_gw)" ]; do sleep 2; k=$((k + 1)); done
             net_internet ""
         else
             ifconfig "$IFACE" 172.16.42.1 netmask 255.255.255.0 up
-            echo "[..] no DHCP lease â€” fell back to static 172.16.42.1/24 (no internet)" >> "$LOG"
+            echo "[..] no DHCP lease -- fell back to static 172.16.42.1/24 (no internet)" >> "$LOG"
+            NOLEASE=1
         fi
     fi
 fi
@@ -184,15 +207,20 @@ prog "5/6 Checking the internet"
     echo ""; echo "--- connectivity ---"
     route -n show 2>&1
     echo "resolv.conf:"; cat /etc/resolv.conf 2>&1
-    GW=$(default_gw)
-    # the PCM has no working ping: nettest (bin/nettest, tools/sh4-toolchain/nettest.c)
-    # looks up a name and opens a TCP connection
-    NT=""
-    for c in "${USBROOT}/bin/nettest" "${USBROOT}/scripts/USBNet/nettest"; do [ -f "$c" ] && { NT="$c"; break; }; done
-    if [ -n "$GW" ] && [ -n "$NT" ] && cp "$NT" "${TMPD}/nettest" 2>/dev/null; then
-        chmod +x "${TMPD}/nettest"
-        echo "internet check:"; "${TMPD}/nettest" www.google.com 80 2>&1
-    fi
+} >> "$LOG" 2>&1
+# the PCM has no working ping: nettest (bin/nettest, tools/sh4-toolchain/nettest.c)
+# looks up a name and opens a TCP connection. NET: ok / none (the check failed) /
+# nogw (no default route) / unchecked (no nettest on the stick)
+GW=$(default_gw)
+NET=nogw; [ -n "$GW" ] && NET=unchecked
+NT=""
+for c in "${USBROOT}/bin/nettest" "${USBROOT}/scripts/USBNet/nettest"; do [ -f "$c" ] && { NT="$c"; break; }; done
+if [ -n "$IFACE" ] && [ -n "$GW" ] && [ -n "$NT" ] && cp "$NT" "${TMPD}/nettest" 2>/dev/null; then
+    chmod +x "${TMPD}/nettest"
+    echo "internet check:" >> "$LOG"
+    if "${TMPD}/nettest" www.google.com 80 >> "$LOG" 2>&1; then NET=ok; else NET=none; fi
+fi
+{
     # ping and fetch (tools/sh4-toolchain) stay in RAM for this session too
     TOOLS=""
     for t in nettest ping fetch; do
@@ -206,7 +234,36 @@ prog "5/6 Checking the internet"
     [ -z "$BOOT" ] && echo "This session only: re-insert the stick after a restart (or use an 'every boot' mode)."
 } >> "$LOG" 2>&1
 
-DONE="done (mode=$MODE, $IFACE)"
+# --- this session's state, for pcm_ran.txt and the status screen ---
+IP=""
+[ -n "$IFACE" ] && { set -- $(ifconfig "$IFACE" 2>/dev/null | sed -n 's/.*inet  *\([0-9][0-9.]*\).*/\1/p'); IP="$1"; }
+AT="$IFACE${IP:+ $IP}"
+TELNET="Telnet: port 23 (root) or 2323."
+L3=""
+if [ -z "$IFACE" ]; then
+    STATE="no adapter"
+    W=fail; H="NO ADAPTER"; L1="No USB Ethernet adapter was found."; L2="Plug it in while the stick runs."
+elif [ $NOLEASE -eq 1 ]; then
+    STATE="no DHCP lease: fell back to 172.16.42.1, no internet"
+    W=notready; H="NO DHCP ADDRESS"; L1="The router gave no address (DHCP)."; L2="Using 172.16.42.1 for now: no internet."
+elif [ "$NET" = ok ]; then
+    STATE="internet works"
+    W=session; H="CONNECTED"; L1="$AT, internet works."; L2="$TELNET"
+elif [ "$NET" = none ]; then
+    STATE="no internet: the check failed"
+    W=notready; H="NO INTERNET"; L1="Network up: $AT."; L2="No internet: check the router/gateway."
+elif [ "$NET" = nogw ] && [ "$MODE" = static ]; then
+    STATE="no gateway: local network only"
+    W=session; H="LOCAL NETWORK"; L1="$AT, no gateway."; L2="$TELNET"
+elif [ "$NET" = nogw ]; then
+    STATE="no internet: the router gave no gateway"
+    W=notready; H="NO INTERNET"; L1="Network up: $AT."; L2="The router gave no gateway (DHCP)."
+else
+    STATE="internet not checked (no nettest on the stick)"
+    W=session; H="CONNECTED"; L1="$AT, internet unchecked."; L2="$TELNET"
+fi
+
+DONE="done (mode=$MODE, $IFACE): $STATE"
 [ -z "$IFACE" ] && DONE="NO ADAPTER FOUND -- the adapter has to be plugged in while the stick runs (a USB hub works: adapter + stick together), then run the stick again"
 if [ -n "$BOOT" ]; then
     # which driver the adapter needs at boot
@@ -232,6 +289,7 @@ if [ -n "$BOOT" ]; then
     prog "6/6 Saving the every-boot setup"
     if [ -z "$DRIVER" ]; then
         DONE="boot setup NOT installed: no driver chosen"
+        W=fail; H="FAILED"; L1="The every-boot setup was not saved:"; L2="no driver chosen."; L3=""
     else
         ADESC=DHCP; [ "$BOOT" = "static" ] && ADESC="static $STATIC_IP"
         mkdir -p "$TMPD/forge_boot"
@@ -252,8 +310,23 @@ if [ -n "$BOOT" ]; then
             unchanged) DONE="boot setup already installed with these settings -- nothing rewritten" ;;
             *)         DONE="boot setup FAILED: $R (see the log)" ;;
         esac
+        [ -n "$IFACE" ] && DONE="$DONE -- now: $STATE"
+        case "$R" in
+            installed|unchanged)
+                if [ -z "$IFACE" ]; then
+                    # nothing to connect to now: the setup takes over at the next start
+                    W=restart; H="SAVED FOR EVERY BOOT"; L1="Plug the adapter in before the restart."; L2=""
+                elif [ "$W" = session ]; then
+                    W=ok; H="SET UP FOR EVERY BOOT"
+                else
+                    # saved, but not working yet: the reason, and that it was saved
+                    L3="$L2"; L2="$L1"; L1="Saved for every boot."
+                fi ;;
+            *)  W=fail; H="FAILED"; L1="The every-boot setup was not saved."; L2=""; L3="" ;;
+        esac
     fi
     echo "[..] $DONE" >> "$LOG"
 fi
 echo "usb-net: $DONE" >> "${USBROOT}/pcm_ran.txt"
+result "$W" "$H" "$L1" "$L2" "$L3"
 sync 2>/dev/null
