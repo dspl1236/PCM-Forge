@@ -230,6 +230,14 @@ def test_module_texts_name_the_read_stick_tab():
         assert "Backup tab" not in t and "Read Stick tab" in t, rel
 
 
+def test_no_page_still_calls_it_the_backup_tab():
+    # The tab is Read Stick since #84.
+    for rel in ("docs/index.html", "README.md"):
+        with open(os.path.join(ROOT, rel), encoding="utf-8") as f:
+            t = f.read()
+        assert not re.search(r"Backup(</strong>)? tab", t), rel
+
+
 @needs_node
 def test_results_on_until_a_restart_and_not_ready(tmp_path):
     # usb-net 1.5.3 and online-services 1.2.1 report "session" (on until the PCM restarts)

@@ -110,3 +110,34 @@ def test_the_web_stamp_has_the_cli_keys(tmp_path, kind, items):
     assert theirs[0] == ours[0] and theirs[3:] == ours[3:]
     assert web["parsed"]["builder"] == "web (example.test)"
     assert web["parsed"]["kind"] == kind
+    # The read-back lines are there and never parse as keys.
+    assert theirs[-len(gc.STAMP_READ_BACK):] == list(gc.STAMP_READ_BACK)
+    assert set(web["parsed"]) == {"built", "builder", "kind",
+                                  "modules" if kind == "toolkit" else "features"}
+
+
+def test_the_stamp_says_where_to_read_the_stick_back(tmp_path):
+    cli("--diag", str(tmp_path))
+    text = stamp_lines(tmp_path)
+    assert text.endswith("\n\n" + "\n".join(gc.STAMP_READ_BACK) + "\n")
+    assert "Read Stick tab" in text and "Open returned stick" in text
+    # None of the read-back lines is taken for a key.
+    assert all(": " not in line for line in gc.STAMP_READ_BACK)
+    assert set(gc.read_stamp(str(tmp_path))) == {"built", "builder", "kind", "features"}
+    assert app.stamp_text(str(tmp_path)).startswith("Built by: generate_codes.py")
+
+
+def test_both_web_builds_point_to_the_read_stick_tab():
+    html, _js = web_stamp_js()
+    # The hint links the Read Stick tab, which switchTab knows as 'backup'.
+    hint = html[html.index("const READ_STICK_HINT"):]
+    hint = hint[:hint.index("\n\n")]
+    assert "switchTab(\\'backup\\')" in hint and ">Read Stick</a> tab" in hint
+    assert "onclick=\"switchTab('backup')\"><span class=\"tab-icon\">&#128194;</span>Read Stick</button>" in html
+    # USB tab: saved to a folder, and the download fallback.
+    assert "${totalKB}KB)`, true);" in html
+    assert "usbSetStatus('ok', 'Check your downloads and copy the files to the root of a FAT32 USB stick.', true);" in html
+    assert "el.insertAdjacentHTML('beforeend', READ_STICK_HINT)" in html
+    # Toolkit tab: both endings.
+    tk = html[html.index("async function tkBuild()"):html.index("// ===== TAB 5: Maps =====")]
+    assert tk.count("<br>' + READ_STICK_HINT;") == 2

@@ -475,6 +475,14 @@ SPLASH_ASSETS = [('bin', 'forge_splash'), ('lib', 'running.bin'), ('lib', 'done.
 # on it can be matched to it. The web app writes the same keys. It never holds
 # the VIN or a code: features are named, not signed.
 STAMP_NAME = 'pcm-forge-stick.txt'
+# The stamp's last lines say where to read the stick once it comes back. The
+# web app writes the same lines (STICK_READ_BACK). None of them holds ': ',
+# so read_stamp never takes one for a key.
+STAMP_READ_BACK = (
+    'After it runs on the car, put this stick back in your computer',
+    'and open the Read Stick tab at pcm-forge.com to see what happened.',
+    "In PCM-Forge Offline, use 'Open returned stick...' instead.",
+)
 
 
 def pagswact_feature_names(data):
@@ -511,6 +519,8 @@ def stick_stamp(kind, items, builder, built=None):
                       'builder: ' + builder,
                       'kind: ' + kind,
                       label + ': ' + (', '.join(items) if items else '-'),
+                      '',
+                      *STAMP_READ_BACK,
                       ''])
 
 
