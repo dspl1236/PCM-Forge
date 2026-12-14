@@ -172,9 +172,8 @@ body::before{content:'';position:fixed;inset:0;background-image:linear-gradient(
     <button class="tab" onclick="switchTab('maps')"><span class="tab-icon">&#128506;</span>Maps</button>
   </div>
   <div class="guides">Guides:
-    <a href="https://github.com/dspl1236/PCM-Forge/blob/main/guides/DONOR-SWAP.md">Fitting a used PCM</a> &middot;
-    <a href="guides/PCM31_Model_Switch_Guide.pdf">Switching models, e.g. Cayenne &harr; 911 (PDF)</a> &middot;
-    <a href="https://github.com/dspl1236/PCM-Forge/blob/main/guides/RECOVERY.md">Backup &amp; recovery</a> &middot;
+    <a href="guides/DONOR-SWAP.html">Fitting a used PCM, incl. Cayenne &harr; 911</a>
+    (<a href="guides/PCM31_Model_Switch_Guide.pdf">PDF</a>) &middot;
     <a href="maps/Maps-NA-2021-2022/PCM31_NA624_USB_Install_Guide.pdf">Map update by USB (PDF)</a>
   </div>
 
@@ -1338,7 +1337,7 @@ function renderPcmIdentity(){
   }
   if(backupPcm.vin&&entered!==backupPcm.vin){
     h+=note('accent',(entered
-      ?'The VIN entered at the top (<code>'+esc(entered)+'</code>) is not the one this PCM stores. If this is a <strong>used PCM from another car</strong>, codes must be made for the PCM\u2019s VIN above, not your car\u2019s (or check for a typo). Step by step: <a href="https://github.com/dspl1236/PCM-Forge/blob/main/guides/DONOR-SWAP.md" target="_blank" rel="noopener" style="color:var(--accent)">fitting a used PCM</a>.'
+      ?'The VIN entered at the top (<code>'+esc(entered)+'</code>) is not the one this PCM stores. If this is a <strong>used PCM from another car</strong>, codes must be made for the PCM\u2019s VIN above, not your car\u2019s (or check for a typo). Step by step: <a href="guides/DONOR-SWAP.html" target="_blank" rel="noopener" style="color:var(--accent)">fitting a used PCM</a>.'
       :'Codes for this PCM must be made for the VIN it stores.')
       +'<div style="margin-top:10px"><button class="btn btn-accent" onclick="usePcmVin()">Use this PCM\u2019s VIN</button></div>');
   }
@@ -1966,7 +1965,8 @@ function tkRunOrder(selected, manifest) {
   return out;
 }
 
-const TK_NOTES_BASE = 'https://github.com/dspl1236/PCM-Forge/blob/main/';
+// Module notes (guides/toolkit/*.md) are rendered to .html on this site at deploy time.
+const TK_NOTES_BASE = '';
 function tkEsc(t) {
   return String(t).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
 }
@@ -2011,7 +2011,7 @@ async function tkRenderModules() {
     const more = hasMore
       ? '<div class="tk-details" id="tk-det-' + id + '" hidden>'
         + Object.entries(det).map(([k, v]) => '<div><b>' + tkEsc(k) + ':</b> ' + tkEsc(v) + '</div>').join('')
-        + (mod.notes ? '<div><a href="' + TK_NOTES_BASE + mod.notes + '" target="_blank" rel="noopener">Full notes on GitHub &rarr;</a></div>' : '')
+        + (mod.notes ? '<div><a href="' + TK_NOTES_BASE + mod.notes.replace(/\.md$/, '.html') + '" target="_blank" rel="noopener">Full notes &rarr;</a></div>' : '')
         + '</div>'
       : '';
 
