@@ -210,6 +210,8 @@ Units without a hard drive (the factory `LOW` build, e.g. Korean-market cars) wo
 
 **Hybrid screens, steering side, model.** A used PCM also keeps the donor car's variant coding, so a non-hybrid PCM in a hybrid shows no hybrid screens. The engineering menu can change it on the unit itself (PAG.Diagnosis → Writing Variant Coding), with no tester. Step by step: [guides/DONOR-SWAP.md](guides/DONOR-SWAP.md).
 
+**A PCM from another model** (for example a Cayenne PCM in a 911) also keeps the donor model's software, so the 911's cluster shows the map at a quarter size. Switching the PCM's hardware type in the engineering menu and running Porsche's own update disc fixes that. It's step 3 of the same guide, with a [PDF with screenshots](guides/PCM31_Model_Switch_Guide.pdf). Tested on a real 3.43 PCM (Cayenne to 911); 4.76 so far in the emulator only.
+
 ## Offline App (Windows)
 
 **[Download PCM-Forge-Offline.exe](https://github.com/dspl1236/PCM-Forge/releases/download/offline-latest/PCM-Forge-Offline.exe)**
