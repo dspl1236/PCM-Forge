@@ -150,6 +150,10 @@ afterwards. The other activations (boot logo, navigation and so on) probably sur
 isn't confirmed. If anything is missing after the update, run the activation stick from step 2
 again.
 
+The map stays. The same PCM had the 2021/2022 map (3.xx set) and Map Zoom Support installed. After
+the update the Map Update Check found every map pack in place and the zoom add-on still working. The
+disc changes the PCM's software, not the map.
+
 ### The way back
 
 Set the old value from your photo (4.76: **Set 'E' (0x45) - Cayenne E2**; 3.43: for example **Set
@@ -163,7 +167,8 @@ PCM**E**… and puts the Cayenne software back.
   - the disc named the PCM PCMS01XX0920, flashed the 911 IOC firmware (0112105A) and finished with
     the success message;
   - the Kombi page then showed 9x1 and High Resolution Kombi true;
-  - the engineering menu still opened after the update.
+  - the engineering menu still opened after the update;
+  - the 2021/2022 map and Map Zoom Support were still in place and working (Map Update Check).
 - **Tested in an emulator, on 4.76:**
   - Set 'S' and the disc: PCMS02XX1221 and the 911 start-up software, byte for byte;
   - the way back: Set 'E' and the same disc put the Cayenne start-up software back, byte for byte.
