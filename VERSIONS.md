@@ -29,7 +29,7 @@ What the update disc installs for each letter:
 | `S02` | 9612 | MOPF `9x1` |
 | `C02` | 9612 | MOPF `Macan` |
 
-The firmware file names suggest the models: `Macan` for the Macan, and `9x1` most likely for the 991 and 981 (911, Boxster, Cayman). The disc doesn't say which car uses `G` or `E`.
+The letter is the model: `E` Cayenne, `S` 911, Boxster and Cayman (the `9x1` build), `G` Panamera, `C` Macan. A PCM moved to another model can be switched to that model's type in the engineering menu, and Porsche's update disc then installs the matching software: [guides/DONOR-SWAP.md](guides/DONOR-SWAP.md#3-switch-the-hardware-type-donor-from-another-model), step 3.
 
 ## Which software each unit can take
 
@@ -144,5 +144,6 @@ Tested on real units so far:
 |------|----------|--------|
 | 2016 Cayenne (958.2) | 4.76 (`15245A`) | Activation stick (PCM-Forge's main test car); diagnostic activation of Sport Chrono and a map region |
 | Bench Cayenne PCM, `01` unit | 3.43 (`14181A`) | Diagnostic activation: Speller (0x010C), Sport Chrono; both kept across a power cycle |
+| Cayenne PCM on a test cart, `01` unit | 3.43 | Model switch to 911: hardware type set to 9622, then Porsche's disc ran as `PCMS01XX0920`, installed the 911 software and I/O controller firmware; the engineering menu's Kombi page then reads `9x1` |
 
 If you run PCM-Forge on another version, please [open an issue](https://github.com/dspl1236/PCM-Forge/issues) with the diagnostic log so this table can grow.

@@ -343,4 +343,4 @@ python generate_codes.py WP1AE2A28GLA64179 E:\ --model cayenne-958
 python generate_codes.py <VIN> --featlevel-subid 0x00XX
 ```
 
-Or use the web tool at **[dspl1236.github.io/PCM-Forge](https://dspl1236.github.io/PCM-Forge/)** for the graphical version.
+Or use the web tool at **[pcm-forge.com](https://pcm-forge.com/)** for the graphical version.

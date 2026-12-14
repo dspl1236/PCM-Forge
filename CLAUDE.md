@@ -8,8 +8,8 @@ PCM-Forge generates activation codes and USB-based diagnostic/tooling payloads f
 **Porsche PCM 3.1** infotainment head unit (Harman Becker, Renesas SH4A, QNX 6.3.2). The
 project has three layers:
 
-1. **`docs/index.html`** — the single-file web app served via GitHub Pages
-   (dspl1236.github.io/PCM-Forge). Runs entirely client-side: computes the RSA-64 activation
+1. **`docs/index.html`** — the single-file web app, served at pcm-forge.com (and on GitHub
+   Pages, dspl1236.github.io/PCM-Forge). Runs entirely client-side: computes the RSA-64 activation
    codes, builds `PagSWAct.002`, and assembles USB sticks (activation, diagnostics, and the
    modular toolkit) as downloadable/saved files. No server, no build step.
 2. **`modules/`** — the toolkit catalog. Each subfolder is a self-contained USB module
@@ -28,7 +28,7 @@ web app and checks the algorithm against genuine factory codes in
 
 ## Working with the web app (`docs/index.html`)
 
-Single ~1300-line HTML file: markup, CSS, and JS all inline, no bundler. Five tabs — Activation
+Single ~2500-line HTML file: markup, CSS, and JS all inline, no bundler. Five tabs — Activation
 Codes, USB Stick Builder, Toolkit, Read Stick (reads a returned stick: what ran, the activation backup), Maps (guide + download links, driven by the `MAPS` object). To preview, just open the file in a browser (or
 serve `docs/` with any static file server) — nothing to compile.
 
