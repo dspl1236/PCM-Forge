@@ -1,0 +1,33 @@
+/* Style for the guides rendered from guides/*.md at deploy time (haus-pages render_md.py). */
+@font-face{font-family:'JetBrains Mono';font-weight:400;src:url('../fonts/JetBrainsMono-Regular.woff2') format('woff2')}
+@font-face{font-family:'JetBrains Mono';font-weight:600;src:url('../fonts/JetBrainsMono-SemiBold.woff2') format('woff2')}
+@font-face{font-family:'DM Sans';font-weight:400;src:url('../fonts/DMSans-Regular.ttf') format('truetype')}
+@font-face{font-family:'DM Sans';font-weight:500;src:url('../fonts/DMSans-Medium.ttf') format('truetype')}
+:root{--bg:#0a0a0c;--surface:#131318;--surface2:#1a1a22;--border:#2a2a35;--text:#e8e8ed;--text2:#8888a0;--accent:#c8a44e;--accent2:#e8c85e;--mono:'JetBrains Mono',monospace;--sans:'DM Sans',sans-serif}
+*{box-sizing:border-box}
+body{margin:0;font-family:var(--sans);font-size:15px;line-height:1.65;background:var(--bg);color:var(--text)}
+a{color:var(--accent);text-decoration:none}
+a:hover{color:var(--accent2);text-decoration:underline}
+.guide-top{max-width:880px;margin:0 auto;padding:18px 20px 0;display:flex;justify-content:space-between;align-items:center;font-family:var(--mono);font-size:12px;letter-spacing:1px}
+.guide-home{text-transform:uppercase;letter-spacing:4px;font-size:11px}
+.guide-src{color:var(--text2)}
+.guide{max-width:880px;margin:16px auto 0;padding:28px 32px;background:var(--surface);border:1px solid var(--border);border-radius:12px}
+.guide h1{font-size:28px;line-height:1.25;margin:0 0 16px;letter-spacing:-.5px}
+.guide h2{font-size:21px;margin:34px 0 12px;padding-top:14px;border-top:1px solid var(--border)}
+.guide h3{font-size:17px;margin:26px 0 10px;color:var(--accent2)}
+.guide h4{font-size:15px;margin:20px 0 8px}
+.guide p,.guide ul,.guide ol{margin:0 0 14px}
+.guide ul,.guide ol{padding-left:24px}
+.guide li{margin:3px 0}
+.guide li>ul,.guide li>ol{margin:4px 0}
+.guide code{font-family:var(--mono);font-size:.86em;background:var(--surface2);border:1px solid var(--border);border-radius:4px;padding:1px 5px}
+.guide pre{background:var(--bg);border:1px solid var(--border);border-radius:8px;padding:14px 16px;overflow-x:auto}
+.guide pre code{background:none;border:none;padding:0;font-size:13px}
+.guide table{border-collapse:collapse;width:100%;margin:0 0 16px;font-size:14px;display:block;overflow-x:auto}
+.guide th,.guide td{border:1px solid var(--border);padding:7px 10px;text-align:left;vertical-align:top}
+.guide th{background:var(--surface2);font-family:var(--mono);font-size:12px;letter-spacing:.5px;color:var(--accent)}
+.guide img{max-width:100%;height:auto;border-radius:6px;border:1px solid var(--border)}
+.guide blockquote{margin:0 0 14px;padding:8px 16px;border-left:3px solid var(--accent);background:var(--surface2);color:var(--text)}
+.guide hr{border:none;border-top:1px solid var(--border);margin:24px 0}
+.guide-foot{max-width:880px;margin:0 auto;padding:16px 20px 32px;text-align:center;font-family:var(--mono);font-size:11px;color:var(--text2)}
+@media (max-width:600px){.guide{padding:18px 16px;border-radius:0;border-left:none;border-right:none}.guide h1{font-size:23px}}
