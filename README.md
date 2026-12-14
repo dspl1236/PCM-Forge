@@ -145,8 +145,8 @@ All of the following were tested on the car and made **no** difference:
 
 Every stick built by the web app, the offline app or `generate_codes.py` carries a small
 `pcm-forge-stick.txt` at its root: when and by what it was built, what kind of stick it is
-(activation, diagnostic or toolkit) and which features or modules it carries. It never
-holds the VIN or a code. Drop a returned stick's folder on the **Read Stick** tab, or open it
+(activation, diagnostic or toolkit), which features or modules it carries, and where to
+read the stick once it has run in the car. It never holds the VIN or a code. Drop a returned stick's folder on the **Read Stick** tab, or open it
 with **Open returned stick…** in the offline app, and it says which build made the stick, so
 the logs on it can be matched to it. A stick built before this file existed has no such
 line (the offline app says "unknown").
@@ -227,8 +227,8 @@ no internet. Nothing is sent anywhere.
   with one click uses that VIN and ticks those features (and sets the options to match),
   so a new stick keeps them.
 
-It covers codes and the activation/diagnostic sticks; the Toolkit modules and the Backup
-tab stay in the web app. The exe is unsigned, so SmartScreen warns on first run: **More
+It covers codes and the activation/diagnostic sticks; the Toolkit modules, and the Read
+Stick tab's module reports, stay in the web app. The exe is unsigned, so SmartScreen warns on first run: **More
 info → Run anyway**. From source: `python pcm_forge_offline.py` (Python 3 with Tk).
 
 ## Back Up, Check, Recover

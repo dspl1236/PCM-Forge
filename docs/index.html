@@ -214,7 +214,7 @@ body::before{content:'';position:fixed;inset:0;background-image:linear-gradient(
         <div style="margin-top:8px">
           <strong>Recommended workflow:</strong><br>
           <strong>1.</strong> Run <strong>Diagnostic mode</strong> first to back up your current activations<br>
-          <strong>2.</strong> Upload your backup in the <strong>Backup</strong> tab to see what&rsquo;s currently active<br>
+          <strong>2.</strong> Put the stick back in your computer and open the <a href="#" onclick="switchTab('backup');return false" style="color:var(--accent)">Read Stick</a> tab to see what&rsquo;s currently active<br>
           <strong>3.</strong> Use <strong>Select all</strong> to keep all existing features, then add any new ones<br>
           <strong>4.</strong> Build your USB with the complete feature set
         </div>
@@ -1005,11 +1005,13 @@ function parseSplashResults(text){
   return out;
 }
 
-// The first word of a module's result: ok, restart (done, after a restart),
-// notready (nothing done, the report says why), fail, skip / "not run (needs X)".
+// The first word of a module's result: ok, session (on until the PCM restarts),
+// restart (done, after a restart), notready (it ran, but the answer is "not yet":
+// the report says why), fail, skip / "not run (needs X)".
 function stickResClass(res){
   if(/^ok\b/.test(res))return 'ok';
   if(/^restart\b/.test(res))return 'restart';
+  if(/^session\b/.test(res))return 'session';
   if(/^fail/.test(res))return 'fail';
   if(/^notready\b/.test(res))return 'notready';
   if(/^(skip|not run)/.test(res))return 'skip';
@@ -1052,7 +1054,8 @@ function stickModuleReport(id,texts,entries,ran){
   }
   if(id==='sysinfo'&&texts['sysinfo.log']!=null){
     const t=texts['sysinfo.log'];r.file='sysinfo.log';
-    if(/=== END OF REPORT/.test(t))r.verdict='The report is complete.';
+    if(/=== END OF REPORT/.test(t))r.verdict=/\*\*\* BACKUP INCOMPLETE/.test(t)
+      ?'The report is complete, but the /HBpersistence copy is not.':'The report is complete.';
     else{const s=lastMatch(t,/^--- (.+?) ---$/);
       r.problems.push(s?'The report stops in section '+s+': the run was cut short. Run it again and wait for DONE.':'The report stops before its first section.')}
     if(/\*\*\* BACKUP INCOMPLETE/.test(t))r.problems.push('The /HBpersistence copy was incomplete (stick full?) and was removed.');
@@ -1105,9 +1108,9 @@ function stickSummary(texts,entries,now,names){
       else if(!stopped){m.cls='stopped';stopped=true}
       else m.cls='notreached';
       m.report=stickModuleReport(id,texts,entries,ran);
-      // A module's own FAILED line wins over the runner's "ok": a module that writes no
-      // result for the runner (Flash Backup before 1.2.1, USB Ethernet) reports a
-      // failure only in its own lines.
+      // A module's own FAILED line wins over the runner's "ok": a module that wrote no
+      // result for the runner (before Flash Backup 1.2.1, USB Ethernet 1.5.3, Online
+      // Services 1.2.1, System Info 3.4.2) reports a failure only in its own lines.
       if((m.cls==='ok'||m.cls==='other')&&/\bFAILED\b/.test(m.report.verdict))m.cls='fail';
       // the status screen's headline, when the module wrote no report of its own
       if(!m.report.verdict&&res&&splash[i]&&splash[i].headline)m.report.verdict=splash[i].headline;
@@ -1153,7 +1156,7 @@ function redactStickShare(text){
     .replace(/\b(hardware ID|serial(?: number)?|unit ID)(\s*[:=]\s*)\S+/gi,'$1$2<hidden>');
 }
 
-const STICK_WORD={ok:'OK',restart:'done, after a restart',fail:'FAILED',notready:'nothing done',skip:'not run',
+const STICK_WORD={ok:'OK',session:'on until a restart',restart:'done, after a restart',fail:'FAILED',notready:'not ready',skip:'not run',
   stopped:'did not finish',notreached:'not reached',notrun:'not run yet',other:''};
 const STICK_STATE={done:'finished',stopped:'did not finish (the stick was pulled or the PCM restarted)',
   notrun:'no pcm_ran.txt: not run in a car yet'};
@@ -1253,7 +1256,7 @@ function renderStick(){
   if(S.kind==='diagnostic'&&S.state==='done')st[2]='The diagnostic run finished.';
   if(st)h+='<div class="rs-state" style="color:var(--'+st[0]+')">'+st[1]+' '+st[2]+'</div>';
   else h+='<div class="rs-state" style="color:var(--text2)">Reports found on the stick:</div>';
-  const IC={ok:['green','✓'],restart:['green','✓'],notready:['accent','!'],fail:['red','✗'],skip:['text2','–'],
+  const IC={ok:['green','✓'],session:['green','✓'],restart:['green','✓'],notready:['accent','!'],fail:['red','✗'],skip:['text2','–'],
     stopped:['red','✗'],notreached:['text2','–'],notrun:['text2','–'],other:['text2','•']};
   for(const m of S.modules){
     const [c,ic]=IC[m.cls]||IC.other,r=m.report;
@@ -1262,6 +1265,7 @@ function renderStick(){
       +'<div><strong>'+esc(m.title)+'</strong> <span style="color:var(--'+c+')">'+esc(word||'')+'</span></div>'
       +(r.verdict?'<div>'+esc(r.verdict)+'</div>':'')
       +(m.cls==='restart'?'<div class="rs-sub">Restart the PCM for it to take effect.</div>':'')
+      +(m.cls==='session'?'<div class="rs-sub">A restart of the PCM switches it off again.</div>':'')
       +r.lines.map(l=>'<div class="rs-sub">'+esc(l)+'</div>').join('')
       +r.problems.map(p=>'<div class="rs-bad">⚠ '+esc(p)+'</div>').join('')
       +(r.file?'<div class="rs-sub">from <code>'+esc(r.file)+'</code></div>':'')
@@ -1496,7 +1500,7 @@ function generateCodes() {
         const note = document.createElement('div');
         note.className = 'code-desc';
         note.style.cssText = 'margin:-4px 0 10px;grid-column:1/-1';
-        note.textContent = 'These unlock every map level (255), like most factory codes. If your car’s own NavDB code differs, it is probably a one-level code from a dealer map update: both work. The Backup tab shows the level.';
+        note.textContent = 'These unlock every map level (255), like most factory codes. If your car’s own NavDB code differs, it is probably a one-level code from a dealer map update: both work. The Read Stick tab shows the level.';
         list.appendChild(note);
       }
     }
@@ -1605,6 +1609,12 @@ function currentRunSh() {
 // it can be matched to it. generate_codes.py writes the same keys. It never
 // holds the VIN or a code: features are named, not signed.
 const STICK_STAMP_NAME = 'pcm-forge-stick.txt';
+// The stamp's last lines say where to read the stick once it comes back.
+// generate_codes.py writes the same lines (STAMP_READ_BACK). None of them
+// holds ': ', so parseStickStamp never takes one for a key.
+const STICK_READ_BACK = ['After it runs on the car, put this stick back in your computer',
+  'and open the Read Stick tab at pcm-forge.com to see what happened.',
+  "In PCM-Forge Offline, use 'Open returned stick...' instead."];
 function stickStamp(kind, items) {
   const d = new Date(), p = n => String(n).padStart(2, '0');
   const built = d.getUTCFullYear() + '-' + p(d.getUTCMonth() + 1) + '-' + p(d.getUTCDate()) + ' ' +
@@ -1614,6 +1624,7 @@ function stickStamp(kind, items) {
     'builder: web (' + (location.host || 'local file') + ')',
     'kind: ' + kind,
     (kind === 'toolkit' ? 'modules: ' : 'features: ') + (items && items.length ? items.join(', ') : '-'),
+    '', ...STICK_READ_BACK,
     ''].join('\n');
 }
 function parseStickStamp(text) {
@@ -1789,6 +1800,11 @@ async function fetchAssets(statusFn) {
   return assets;
 }
 
+// After a build (USB and Toolkit tabs): where to read the stick once it has
+// run on the car. pcm-forge-stick.txt on the stick says the same.
+const READ_STICK_HINT = 'After it runs on the car, put the stick back in your computer and open the ' +
+  '<a href="#" onclick="switchTab(\'backup\');return false" style="color:var(--accent)">Read Stick</a> tab to see what happened.';
+
 async function usbSaveFiles() {
   const vin = usbGetVin();
   if (!vin) return;
@@ -1862,21 +1878,23 @@ async function usbSaveFiles() {
 
       const mode = isDiag ? ' (DIAGNOSTIC)' : '';
       const totalKB = Math.round(((assets.forgeSplash?.length || 0) + (assets.showScreen?.length || 0) + Object.values(assets.bins).reduce((s,p) => s + p.length, 0)) / 1024);
-      usbSetStatus('ok', `Saved ${binCount} files to ${dh.name}/${mode} \u2014 scripts (${binCount} files, ${totalKB}KB)`);
+      usbSetStatus('ok', `Saved ${binCount} files to ${dh.name}/${mode} \u2014 scripts (${binCount} files, ${totalKB}KB)`, true);
     } catch(e) { if (e.name !== 'AbortError') usbSetStatus('err', e.message); }
   } else {
     usbDownloadScr();
     setTimeout(() => usbDownloadRun(), 300);
     if (feats.length) setTimeout(() => usbDownloadBin(), 600);
     setTimeout(() => usbDownloadStamp(isDiag, feats), 900);
+    usbSetStatus('ok', 'Check your downloads and copy the files to the root of a FAT32 USB stick.', true);
   }
 }
 
-function usbSetStatus(type, msg) {
+function usbSetStatus(type, msg, hint) {
   const el = document.getElementById('usb-status');
   el.style.display = 'block';
   el.className = 'status ' + type;
   el.textContent = msg;
+  if (hint) { el.appendChild(document.createElement('br')); el.insertAdjacentHTML('beforeend', READ_STICK_HINT); }
 }
 
 // ===== TAB 3: Toolkit (Manifest-Driven) =====
@@ -2361,7 +2379,7 @@ async function tkBuild() {
         await w.close();
       }
       status.className = 'status info';
-      status.innerHTML = '<strong>Saved ' + files.length + ' files to ' + dh.name + '</strong>: ' + selected.join(', ') + '<br>Copy folder contents to FAT32 USB stick root.';
+      status.innerHTML = '<strong>Saved ' + files.length + ' files to ' + dh.name + '</strong>: ' + selected.join(', ') + '<br>Copy folder contents to FAT32 USB stick root.<br>' + READ_STICK_HINT;
     } catch(e) {
       if (e.name !== 'AbortError') { status.textContent = e.message; }
     }
@@ -2375,7 +2393,7 @@ async function tkBuild() {
       await new Promise(r => setTimeout(r, 500));
     }
     status.className = 'status info';
-    status.innerHTML = '<strong>Built ' + selected.length + ' modules:</strong> ' + selected.join(', ') + '<br>Check downloads for copie_scr.sh and run.sh. Use Save to Folder on Chrome for full bundle with scripts + assets.';
+    status.innerHTML = '<strong>Built ' + selected.length + ' modules:</strong> ' + selected.join(', ') + '<br>Check downloads for copie_scr.sh and run.sh. Use Save to Folder on Chrome for full bundle with scripts + assets.<br>' + READ_STICK_HINT;
   }
 }
 

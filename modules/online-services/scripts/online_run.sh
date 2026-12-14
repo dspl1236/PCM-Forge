@@ -34,7 +34,16 @@ CHANGED=0
 
 prog()   { echo "$1" > "$TMPD/forge_progress" 2>/dev/null; }
 note()   { echo "$1" >> "$LOG"; }
-result() { note "[..] $1"; echo "online-services: $1" >> "${USBROOT}/pcm_ran.txt"; sync 2>/dev/null; }
+# result WORD HEADLINE "message" [LINE] [LINE]: the message goes to the log and
+# pcm_ran.txt; the toolkit's status screen (forge_splash3) gets the word (ok / session /
+# notready / fail), the headline (at most 23 characters) and the lines (at most 40).
+# Without it the runner counts the module as ok, whatever happened.
+result() {
+    note "[..] $3"; echo "online-services: $3" >> "${USBROOT}/pcm_ran.txt"
+    { echo "$1"; echo "$2"; [ -n "$4" ] && echo "$4"; [ -n "$5" ] && echo "$5"
+      echo "Details: pcm_online.txt"; } > "$TMPD/forge_result" 2>/dev/null
+    sync 2>/dev/null
+}
 
 # the stick's copies (the web app puts scripts in scripts/, binaries in bin/)
 BIN=""; for c in "$USBROOT/bin/aha_online" "$USBROOT/scripts/OnlineServices/aha_online"; do
@@ -74,21 +83,29 @@ fsize() {
 case "$MODE" in
 session)
     prog "1/2 Starting online services (this session)"
-    [ -n "$BIN" ] && [ -n "$HK" ] || { result "FAILED: aha_online or aha_hook.sh not on the stick"; exit 1; }
+    [ -n "$BIN" ] && [ -n "$HK" ] || { result fail "FAILED" "FAILED: aha_online or aha_hook.sh not on the stick" \
+        "Its files are not on the stick." "Build the stick again in the web app."; exit 1; }
     NONET=0; NOBOOTNET=0; net_hint
     stop_running
     cp "$BIN" $T/aha_online && cp "$HK" $T/aha_hook.sh && chmod 755 $T/aha_online \
-        || { result "FAILED: could not copy aha_online to $T"; exit 1; }
+        || { result fail "FAILED" "FAILED: could not copy aha_online to $T" "It could not be copied to memory."; exit 1; }
     ( /bin/ksh $T/aha_hook.sh $T/aha_online > /dev/null 2>&1 & )
     prog "2/2 Online services started"
-    if [ $NONET -eq 1 ]; then M="started from RAM; waiting for internet (plug in the USB Ethernet adapter). A restart undoes it."
-    else M="started from RAM: NAVI > POI > Online search and online weather. A restart undoes it."; fi
-    result "$M"
+    if [ $NONET -eq 1 ]; then
+        result notready "WAITING FOR INTERNET" \
+            "started from RAM; waiting for internet (plug in the USB Ethernet adapter). A restart undoes it." \
+            "Started: it waits 10 min for internet." "Plug in the USB Ethernet adapter."
+    else
+        result session "STARTED" \
+            "started from RAM: NAVI > POI > Online search and online weather. A restart undoes it." \
+            "NAVI > POI > Online search, weather."
+    fi
     ;;
 
 install)
     prog "1/3 Installing online services (every boot)"
-    [ -n "$BIN" ] && [ -n "$HK" ] || { result "FAILED: aha_online or aha_hook.sh not on the stick"; exit 1; }
+    [ -n "$BIN" ] && [ -n "$HK" ] || { result fail "FAILED" "FAILED: aha_online or aha_hook.sh not on the stick" \
+        "Its files are not on the stick." "Build the stick again in the web app."; exit 1; }
     NONET=0; NOBOOTNET=0; net_hint
     # room: the binary is ~150 KB and /HBpersistence also holds the car's own
     # settings, so a first install wants 768 KB free (df -k: the last line's 4th
@@ -98,7 +115,8 @@ install)
     case "$FREE" in ''|*[!0-9]*) FREE="" ;; esac
     note "[..] /HBpersistence free: ${FREE:-unknown} KB"
     if [ -n "$FREE" ] && [ "$FREE" -lt 768 ] && [ ! -f $P/aha_online ]; then
-        result "FAILED: only ${FREE} KB free in /HBpersistence (needs 768 KB) -- nothing changed"; exit 1
+        result fail "FAILED" "FAILED: only ${FREE} KB free in /HBpersistence (needs 768 KB) -- nothing changed" \
+            "Only ${FREE} KB free in /HBpersistence;" "it needs 768 KB. Nothing was changed."; exit 1
     fi
 
     # the binary: copied when the stick's build differs from the installed one
@@ -106,7 +124,8 @@ install)
     if [ ! -f $P/aha_online ] || [ "$OLDVER" != "$VER" ] || [ "$(fsize $P/aha_online)" != "$(fsize "$BIN")" ]; then
         stop_running
         cp "$BIN" $P/aha_online.forge-new && mv -f $P/aha_online.forge-new $P/aha_online \
-            || { rm -f $P/aha_online.forge-new; result "FAILED: could not write $P/aha_online"; exit 1; }
+            || { rm -f $P/aha_online.forge-new; result fail "FAILED" "FAILED: could not write $P/aha_online" \
+                 "Could not write it to /HBpersistence."; exit 1; }
         echo "$VER" > $P/aha_online.ver
         CHANGED=1; note "[..] copied aha_online ($VER)"
     fi
@@ -134,17 +153,25 @@ $HOOK" > $P/debugTools.sh; fi
         ( /bin/ksh $P/aha_hook.sh > /dev/null 2>&1 & )
         note "[..] started aha_hook.sh"
     fi
-    if [ $CHANGED -eq 1 ]; then M="installed for every boot"; else M="already installed (nothing changed)"; fi
-    [ $NOBOOTNET -eq 1 ] && M="$M -- but USB Ethernet Every boot is not set up, so after a restart it waits for internet that may not come"
-    [ $NONET -eq 1 ] && [ $NOBOOTNET -eq 0 ] && M="$M; no internet right now: it starts once the adapter is online"
-    result "$M"
+    if [ $CHANGED -eq 1 ]; then M="installed for every boot"; H="INSTALLED"
+    else M="already installed (nothing changed)"; H="ALREADY INSTALLED"; fi
+    if [ $NOBOOTNET -eq 1 ]; then
+        # installed, but nothing brings the internet back after a restart
+        result notready "$H" "$M -- but USB Ethernet Every boot is not set up, so after a restart it waits for internet that may not come" \
+            "USB Ethernet is not set up for every" "boot: no internet after a restart."
+    elif [ $NONET -eq 1 ]; then
+        result ok "$H" "$M; no internet right now: it starts once the adapter is online" \
+            "Online search + weather, every boot." "It starts once the internet is up."
+    else
+        result ok "$H" "$M" "Online search + weather, every boot."
+    fi
     ;;
 
 remove)
     prog "1/1 Removing online services"
     stop_running
     if [ ! -f $P/aha_online ] && [ ! -f $P/aha_hook.sh ] && ! grep -q "aha_hook.sh" $P/debugTools.sh 2>/dev/null; then
-        result "not installed on this PCM -- nothing to remove"; exit 0
+        result ok "NOTHING TO REMOVE" "not installed on this PCM -- nothing to remove" "It is not installed on this PCM."; exit 0
     fi
     if grep -q "aha_hook.sh" $P/debugTools.sh 2>/dev/null; then
         grep -v "aha_hook.sh" $P/debugTools.sh > $T/.os_dt && cp $T/.os_dt $P/debugTools.sh
@@ -153,10 +180,11 @@ remove)
     fi
     rm -f $P/aha_online $P/aha_online.ver $P/aha_hook.sh $P/debugTools.sh.aha-orig
     sync 2>/dev/null
-    result "removed: the PCM is back to stock online services (online search greyed out)"
+    result ok "REMOVED" "removed: the PCM is back to stock online services (online search greyed out)" \
+        "Back to the stock online services."
     ;;
 
 *)
-    result "unknown mode '$MODE'"; exit 2 ;;
+    result fail "FAILED" "unknown mode '$MODE'" "Unknown mode: build the stick again."; exit 2 ;;
 esac
 exit 0

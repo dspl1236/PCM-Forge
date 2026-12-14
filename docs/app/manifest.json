@@ -81,7 +81,7 @@
       ]
     },
     "online-services": {
-      "version": "1.2.0",
+      "version": "1.2.1",
       "status": "beta",
       "description": "Brings back NAVI online search and the online weather, with no phone.",
       "for": "PCM 3.1",
@@ -131,7 +131,7 @@
       "files": [
         {
           "path": "README.md",
-          "size": 4608
+          "size": 4878
         },
         {
           "path": "module.json",
@@ -147,12 +147,12 @@
         },
         {
           "path": "scripts/online_run.sh",
-          "size": 7940
+          "size": 9657
         }
       ]
     },
     "sysinfo": {
-      "version": "3.4.1",
+      "version": "3.4.2",
       "status": "ready",
       "description": "A full diagnostic report of the PCM, for troubleshooting. Takes several minutes.",
       "for": "PCM 3.1",
@@ -178,7 +178,7 @@
         },
         {
           "path": "scripts/sysinfo_dump.sh",
-          "size": 33484
+          "size": 34177
         },
         {
           "path": "scripts/sysinfo_run.sh",
@@ -187,7 +187,7 @@
       ]
     },
     "usb-net": {
-      "version": "1.5.2",
+      "version": "1.5.3",
       "status": "tested",
       "description": "Gets a USB Ethernet adapter working: network, internet and telnet, for this session or every boot.",
       "for": "PCM 3.1 / MMI 3G+ / RNS-850",
@@ -334,7 +334,7 @@
       "files": [
         {
           "path": "README.md",
-          "size": 11615
+          "size": 12041
         },
         {
           "path": "module.json",
@@ -366,7 +366,7 @@
         },
         {
           "path": "scripts/usb_net_run.sh",
-          "size": 12890
+          "size": 16665
         }
       ]
     },

@@ -44,7 +44,10 @@ At boot, `aha_hook.sh` waits up to 10 minutes for an address on the adapter (`en
 start, so the PCM stays exactly as stock (XM weather, greyed online search).
 
 The stick writes `pcm_online.txt` (what it did and what it found: internet now, usb-net
-every-boot present, free space) and a line in `pcm_ran.txt`. On the PCM, `aha_online` logs
+every-boot present, free space) and a line in `pcm_ran.txt`. The Toolkit's end page shows
+**DONE** (*INSTALLED*), **ACTIVE UNTIL RESTART** (*STARTED*, this session only), **NOT READY**
+(*WAITING FOR INTERNET*, or installed while USB Ethernet is not set up for every boot, so a
+restart leaves it without internet) or **FAILED**. On the PCM, `aha_online` logs
 to `/dev/shmem/aha_online.log` (RAM).
 
 ## Privacy and fair use

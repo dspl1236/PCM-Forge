@@ -701,3 +701,13 @@ ls -la "$DUMPDIR"/ >> "$LOG" 2>&1
 echo "" >> "$LOG"
 echo "=== END OF REPORT -- if you do not see this line, the run was cut short ===" >> "$LOG"
 mark "complete" 100
+# the result for the toolkit's status screen (forge_splash3) and pcm_ran.txt: line 1 the
+# word, line 2 a headline of at most 23 characters, then lines of at most 40. Without it
+# the runner counts the module as ok, even when the backup above was incomplete.
+if [ -n "$BK" ]; then
+    { echo ok; echo "REPORT SAVED"; echo "sysinfo.log + a /HBpersistence copy."
+      echo "Both hold your VIN: keep them private."; echo "Details: sysinfo.log"; } > "$TMPD/forge_result" 2>/dev/null
+else
+    { echo fail; echo "BACKUP INCOMPLETE"; echo "sysinfo.log is saved; the /HBpersistence"
+      echo "copy is incomplete (stick full?)."; echo "Details: sysinfo.log"; } > "$TMPD/forge_result" 2>/dev/null
+fi

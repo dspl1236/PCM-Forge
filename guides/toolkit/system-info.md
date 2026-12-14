@@ -12,8 +12,10 @@ instead.
 
 ## Using it
 
-It takes several minutes. Wait for **DONE** on the screen before pulling the stick. Each finished
-section is listed in `pcm_ran.txt`, so an early pull still shows how far it got.
+It takes several minutes. Wait for **DONE** (*REPORT SAVED*) on the screen before pulling the
+stick. **FAILED** (*BACKUP INCOMPLETE*) means the `/HBpersistence` copy did not fit on the stick;
+`sysinfo.log` is still there. Each finished section is listed in `pcm_ran.txt`, so an early pull
+still shows how far it got.
 
 ## What it collects
 
