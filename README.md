@@ -5,7 +5,7 @@
 <p align="center"><b>Open-source activation code generator and toolkit for Porsche PCM 3.1 infotainment systems.</b></p>
 
 <p align="center">
-  <a href="https://dspl1236.github.io/PCM-Forge/"><img alt="web tool" src="https://img.shields.io/badge/web%20tool-open-c8a44e"></a>
+  <a href="https://pcm-forge.com/"><img alt="web tool" src="https://img.shields.io/badge/web%20tool-open-c8a44e"></a>
   <a href="#offline-app-windows"><img alt="offline" src="https://img.shields.io/badge/offline-Windows%20exe-f59e0b"></a>
   <img alt="unit" src="https://img.shields.io/badge/unit-PCM%203.1-ea7b1c">
   <img alt="license" src="https://img.shields.io/badge/license-MIT-7c8aa0">
@@ -15,11 +15,11 @@
 
 🔓 **Algorithm fully cracked** — 64-bit RSA modular exponentiation, reverse-engineered from QNX firmware via Ghidra SH4 decompilation. Generate activation codes for any VIN, for free.
 
-🌐 **Web tool:** [dspl1236.github.io/PCM-Forge](https://dspl1236.github.io/PCM-Forge/) — activation codes, USB stick builder, and modular diagnostic toolkit.
+🌐 **Web tool:** [pcm-forge.com](https://pcm-forge.com/) — activation codes, USB stick builder, the modular toolkit and the North America map update.
 
 💻 **Offline (Windows):** [PCM-Forge-Offline.exe](https://github.com/dspl1236/PCM-Forge/releases/download/offline-latest/PCM-Forge-Offline.exe) — codes and USB sticks with no internet. See [Offline App](#offline-app-windows).
 
-📋 **What can I activate?** → See [FEATURES.md](FEATURES.md) for the full list of 26 features with descriptions, retail costs, and hardware requirements.
+📋 **What can I activate?** → See [FEATURES.md](FEATURES.md) for the full list of 28 features with descriptions, retail costs, and hardware requirements.
 
 ## Supported Vehicles
 
@@ -58,7 +58,7 @@ Check your version: press **INFO** → **Option** → **Show System Version**.
 
 ## Web App
 
-The web app at [dspl1236.github.io/PCM-Forge](https://dspl1236.github.io/PCM-Forge/) has five tabs:
+The web app at [pcm-forge.com](https://pcm-forge.com/) has five tabs:
 
 ### Tab 1: Activation Codes
 Enter your VIN → generates all 28 activation codes instantly. No server, no account, runs entirely in your browser.
@@ -79,18 +79,18 @@ Modular USB toolkit for PCM 3.1 diagnostics and utilities. Select modules and bu
 | **Flash Backup** | 🧪 Beta | Copies the whole 64 MB flash to the stick in about a minute; check it with PCM-Explorer. Read-only |
 | **USB Ethernet** | ✅ Tested | Universal ASIX driver (AX88772 / 772A / 772B / 772C) + telnet (23) and a root shell (2323). DHCP / static for this session (internet included: default route + DNS), or *Every boot* (beta) to keep it after restarts, with a Remove option |
 | **Online Services** | 🧪 Beta | PCM 3.1: brings back **NAVI › POI › Online search** (places from OpenStreetMap, with routes) and the online weather with no phone. A small stand-in for the retired Aha phone app runs on the PCM and answers over USB Ethernet's internet. Needs USB Ethernet and the Online Services activation. Every boot, this session only, or Remove ([details](modules/online-services/README.md)) |
-| **Map Update Check** | 🧪 Experimental | Read-only check before the North America 2021/2022 map update (Maps tab): says which set fits the PCM (3.xx or 4.xx) or why it is not ready, on screen and in `map_check_report.txt`. On a car with Porsche's Europe map it checks for the coming Europe update instead (in testing, not released): the Europe terrain packs, the activation level and the space it needs. Experimental: it has run on two real cars (4.76 and 4.73) and in an emulator of the 3.43 and 4.76 units; not yet on a real 3.43 unit. Run it first: the Maps tab starts with it |
-| **BT / AUX Fix** | 🧪 Experimental | Stops the PCM defaulting to FM at startup — routes a connected phone to Bluetooth (A2DP). Self-locating runtime patch, reboot-reverts |
-| **Service Reset** | 🧪 Alpha | Oil / service interval reset via UDS/BAP CAN. No PIWIS needed |
-| **LTE Setup** | ⚠️ Deprecated | Superseded by USB Ethernet (every mode sets up internet through your router) |
-| **Telnet Enabler** | ⚠️ Removed | Part of USB Ethernet, which starts telnet and the 2323 shell with the network |
-| **IOC Probe** | ⚠️ Removed | A research tool (it writes BAP requests to the IOC channels); kept in `tools/ioc-probe/` |
+| **Map Update Check** | 🧪 Experimental | Read-only check before the North America 2021/2022 map update (Maps tab): says which set fits the PCM (3.xx or 4.xx) or why it is not ready, on screen and in `map_check_report.txt`. On a car with Porsche's Europe map it checks for the coming Europe update instead (in testing, not released): the Europe terrain packs, the activation level and the space it needs. Has run on two real cars (4.76 and 4.73), a real 3.43 unit, and in an emulator of the 2.47, 3.43 and 4.76 units. Run it first: the Maps tab starts with it |
+| **Map Zoom Support** | 🧪 Experimental | For software 3.43 with the 2021/2022 3.xx map set: without it the roads disappear when you zoom out past about 2 mi. Adds one small program and one start-up line in `/HBpersistence`, never the firmware; **Switch off** and **Remove** undo it. Proven on a real 3.43 unit (installed there through its service console); the stick itself so far in the emulator. 2.47: emulator only |
+
+Each module's notes are in [guides/toolkit/](guides/toolkit/). **Retired:** BT / AUX Fix (measured inert at boot; revert steps in [tools/bt-aux-fix/](tools/bt-aux-fix/)), LTE Setup and Telnet Enabler (both part of USB Ethernet now), Service Reset (dev source in `tools/service-reset/`) and IOC Probe (a research tool, in `tools/ioc-probe/`).
 
 ### Tab 4: Read Stick
 Pick a stick that has been in the car. Everything is read in the browser; nothing is uploaded. It shows which build made the stick and whether newer modules are out, what ran and what each module reported (and where a run stopped, if the stick was pulled early), and which files on the stick hold your VIN or personal data, with a redacted summary to paste into a GitHub issue. If the stick carries the `PagSWAct_backup.002` that Diagnostic mode (or System Info) pulls off the PCM, it also shows exactly what's activated (and, for the four features above, which setting each has); add features on top and download a **merged** `PagSWAct.002`, so you keep every existing activation instead of overwriting them.
 
 ### Tab 5: Maps
-Guide to the North America 2021/2022 map update for PCM 3.1 units with a hard drive: a first step with the Toolkit's Map Update Check stick, which tells you which of the two sets fits your software (3.43 or 4.76) or why the PCM is not ready, then what you need, the disc-by-disc install, the extra USB step that software 3.43 needs for full detail when zoomed out, known limits, and how to go back to Porsche's maps. **In testing:** the sets install and work in an emulator of both units, but the current build and the 3.43 USB add-on have not run on real hardware yet, so the download links are not posted.
+The North America 2021/2022 map update (NAR 6.24: the United States, Canada and Mexico) for PCM 3.1 units with a hard drive, with the download links. Start with the Toolkit's **Map Update Check** stick: it names the set that fits your software (the 3.xx set for 3.43, the 4.xx set for 4.76) or says why the PCM isn't ready. Each set installs from six DVDs like a Porsche map update, or from one USB stick through the engineering menu ([USB guide, PDF](docs/maps/Maps-NA-2021-2022/PCM31_NA624_USB_Install_Guide.pdf)). Nothing is flashed and the PCM software isn't changed. Software 3.43 then needs **Map Zoom Support** for full detail when zoomed out. The tab also covers older software (Porsche's update disc first), known limits, a wrong set, a blank drive, and going back to Porsche's maps.
+
+Tested on real hardware: the 4.xx set from DVD on a 4.76 car, and its USB stick on the same car; the 3.xx set from DVD on a 3.43 unit, with Map Zoom Support. A first install from USB has not been timed on a real PCM yet.
 
 ## Data Connectivity & LTE Restoration
 
@@ -165,24 +165,24 @@ already present at power-on is treated as plain media storage and the script nev
 
 ## ⚡ Quick Start
 
-> **Important:** Always build your USB stick with the [web app](https://dspl1236.github.io/PCM-Forge/) (or the [offline app](#offline-app-windows) / `generate_codes.py`, which write the same bytes). Do NOT download `copie_scr.sh` directly from GitHub — the PCM requires a special XOR-encoded version that only the web app generates. Raw files from the repo will not trigger the autorun.
+> **Important:** Always build your USB stick with the [web app](https://pcm-forge.com/) (or the [offline app](#offline-app-windows) / `generate_codes.py`, which write the same bytes). Do NOT download `copie_scr.sh` directly from GitHub — the PCM requires a special XOR-encoded version that only the web app generates. Raw files from the repo will not trigger the autorun.
 
 ### Step 1: Run Diagnostics First
-1. Open [dspl1236.github.io/PCM-Forge](https://dspl1236.github.io/PCM-Forge/)
+1. Open [pcm-forge.com](https://pcm-forge.com/)
 2. Go to the **USB Stick** tab
 3. Enter your 17-digit VIN
 4. Leave **Diagnostic mode** checked (default)
-5. Click **Save to folder** → select your FAT32 USB drive
-6. Insert USB **after the PCM has fully booted** (wait for the home screen — do NOT insert before starting the car), wait 60–90 seconds
-7. Remove USB — check for `pcm_debug.log` and `pcm_dump/` folder on the drive
+5. Click **Build USB stick** and pick your FAT32 USB stick (Chrome or Edge write straight to it; other browsers download the files, which you copy to the stick's root)
+6. Plug the stick in **after the PCM has fully booted** (home screen showing; a stick already in at power-on is ignored). Leave it in until the screen says **DONE**
+7. Put the stick back in your computer and open the **Read Stick** tab: it shows what is active now and what the run found (the details are in the `pcm_debug` log and the `pcm_dump` folder on the stick)
 
 ### Step 2: Activate Features
 1. Review your diagnostic results to see what's currently active
 2. Go back to the **USB Stick** tab
 3. Uncheck Diagnostic mode
 4. Click **Select all** to keep all existing features (or pick individual ones)
-5. Click **Save to folder** → select your FAT32 USB drive
-6. Insert USB after PCM has booted, wait 60–90 seconds, remove, hard reboot (hold **INFO + CAR** until screen goes black)
+5. Click **Build USB stick** and pick your FAT32 USB stick
+6. Plug it in after the PCM has booted and leave it until the screen says **DONE**. Then pull it and restart the PCM: hold **INFO + CAR** until the screen goes black. The new features work after the restart
 
 ⚠️ The activation file (`PagSWAct.002`) **replaces all existing activations**. Only the features you select will be active — anything not selected gets deactivated. Always use **Select all** and then add new features on top.
 
@@ -190,7 +190,7 @@ already present at power-on is treated as plain media storage and the script nev
 Press **SOUND + SOURCE** together — if the ENGINEERING feature is activated, the hidden engineering menu will appear. This confirms your activation codes are working. If the menu is not enabled, SOUND just opens the SOUND menu.
 
 ### Just Need Codes? (for PIWIS / manual entry)
-Use the **Codes** tab — enter your VIN, get all 26 activation codes instantly. No USB stick needed — enter codes manually via PIWIS or the engineering menu.
+Use the **Codes** tab — enter your VIN, get all 28 activation codes instantly. No USB stick needed — enter codes manually via PIWIS or the engineering menu.
 
 ## Replacement / Used PCMs
 
@@ -290,7 +290,8 @@ Only needed if you change something. `pytest` is the sole dependency and only th
 
 ```sh
 pip install pytest
-python -m pytest tests/ -q                                   # all of it, about a third of a second
+python -m pytest tests/ -q                                   # all of it (about 15 minutes)
+python -m pytest tests/test_generate_codes.py -q             # codes + web-app parity, seconds
 python -m pytest tests/ -k factory -v                        # one group
 python -m pytest tests/test_generate_codes.py::TestShow -v   # one class
 ```
@@ -352,23 +353,26 @@ Note: Unlike Audi MMI3G+ which uses Java/J9 for the UI, PCM 3.1 uses a native C+
 
 ```
 PCM-Forge/
-├── docs/                        # GitHub Pages site (client-side, no build)
-│   ├── index.html               #   Web app (Activation, USB Stick, Toolkit, Backup)
+├── docs/                        # The web app's site, pcm-forge.com (client-side, no build)
+│   ├── index.html               #   Web app (Codes, USB stick, Toolkit, Read Stick, Maps)
+│   ├── guides/                  #   PDF guides the site links (fitting a used PCM)
+│   ├── maps/                    #   Map set READMEs, checksums, USB guide PDF (sets download from dl.hausofdub.com)
 │   ├── app/manifest.json        #   Auto-generated module index (built from modules/)
 │   ├── bootscreens/             #   Boot-logo PNGs offered in the USB builder
 │   └── fonts/                   #   Self-hosted webfonts
 ├── modules/                     # Toolkit modules — each a self-contained USB tool
 │   ├── usb-net/                 #   universal ASIX USB-ethernet
 │   ├── online-services/         #   online POI search + weather (aha_online)
+│   ├── map-check/ zoom-addon/   #   Map Update Check, Map Zoom Support
 │   └── sysinfo/ flash-backup/
 ├── builder/generate_manifest.py # Regenerates docs/app/manifest.json from modules/
 ├── core/                        # Shared USB payload assets
 │   ├── bin/                     #   SH4 helpers (showScreen, forge_splash, ndr_probe)
 │   └── lib/                     #   status images (running/done/activating .png + .bin)
-├── guides/                      # How-to guides (DONOR-SWAP.md: fitting a used PCM)
+├── guides/                      # DONOR-SWAP.md (used PCM, model switch + PDF), RECOVERY.md, toolkit/ notes
 ├── generate_codes.py            # CLI code generator — byte-for-byte parity with the web app
 ├── payloads/                    # ksh scripts the CLI writes to the stick (run_*.sh)
-├── tests/test_generate_codes.py # pytest: web-app parity + factory-code check
+├── tests/                       # pytest: factory codes, web-app parity, stick scripts, Read Stick
 ├── research/                    # 30+ reverse engineering docs (+ firmware/ Ghidra output)
 │   ├── ALGORITHM_CRACKED.md     #   RSA-64 key recovery
 │   ├── DISCOVERY_NARRATIVE.md   #   Full RE story
@@ -383,7 +387,7 @@ PCM-Forge/
 ## Research Highlights
 
 - **64-bit RSA cracked** from QNX SH4 firmware via Ghidra decompilation
-- **26 features mapped** with retail costs ($150–$3,500 each)
+- **28 features mapped** with retail costs ($150–$3,500 each)
 - **USB autorun mechanism** identical to Audi MMI3G+ (`proc_scriptlauncher`)
 - **V850 IOC** reverse engineered (CMX-RTX RTOS, CAN gateway)
 - **LTE restoration path** confirmed — `devn-asix.so` driver present in firmware
@@ -397,7 +401,7 @@ PCM-Forge/
 
 - **[MMI3G-Toolkit](https://github.com/dspl1236/MMI3G-Toolkit)** — Sister project for Audi MMI 3G/3G+ and VW RNS-850. Same Harman Becker platform, SD card delivery. Includes Google Earth restoration, 20+ modules, complete firmware reverse engineering.
 - **[DrGER2/MMI3GP-LAN-Setup](https://github.com/DrGER2/MMI3GP-LAN-Setup)** — Original Audi LTE setup method (same adapter works on PCM 3.1)
-- **[WillCoder/PCM_31_AUX-BT](https://github.com/WillCoder/PCM_31_AUX-BT)** — Found the BT/AUX boot fix and the `/proc/as` runtime-patch method that the **BT / AUX Fix** module builds on
+- **[WillCoder/PCM_31_AUX-BT](https://github.com/WillCoder/PCM_31_AUX-BT)** — Found the BT/AUX boot fix and the `/proc/as` runtime-patch method that our **BT / AUX Fix** module built on (since retired)
 
 ## Support
 
@@ -405,7 +409,7 @@ The tools are free and stay free. If one saved you a trip to the dealer, you can
 
 ## Disclaimer
 
-PCM-Forge modifies your PCM 3.1 head unit. The activation tool rewrites `PagSWAct.002` (the original is backed up automatically). The toolkit modules go further — for example **BT / AUX Fix** patches the running `PCM3Root` in memory, **Telnet** opens a root shell, and **USB Ethernet** loads a network driver. All of it is designed to be **brick-safe**: everything runs from USB or a live `/proc` / `/HBpersistence` patch, nothing modifies the read-only firmware, and a reboot reverts runtime changes. Still, **use at your own risk**. This project is not affiliated with Porsche, Volkswagen Group, or Harman Becker.
+PCM-Forge modifies your PCM 3.1 head unit. The activation tool rewrites `PagSWAct.002` (the original is backed up automatically). The toolkit modules go further: for example **USB Ethernet** loads a network driver and opens telnet and a root shell, and **Map Zoom Support** adds a start-up file to `/HBpersistence`. All of it is designed to be **brick-safe**: everything runs from USB or a live `/proc` / `/HBpersistence` patch, nothing modifies the read-only firmware, and a reboot reverts runtime changes. Still, **use at your own risk**. This project is not affiliated with Porsche, Volkswagen Group, or Harman Becker.
 
 ## License
 
