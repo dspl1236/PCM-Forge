@@ -157,20 +157,32 @@ Audi's MMI 3G recovery guides describe the same pinout on the same Harman platfo
 
 @Auto1 reinstalled 4.76 on a running unit from a stick. Since then we traced what the
 engineering menu's update items do, and ran stick updates in the emulator (pcm-emu) on
-4.76 and 3.43. *The two-file stick below, with item 01 only, is tested in the emulator,
-not yet on a real unit.*
+4.73, 4.76 and 3.43. *Stick updates through item 01 are tested in the emulator only, not
+yet on a real unit.*
 
-**The stick.** FAT32 (the PCM can't read NTFS or exFAT). Copy two things from the update
-disc (`PCM_20150721`) to its **root**, unchanged:
+**The ready-made stick.** The whole 2015 update disc, file for file, as one image for an
+8 GB or larger stick: https://dl.hausofdub.com/PCM/Update/PCM_NA_20150721_USB.zip (3.2 GB).
+Unzip it and write `PCM_NA_20150721_USB.img` to the stick with balenaEtcher or Rufus (DD
+image mode); this erases the stick. Every unit finds its own `.def` on it, as on the DVD.
+In the emulator it took a 4.73 unit to 4.76, and reinstalled 4.76 on a 4.76 unit and 3.43
+on a 3.43 unit.
+
+| File | SHA-256 |
+|---|---|
+| `PCM_NA_20150721_USB.zip` | `1add619c66d41f2446aa7f05e7ed201f25c712e6415ba822b3aa166c6a017f50` |
+| `PCM_NA_20150721_USB.img` | `add5bab7701e0ead6efbc9da1aa58019bac4c0aadd9babcb327012cb12ec5504` |
+
+**Or build the stick yourself.** FAT32 (the PCM can't read NTFS or exFAT). Copy two things
+from the update disc (`PCM_20150721`) to its **root**, unchanged:
 
 | Software on the unit now | `.def` file | Folder |
 |---|---|---|
-| 4.76 | `PCM31RDW400.def` | `PCM31RDW400` |
+| 4.73 or 4.76 | `PCM31RDW400.def` | `PCM31RDW400` |
 | 3.43 | `PCM31RDW300.def` | `PCM31RDW300` |
 
 The PCM only looks for the `.def` named for the release it is running. Other releases
 and markets follow the same pattern (e.g. `PCM31RDW200.def` on 2.47, `PCM31ARB400.def`
-on ARB 4.x), but only the two rows above have been run. `HBUPDATE.DEF` and
+on ARB 4.x), but only the rows above have been run. `HBUPDATE.DEF` and
 `pcm_update.disc` are not needed on a stick; extra files do no harm.
 
 **On the unit.** Activate **ENGINEERING**, then hold **SOURCE** and press **SOUND**, and

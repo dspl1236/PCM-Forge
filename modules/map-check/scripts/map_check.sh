@@ -4,7 +4,7 @@
 # ============================================================
 # Checks a PCM 3.1 before the North America 2021/2022 (NAR 6.24) map update and
 # says which of the two sets fits: the 3.xx set (software 3.43) or the 4.xx set
-# (software 4.76). See the Maps tab of the web app. It also checks every map pack
+# (software 4.76; 4.73 in the emulator). See the Maps tab of the web app. It also checks every map pack
 # of the installed map (its folder, its data file and that file's size) and says
 # which disc brings back a pack that is missing or incomplete.
 #
@@ -64,7 +64,8 @@ rep "stick: $U"
 #    listed. On a real 4.76 unit (958.2, 2026-12-10) it could not be, at either path.
 # 2. Only then the update history names the release (SystemReleaseID V3.43 / V4.76).
 #    FAM: 3 / 4 = 3.43 / 4.76 (tested on real units), 2 = 2.47 (the 3.xx set, tested in the
-#    emulator only), 1 = any other software (checked and reported, but no set is tested on it),
+#    emulator only), 5 = 4.73 (the 4.xx set, tested in the emulator only: discs and USB stick),
+#    1 = any other software (checked and reported, but no set is tested on it),
 #    0 = unknown. SET = the map set for the software: 3 or 4, empty for 1.xx.
 sz=$(size_of "$EXE")
 [ "$sz" = 0 ] && sz=$(size_of /mnt/ifs_app/HBproject/PCM3Reload)
@@ -73,12 +74,14 @@ HOW="program size"
 case $sz in
   22863872) SW=2.47; FAM=2;;
   22876160) SW=3.43; FAM=3;;
+  24580096) SW=4.73; FAM=5;;
   24682496) SW=4.76; FAM=4;;
   24956928) SW="4.76 (Arabic release)"; FAM=4;;
   0) HOW="update history"
      case $REL in
        V2.47) SW=2.47; FAM=2;;
        V3.43) SW=3.43; FAM=3;;
+       V4.73) SW=4.73; FAM=5;;
        V4.76) SW=4.76; FAM=4;;
        "")    SW="unknown (no update history, PCM3Reload not found)"; FAM=0; HOW="";;
        *)     SW="${REL#V}"; FAM=1;;
@@ -88,12 +91,13 @@ esac
 SET=""
 case $FAM in
   2|3) SET=3;;
-  4)   SET=4;;
+  4|5) SET=4;;
   1)   case $REL in V2*|V3*) SET=3;; V4*) SET=4;; esac;;
 esac
 rep "software: $SW${HOW:+ (from the $HOW)}"
 case $FAM in
-  1) rep "NOTE: the map sets are tested on software 3.43 and 4.76 (and 2.47 in the emulator), not on $SW.";;
+  1) rep "NOTE: the map sets are tested on software 3.43 and 4.76 (and 2.47 and 4.73 in the emulator), not on $SW.";;
+  5) rep "NOTE: on software 4.73 the 4.xx set is tested in the emulator only: it installs from the discs and from the USB stick, and the map, address entry, POI search and routes work. It has not run on a real 4.73 yet.";;
   2) rep "NOTE: on software 2.47 the 3.xx set is tested in the emulator only: it installs, and address entry, POI search and routes work. Like 3.43 it needs the zoom add-on, or the map is blank when zoomed out (it drew to the 750 m step); the add-on supports 2.47 too, but has only run in an emulator of the 2.47 unit, not on a real one.";;
 esac
 rep "update history: SystemReleaseID $REL, HeadunitReleaseID $(val HeadunitReleaseID)"
@@ -482,14 +486,14 @@ ENEED=$NEEDE4; [ "$SET" = 3 ] && ENEED=$NEEDE3
 if [ $FAM = 0 ]; then
   W="NOT READY: unknown software."
   S="NOT READY: unknown software"; F1="The software could not be read."
-elif [ $FAM = 1 ] || { [ $FAM = 2 ] && [ $EU = 1 ]; }; then
+elif [ $FAM = 1 ] || { { [ $FAM = 2 ] || [ $FAM = 5 ]; } && [ $EU = 1 ]; }; then
   H="NOT TESTED"
   if [ -n "$SET" ]; then
     T=3.43; [ $SET = 4 ] && T=4.76
-    W="NOT TESTED: software $SW. The map sets are tested on 3.43 and 4.76 (2.47 in the emulator). The nearest is the $SET.xx set, but it is not tested on this software: the tested way is to update the PCM to $T with Porsche's update disc first. Please send map_check_report.txt to the project; it helps to test more versions."
+    W="NOT TESTED: software $SW. The map sets are tested on 3.43 and 4.76 (2.47 and 4.73 in the emulator). The nearest is the $SET.xx set, but it is not tested on this software: the tested way is to update the PCM to $T with Porsche's update disc first. Please send map_check_report.txt to the project; it helps to test more versions."
     F2="Tested way: update to $T first."
   else
-    W="NOT TESTED: software $SW. The map sets are tested on 3.43 and 4.76 (2.47 in the emulator), and neither is known to work on this software."
+    W="NOT TESTED: software $SW. The map sets are tested on 3.43 and 4.76 (2.47 and 4.73 in the emulator), and neither is known to work on this software."
     # 1.xx: Porsche's update disc takes 0919/0920 units to 2.47; the 2008 units (0828/0829) stop at 1.35
     case $REL/$HW in
       V1*/*0919|V1*/*0920) W="$W Porsche's update disc takes this unit (${HW}) to software 2.47, where the 3.xx set works in the emulator (not yet in a car)."
@@ -572,6 +576,9 @@ elif [ $BADP -gt 0 ]; then
 elif [ $FAM = 2 ]; then
   W="READY (emulator only): use the 3.xx set (this PCM runs software 2.47). In the emulator it installs and address entry, POI search and routes work, but it is not tested in a car yet. Like 3.43 it then needs the zoom add-on (Maps tab, step 5; on 2.47 it has only run in the emulator), or the map is blank when zoomed out. Please send map_check_report.txt to the project."
   S="READY: 3.xx set (2.47, untested)"; RES=ok; H="READY: 3.xx set (2.47)"; F1="Software 2.47: emulator-tested only."; F2="Map: ${MAP#Porsche }"
+elif [ $FAM = 5 ]; then
+  W="READY (emulator only): use the 4.xx set (this PCM runs software 4.73). In the emulator it installs from the discs and from the USB stick, and the map, address entry, POI search and routes work, but it is not tested in a car yet. Updating to 4.76 first with Porsche's update disc is the tested way. Please send map_check_report.txt to the project."
+  S="READY: 4.xx set (4.73, untested)"; RES=ok; H="READY: 4.xx set (4.73)"; F1="Software 4.73: emulator-tested only."; F2="Map: ${MAP#Porsche }"
 else
   W="READY: use the $SET.xx set (this PCM runs software $SW)."
   S="READY: use the $SET.xx map set"; RES=ok; H="READY: use $SET.xx set"; F1="Software $SW."; F2="Map: ${MAP#Porsche }"

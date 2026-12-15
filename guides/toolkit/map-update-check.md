@@ -19,6 +19,8 @@ with the disc that brings it back.
 
 - **2.47:** it names the 3.xx set, which is tested on 2.47 in the emulator only (with Map Zoom
   Support, which also supports 2.47 in the emulator only).
+- **4.73:** it names the 4.xx set, which is tested on 4.73 in the emulator only (from the discs
+  and from the USB stick). Updating to 4.76 first is the tested way.
 - **Any other version:** it says NOT TESTED and names the tested way. Owners of those units can
   help by sending the report.
 - **3.43 and 2.47:** it also reports Map Zoom Support (the *zoom add-on* in the report). The
@@ -42,4 +44,4 @@ activation file.
 ## Tested
 
 It has run on two real cars (software 4.76 and 4.73), on a real 3.43 unit (from its service
-console, not a stick), and in an emulator of the 2.47, 3.43 and 4.76 units.
+console, not a stick), and in an emulator of the 2.47, 3.43, 4.73 and 4.76 units.
