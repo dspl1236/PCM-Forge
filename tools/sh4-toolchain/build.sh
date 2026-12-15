@@ -56,7 +56,11 @@ fi
 
 "$CC" -c -O2 -fno-stack-protector -ffreestanding -fno-builtin ${EXTRA_CFLAGS:-} "$SRC" -o "${OUT}.o"
 "$CC" -c "$CRT" -o crt.o
-"$LD" -o "$OUT" -e _start --dynamic-linker=/usr/lib/ldqnx.so.2 crt.o "${OUT}.o" $LIBS
+# libgcc last: the compiler's own helpers (64-bit division and the like) are
+# linked in from it, and only when the program needs them, so a program that
+# doesn't links exactly as it did without it
+LIBGCC="$("$CC" -print-libgcc-file-name)"
+"$LD" -o "$OUT" -e _start --dynamic-linker=/usr/lib/ldqnx.so.2 crt.o "${OUT}.o" $LIBS "$LIBGCC"
 
 echo "[build] $OUT:"
 file "$OUT" | cut -d: -f2-
