@@ -1,0 +1,51 @@
+name: forgebox
+
+# forgebox is the one SH4 program that carries the commands the PCM 3.1 lacks
+# (tools/sh4-toolchain/forgebox.c, shipped as core/bin/forgebox). On Linux the
+# host build runs every applet test, and the SH4 cross compiler must make the
+# shipped binary again, byte for byte. (The Windows job in build-offline.yml
+# runs the same file, but with no gcc there it checks only the shipped binary.)
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - "tools/sh4-toolchain/**"
+      - "core/bin/forgebox"
+      - "tests/test_forgebox.py"
+      - ".github/workflows/forgebox.yml"
+  pull_request:
+    branches: [main]
+    paths:
+      - "tools/sh4-toolchain/**"
+      - "core/bin/forgebox"
+      - "tests/test_forgebox.py"
+      - ".github/workflows/forgebox.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  test:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: SH4 cross compiler
+        run: |
+          sudo apt-get update -q
+          sudo apt-get install -y -q gcc-sh4-linux-gnu
+          sh4-linux-gnu-gcc -dumpfullversion
+          sh4-linux-gnu-ld --version | head -n 1
+
+      # -rs names anything skipped, so a toolchain that drifted from the one
+      # the binary was built with shows up in the log instead of passing quietly
+      - name: Tests
+        run: |
+          pip install pytest
+          python -m pytest tests/test_forgebox.py -q -rs

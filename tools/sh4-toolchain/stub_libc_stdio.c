@@ -22,3 +22,21 @@ void *memcpy(void *d, const void *s, unsigned n)   { return d; }
 unsigned strlen(const char *s)                     { return 0; }
 int  strcmp(const char *a, const char *b)          { return 0; }
 char *getenv(const char *n)                        { return 0; }
+/* forgebox.c (every one checked in the libc.so.2 of 1.35, 2.47, 3.43 and 4.76) */
+void *memmove(void *d, const void *s, unsigned n)  { return d; }
+int  memcmp(const void *a, const void *b, unsigned n) { return 0; }
+void *localtime(const long *t)                     { return 0; }
+void *gmtime(const long *t)                        { return 0; }
+unsigned strftime(char *s, unsigned n, const char *f, const void *tm) { return 0; }
+void sync(void)                                    { }
+int  uname(void *u)                                { return -1; }
+int  rmdir(const char *p)                          { return -1; }
+int  readlink(const char *p, char *b, unsigned n)  { return -1; }
+int  access(const char *p, int m)                  { return -1; }
+int  stat(const char *p, void *s)                  { return -1; }
+int  lstat(const char *p, void *s)                 { return -1; }
+char *strerror(int e)                              { return 0; }
+int *__get_errno_ptr(void)                         { return 0; }
+int  spawnvp(int m, const char *f, char * const *a) { return -1; }
+int  waitpid(int p, int *s, int o)                 { return -1; }
+int  kill(int p, int s)                            { return -1; }
