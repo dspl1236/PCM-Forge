@@ -55,14 +55,14 @@ The update disc picks the software by hardware ID. If a release has no entry for
 
 Tested on a bench PCM (`PCME01XX0920`, 3.43) with discs built from Porsche's own `PCM_NA_20150721` files, November 2026.
 
-**No DVD burner, or no working drive?** The same disc also comes as a USB stick image, started from engineering menu item 01 (needs the Engineering activation). In the emulator it took a 4.73 unit to 4.76; it has not run on a real unit yet. See [Updating from a USB stick](guides/RECOVERY.md#updating-from-a-usb-stick-instead-of-the-disc).
+**No DVD burner, or no working drive?** The same disc also comes as a USB stick image, started from engineering menu item 01 (needs the Engineering activation). A real 3.43 unit reinstalled 3.43 from it in about 2 minutes; the step from 4.73 to 4.76 has run in the emulator only. See [Updating from a USB stick](guides/RECOVERY.md#updating-from-a-usb-stick-instead-of-the-disc).
 
 **How a unit reads the disc**
 - A unit only reads the install list named after its own release: 3.43 Rest of World reads `PCM31RDW300.def`, 4.76 reads `PCM31RDW400.def`, an Arabic 4.76 unit reads `PCM31ARB400.def`. The disc's root `HBUPDATE.def` is most likely for 1.35 units (not tested). That's also how a unit recognises an update disc in the first place.
 - The install list decides which hardware ID gets which modules. Each module names its files and a signature file (`.sig`).
 - The install list itself isn't signed. The unit accepted one we wrote ourselves.
 - Every module is signature-checked. A single changed digit in one `.sig` stopped the update with error 3015, and the unit was unchanged afterwards.
-- Modules whose version is already installed are skipped. Rerunning the stock 3.43 disc on a 3.43 unit only ran the drive check and the configuration module.
+- Modules whose version is already installed are skipped. Rerunning the stock 3.43 disc on a 3.43 unit only ran the drive check and the configuration module, and the USB stick image did the same.
 
 **What the error tells you**
 

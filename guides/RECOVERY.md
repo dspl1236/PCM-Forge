@@ -157,15 +157,16 @@ Audi's MMI 3G recovery guides describe the same pinout on the same Harman platfo
 
 @Auto1 reinstalled 4.76 on a running unit from a stick. Since then we traced what the
 engineering menu's update items do, and ran stick updates in the emulator (pcm-emu) on
-4.73, 4.76 and 3.43. *Stick updates through item 01 are tested in the emulator only, not
-yet on a real unit.*
+4.73, 4.76 and 3.43. *Through item 01, a real 3.43 unit has reinstalled 3.43 from the
+ready-made stick below. Updating to a newer release from a stick (4.73 to 4.76) has run in
+the emulator only.*
 
 **The ready-made stick.** The whole 2015 update disc, file for file, as one image for an
 8 GB or larger stick: https://dl.hausofdub.com/PCM/Update/PCM_NA_20150721_USB.zip (3.2 GB).
 Unzip it and write `PCM_NA_20150721_USB.img` to the stick with balenaEtcher or Rufus (DD
 image mode); this erases the stick. Every unit finds its own `.def` on it, as on the DVD.
-In the emulator it took a 4.73 unit to 4.76, and reinstalled 4.76 on a 4.76 unit and 3.43
-on a 3.43 unit.
+On a real 3.43 unit it reinstalled 3.43 in about 2 minutes: like the DVD, it rewrote only
+the configuration and ran the drive check. In the emulator it also took a 4.73 unit to 4.76.
 
 | File | SHA-256 |
 |---|---|
@@ -208,8 +209,9 @@ the name your current release looks for (that is what 04 does), and it must list
 hardware ID from item 05. 4.x releases list only `02` units.
 
 **Reinstalling the same version won't repair a damaged image.** The update skips every
-part recorded as already at that version (only the I/O controller and the configuration
-are always rewritten), without checking what is actually in flash.
+part recorded as already at that version, without checking what is actually in flash. Only
+the configuration is always rewritten (on 3.43 the drive check runs too; in the emulator,
+4.76 also rewrote the I/O controller).
 
 **For the EMERGENCY image.** It opens the `.def` named by the last update (item 01
 records it), or `HBUPDATE.DEF` on a unit that has never been updated. So a recovery stick
