@@ -24,6 +24,7 @@
 
 P="${FORGE_P:-/HBpersistence}"          # override only for off-car testing
 T="${FORGE_TMP:-/dev/shmem}"
+FB=:; [ -x "$FORGEBOX" ] && FB="$FORGEBOX"     # forgebox in RAM (run.sh puts it there), or a no-op
 ACT="$1"; LOG="${2:-/dev/null}"
 HOOK="[ -f $P/forge_net.sh ] && /bin/ksh $P/forge_net.sh > /dev/null 2>&1 &   # PCM-Forge usb-net: network at every boot (remove with the usb-net stick)"
 CHANGED=0
@@ -113,7 +114,7 @@ $HOOK" > $P/debugTools.sh; fi
     else
         [ -f $P/incar ] || { touch $P/incar && CHANGED=1 && note "created incar: the PCM uses a fixed address"; }
     fi
-    sync 2>/dev/null
+    "$FB" sync
     if [ $CHANGED -eq 1 ]; then echo installed; else echo unchanged; fi
     ;;
 
@@ -135,7 +136,7 @@ remove)
         [ "$INCAR_WAS" = "0" ] && [ -f $P/incar ] && rm -f $P/incar && note "removed incar (the car didn't have it)"
         rm -f $P/forge_net.orig
     fi
-    sync 2>/dev/null
+    "$FB" sync
     echo removed
     ;;
 *)

@@ -39,7 +39,8 @@ had. Adding features needs the VIN, and it must be the one the backup was signed
 for -- codes from two cars in one file would be rejected by the PCM.
 
 The USB stick carries copie_scr.sh (an XOR-encoded bootstrap, as
-proc_scriptlauncher expects), run.sh, PagSWAct.002 and the splash assets.
+proc_scriptlauncher expects), run.sh, PagSWAct.002, the splash assets and
+forgebox (bin/forgebox: the commands no PCM 3.1 has, such as date).
 --no-xor writes the bootstrap as plaintext; it is for testing only, since the
 PCM's launcher XOR-decodes the file and a plaintext script decodes to garbage.
 
@@ -469,7 +470,10 @@ def build_record(vin, feat_hex, swid, subid):
 
 
 CORE_DIR = os.path.join(os.path.dirname(os.path.abspath(__file__)), 'core')
-SPLASH_ASSETS = [('bin', 'forge_splash3'), ('lib', 'running.bin'), ('lib', 'done.bin')]
+# What every stick carries besides its scripts: the status screen and its two frames, and
+# forgebox (the commands no PCM 3.1 has; run.sh runs it from RAM for the backup's date).
+STICK_ASSETS = [('bin', 'forge_splash3'), ('lib', 'running.bin'), ('lib', 'done.bin'),
+                ('bin', 'forgebox')]
 
 # pcm-forge-stick.txt: which build made a stick, so the logs that come back
 # on it can be matched to it. The web app writes the same keys. It never holds
@@ -540,12 +544,12 @@ def read_stamp(path):
 
 
 def write_usb(out, run_sh, xor=True, pagswact=None, builder=None):
-    """Write the three-file USB payload plus the splash assets to `out`.
+    """Write the three-file USB payload plus the stick assets (STICK_ASSETS) to `out`.
 
     Nothing here deletes: a stick may already hold diagnostic logs, music or
-    a previous backup, and all of that stays. Missing splash assets are
-    skipped silently -- they only drive the on-screen status, so their
-    absence must not stop a stick from being built.
+    a previous backup, and all of that stays. Missing stick assets are
+    skipped silently -- they only drive the on-screen status and the dated
+    backup name, so their absence must not stop a stick from being built.
     """
     os.makedirs(out, exist_ok=True)
     boot = BOOTSTRAP.encode('utf-8')
@@ -560,7 +564,7 @@ def write_usb(out, run_sh, xor=True, pagswact=None, builder=None):
     names = pagswact_feature_names(pagswact) if pagswact is not None else []
     with open(os.path.join(out, STAMP_NAME), 'w', encoding='utf-8', newline='\n') as f:
         f.write(stick_stamp(kind, names, builder or default_builder()))
-    for subdir, name in SPLASH_ASSETS:
+    for subdir, name in STICK_ASSETS:
         src_path = os.path.join(CORE_DIR, subdir, name)
         if not os.path.exists(src_path):
             continue

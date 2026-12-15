@@ -26,6 +26,7 @@ CORE_FILES = {
     'copie_scr_sh': 'core/copie_scr.sh',
     'forge_splash': 'core/bin/forge_splash',
     'forge_splash3': 'core/bin/forge_splash3',
+    'forgebox': 'core/bin/forgebox',
     'lib_running_bin': 'core/lib/running.bin',
     'lib_done_bin': 'core/lib/done.bin',
     'showScreen': 'core/bin/showScreen',

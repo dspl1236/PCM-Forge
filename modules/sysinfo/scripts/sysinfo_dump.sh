@@ -13,8 +13,10 @@ echo "=== PCM-Forge System Info ===" > "$LOG"
 # There is no date(1) on this shell, so stamp a file and read its mtime back --
 # that is "now" by the unit's own clock. Without it every mtime in this report is
 # uninterpretable, and telling "written this boot" from "written months ago" is
-# the whole game for amp/persistence questions.
+# the whole game for amp/persistence questions. forgebox (bin/forgebox, when the stick
+# has it) also prints the clock as a date.
 TMPD=/tmp; [ -d /fs/tmpfs ] && TMPD=/fs/tmpfs
+FB=:; [ -x "$FORGEBOX" ] && FB="$FORGEBOX"     # forgebox in RAM (run.sh puts it there), or a no-op
 # Progress: one line per section in pcm_ran.txt, so a stick pulled early shows
 # how far the run got (it is several minutes long now -- wait for DONE on the
 # screen). The latest line also goes to $TMPD/forge_progress for the status
@@ -31,6 +33,7 @@ mark() {
 mark "started" 0
 echo x > "$TMPD/.forge_now" 2>/dev/null
 echo "Now (unit clock):" >> "$LOG"
+"$FB" date >> "$LOG" 2>&1
 ls -la "$TMPD/.forge_now" >> "$LOG" 2>&1
 rm -f "$TMPD/.forge_now" 2>/dev/null
 # Kernel release, CPU, free memory and BOOT TIME. Boot time vs now = uptime,
@@ -423,18 +426,24 @@ echo "" >> "$LOG"
 # their identity matters for comparing one car against another.
 mark "17. Audio / amplifier" 30
 echo "--- 17. Audio / amplifier ---" >> "$LOG"
-CKSUM=""
-for c in /HBpersistence/QNXTools/cksum /mnt/data/tools/cksum /usr/bin/cksum; do
-    [ -x "$c" ] && CKSUM="$c" && break
-done
+# The checksums: forgebox's md5sum, else a cksum someone put on the unit (no PCM 3.1
+# ships one). The first word of each line is the checksum either way.
+SUMS=""; CKSUM=""
+if [ "$FB" != : ]; then SUMS=md5
+else
+    for c in /HBpersistence/QNXTools/cksum /mnt/data/tools/cksum /usr/bin/cksum; do
+        [ -x "$c" ] && CKSUM="$c" && SUMS=cksum && break
+    done
+fi
+sums() { if [ "$SUMS" = md5 ]; then "$FB" md5sum "$@"; else "$CKSUM" "$@"; fi; }
 echo "  [amp type flag -- existence IS the setting]" >> "$LOG"
 ls -la /HBpersistence/audioAmp* >> "$LOG" 2>&1
 echo "  [active + per-type mixer files]" >> "$LOG"
 ls -la /HBpersistence/audiomixer*.txt >> "$LOG" 2>&1
-if [ -n "$CKSUM" ]; then
-    echo "  [checksums -- active file should match one of the per-type files]" >> "$LOG"
-    "$CKSUM" /HBpersistence/audiomixer.txt /HBpersistence/audiomixer-ann-levels.txt \
-             /HBpersistence/audiomixer_*.txt /HBpersistence/audiomixer-ann-levels_*.txt >> "$LOG" 2>&1
+if [ -n "$SUMS" ]; then
+    echo "  [checksums ($SUMS) -- active file should match one of the per-type files]" >> "$LOG"
+    sums /HBpersistence/audiomixer.txt /HBpersistence/audiomixer-ann-levels.txt \
+         /HBpersistence/audiomixer_*.txt /HBpersistence/audiomixer-ann-levels_*.txt >> "$LOG" 2>&1
 fi
 # The decisive question for the amp feature: the flag file says one thing, the
 # ACTIVE mixer content says another. cmp tells us which per-type profile the live
@@ -444,31 +453,35 @@ echo "  [RESOLUTION: which profile is really live]" >> "$LOG"
 # identical files, which silently inverted every verdict here -- caught only
 # because the checksums above disagreed with the conclusion. ${v%% *} keeps just
 # the leading checksum and needs no external tool at all.
-ck() { [ -n "$CKSUM" ] && [ -f "$1" ] && { v=$("$CKSUM" "$1" 2>/dev/null); echo "${v%% *}"; }; }
+ck() { [ -n "$SUMS" ] && [ -f "$1" ] && { v=$(sums "$1" 2>/dev/null); echo "${v%% *}"; }; }
 FLAG="(none)"
 for t in BOSE BURMESTER ASK; do
     [ -e "/HBpersistence/audioAmp$t" ] && FLAG="$t"
 done
 echo "    flag file says      : $FLAG" >> "$LOG"
-ACTIVE=$(ck /HBpersistence/audiomixer.txt)
-MATCH=""
-for t in BOSE BURMESTER ASK; do
-    [ -n "$ACTIVE" ] && [ "$ACTIVE" = "$(ck /HBpersistence/audiomixer_$t.txt)" ] && MATCH="$MATCH $t"
-done
-[ -z "$MATCH" ] && MATCH=" (none -- the live file matches no per-type source)"
-echo "    active mixer matches:$MATCH" >> "$LOG"
-case "$MATCH" in
-    *"$FLAG"*) echo "    -> consistent: the live audio matches the flag." >> "$LOG" ;;
-    *) echo "    *** MISMATCH: the flag and the live audio profile disagree." >> "$LOG" ;;
-esac
-CB=$(ck /HBpersistence/audiomixer_BOSE.txt)
-CU=$(ck /HBpersistence/audiomixer_BURMESTER.txt)
-if [ -n "$CB" ] && [ "$CB" = "$CU" ]; then
-    echo "    NOTE: the BOSE and BURMESTER source files are IDENTICAL -- one has been" >> "$LOG"
-    echo "          overwritten with the other's content, so whichever type the unit" >> "$LOG"
-    echo "          resolves to on a cold boot, the same audio profile is loaded." >> "$LOG"
+if [ -z "$SUMS" ]; then
+    echo "    not compared: no bin/forgebox on the stick, and the unit has no checksum tool" >> "$LOG"
 else
-    echo "    per-type sources are distinct (stock)." >> "$LOG"
+    ACTIVE=$(ck /HBpersistence/audiomixer.txt)
+    MATCH=""
+    for t in BOSE BURMESTER ASK; do
+        [ -n "$ACTIVE" ] && [ "$ACTIVE" = "$(ck /HBpersistence/audiomixer_$t.txt)" ] && MATCH="$MATCH $t"
+    done
+    [ -z "$MATCH" ] && MATCH=" (none -- the live file matches no per-type source)"
+    echo "    active mixer matches:$MATCH" >> "$LOG"
+    case "$MATCH" in
+        *"$FLAG"*) echo "    -> consistent: the live audio matches the flag." >> "$LOG" ;;
+        *) echo "    *** MISMATCH: the flag and the live audio profile disagree." >> "$LOG" ;;
+    esac
+    CB=$(ck /HBpersistence/audiomixer_BOSE.txt)
+    CU=$(ck /HBpersistence/audiomixer_BURMESTER.txt)
+    if [ -n "$CB" ] && [ "$CB" = "$CU" ]; then
+        echo "    NOTE: the BOSE and BURMESTER source files are IDENTICAL -- one has been" >> "$LOG"
+        echo "          overwritten with the other's content, so whichever type the unit" >> "$LOG"
+        echo "          resolves to on a cold boot, the same audio profile is loaded." >> "$LOG"
+    else
+        echo "    per-type sources are distinct (stock)." >> "$LOG"
+    fi
 fi
 echo "" >> "$LOG"
 echo "  [sss DSP config -- the addon symlink encodes the selected profile]" >> "$LOG"

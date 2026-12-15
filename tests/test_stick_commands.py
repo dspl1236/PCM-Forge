@@ -18,6 +18,9 @@ The rules this file checks:
   driver log empty on 1.35-3.43; ``netstat`` put "not found" lines in the System Info report).
 - A tool that only the drive has (DRIVE_ONLY) must send its errors somewhere (``2>/dev/null`` or
   ``2>&1`` into a log), because a unit without a drive has none of them.
+- What no PCM has but forgebox has comes from forgebox: every stick carries bin/forgebox, its run.sh
+  copies it to RAM, and the scripts call it as ``"$FB" APPLET`` (``FB=:`` without it, which does
+  nothing). The applet must be one forgebox has (tools/sh4-toolchain/forgebox.c).
 """
 import re
 import shutil
@@ -52,6 +55,15 @@ DRIVE_ONLY = {
     "df", "du", "hogs", "motif", "showmem", "use",
 }
 
+# forgebox's applets, from its source: what "$FB" APPLET can call
+_FB_SRC = (REPO / "tools" / "sh4-toolchain" / "forgebox.c").read_text(encoding="utf-8")
+_FB_TABLE = _FB_SRC[_FB_SRC.index("static const applet_t applets[] = {"):]
+APPLETS = set(re.findall(r'\{\s*"(\w+)",\s*ap_', _FB_TABLE[:_FB_TABLE.index("};")]))
+# A call to forgebox, standing as a word of its own: "$FB", $FB, "$FORGEBOX" or "${TMPD}/forgebox".
+# _strip turns it into FB_WORD, which no list holds; the word after it is the applet.
+FB_CALL = re.compile(r'(?<![^\s;|&(])(?:"\$\{?(?:FB|FORGEBOX)\}?"|\$(?:FB|FORGEBOX)\b|"\$\{TMPD\}/forgebox")(?=\s|$)')
+FB_WORD = "FORGEBOX_CALL"
+
 # a case branch's patterns at the start of a line or after ';;': 'tail)', 'a|b)', '*)', '"x")'
 CASE_LABEL = re.compile(r"^\s*\(?\s*[^\s()|;&<>]*(?:\s*\|\s*[^\s()|;&<>]*)*\s*\)(?!\))")
 
@@ -62,6 +74,7 @@ KEYWORDS = {"if", "then", "elif", "else", "while", "until", "do", "!", "time", "
 def _strip(line):
     """Drop comments and quoted text; keep the bodies of $(...) and `...` as commands."""
     line = re.sub(r"\$\(\([^()]*(\([^()]*\)[^()]*)*\)\)", " 0 ", line)   # $((arithmetic))
+    line = FB_CALL.sub(" %s " % FB_WORD, line)                         # "$FB" APPLET
     out, i, q = [], 0, None
     while i < len(line):
         c = line[i]
@@ -159,7 +172,13 @@ def problems(text):
     bad = []
     for n, w, seg in simple_commands(text):
         quiet = re.search(r"2>\s*/dev/null", seg)
-        if w in MISSING and not quiet:
+        if w == FB_WORD:
+            words = seg.split()
+            k = words.index(FB_WORD) + 1
+            app = words[k] if k < len(words) else ""
+            if app not in APPLETS:
+                bad.append(f"{n}: forgebox has no applet {app!r}: {seg[:80]}")
+        elif w in MISSING and not quiet:
             bad.append(f"{n}: {w} is on no PCM 3.1 version: {seg[:80]}")
         elif w in NOT_EVERYWHERE and not quiet:
             bad.append(f"{n}: {w} is {NOT_EVERYWHERE[w]}: {seg[:80]}")
@@ -186,8 +205,32 @@ def test_toolkit_run_sh_calls_only_commands_every_pcm_has():
     out = subprocess.run([NODE, str(REPO / "tests" / "gen_toolkit_runsh.js"), str(REPO / "docs" / "index.html"),
                           str(REPO / "docs" / "app" / "manifest.json"), ",".join(mods)],
                          capture_output=True, text=True, encoding="utf-8", check=True).stdout
-    assert "forge_splash3" in out
+    assert "forge_splash3" in out and "export FORGEBOX" in out
     assert problems(out) == []
+    assert bare_calls_forgebox_has(out) == []
+
+
+def bare_calls_forgebox_has(text):
+    """Calls to a command no PCM has (so it does nothing on any of them) that forgebox has."""
+    return [f"{n}: {w} is on no PCM 3.1 version: call \"$FB\" {w}" for n, w, _seg in simple_commands(text)
+            if w in MISSING and w in APPLETS]
+
+
+@pytest.mark.parametrize("path", SCRIPTS, ids=lambda p: p.relative_to(REPO).as_posix())
+def test_script_gets_what_no_pcm_has_from_forgebox(path):
+    assert bare_calls_forgebox_has(path.read_text(encoding="utf-8")) == []
+
+
+def test_the_scripts_use_forgebox():
+    used = set()
+    for path in SCRIPTS:
+        for _n, w, seg in simple_commands(path.read_text(encoding="utf-8")):
+            if w == FB_WORD:
+                words = seg.split()
+                used.add(words[words.index(FB_WORD) + 1])
+    # run.sh checks that it runs; the stamps on reports and backups; sync after writing; checksums
+    assert {"basename", "date", "sync", "md5sum"} <= used <= APPLETS
+    assert len(APPLETS) == 26 and {"reboot", "tail", "head", "sha256sum"} <= APPLETS
 
 
 # --- the checker itself ---
@@ -201,6 +244,10 @@ def test_toolkit_run_sh_calls_only_commands_every_pcm_has():
     'N=`wc -l < f`',
     'echo "count: $(sort f | uniq | head -1)"',
     'df -k /HBpersistence | sed -n 2p',
+    '"$FB" tial -3 f',
+    'TS=$("$FB" dat +%Y 2>/dev/null)',
+    'x=$("${TMPD}/forgebox" basenam /a/b)',
+    '"$FB"',
 ])
 def test_checker_finds(text):
     assert problems(text)
@@ -219,6 +266,14 @@ def test_checker_finds(text):
     'df -k >> "$LOG" 2>&1',
     '/HBpersistence/QNXTools/cksum f',
     'for B in date sync head; do echo $B; done',
+    '"$FB" sync',
+    '$FB tail -3 f',
+    'TS=$("$FB" date +%Y%m%d_%H%M%S 2>/dev/null); [ -n "$TS" ] || TS=nodate',
+    'FB=:; [ -x "$FORGEBOX" ] && FB="$FORGEBOX"',
+    '[ "$("${TMPD}/forgebox" basename /x/ok 2>/dev/null)" = ok ]',
+    'echo "log -- $("$FB" date 2>/dev/null)" > "$LOG"',
+    'if [ "$SUMS" = md5 ]; then "$FB" md5sum "$@"; else "$CKSUM" "$@"; fi',
+    'echo "$FB sync"',
 ])
 def test_checker_lets_pass(text):
     assert problems(text) == []

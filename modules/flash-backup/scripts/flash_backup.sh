@@ -14,6 +14,7 @@ USB="${1:-/fs/usb0}"
 DEV="${FLASH_DEV:-/dev/fs0}"          # override only for off-car testing
 FULL=67108864                         # 64 MB: two S29GL256N chips
 TMPD=/tmp; [ -d /fs/tmpfs ] && TMPD=/fs/tmpfs
+FB=:; [ -x "$FORGEBOX" ] && FB="$FORGEBOX"     # forgebox in RAM (run.sh puts it there), or a no-op
 LOG="$USB/flash_backup.log"
 
 # progress for the status splash (forge_splash v2.1) + a line in pcm_ran.txt
@@ -108,7 +109,7 @@ LW0=$(loadwarn)
 LOWERED=0
 restore_commit() {
     [ $LOWERED -eq 1 ] || return
-    sync 2>/dev/null     # (no sync command on any PCM 3.1 version)
+    "$FB" sync           # (no PCM 3.1 has a sync command: forgebox has)
     if mount -u -o commit=high "$USB" >> "$LOG" 2>&1; then
         echo "stick back to commit=high" >> "$LOG"
     else

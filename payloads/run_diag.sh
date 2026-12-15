@@ -2,11 +2,20 @@
 # PCM-Forge Enhanced Diagnostic + CAN Probe v3
 USBROOT="$1"
 [ -z "$USBROOT" ] && USBROOT="/fs/usb0"
-DTSTAMP=$(date +%Y%m%d_%H%M%S 2>/dev/null || echo nodate)
+TMPD=/tmp; [ -d /fs/tmpfs ] && TMPD=/fs/tmpfs
+# forgebox (bin/forgebox): the commands no PCM 3.1 has, here date for the report's name.
+# It runs from a copy in RAM; without it FB is ":", which does nothing.
+FB=:
+rm -f "${TMPD}/forgebox"
+if cp "${USBROOT}/bin/forgebox" "${TMPD}/forgebox" 2>/dev/null && chmod +x "${TMPD}/forgebox" 2>/dev/null &&
+   [ "$("${TMPD}/forgebox" basename /x/ok 2>/dev/null)" = ok ]; then
+    FB="${TMPD}/forgebox"
+fi
+# each run keeps its own report; "nodate" (no forgebox) is overwritten by the next run
+DTSTAMP=$("$FB" date +%Y%m%d_%H%M%S 2>/dev/null); [ -n "$DTSTAMP" ] || DTSTAMP=nodate
 LOG="${USBROOT}/pcm_debug_${DTSTAMP}.log"
 DUMPDIR="${USBROOT}/pcm_dump_${DTSTAMP}"
 mkdir -p "$DUMPDIR" 2>/dev/null
-TMPD=/tmp; [ -d /fs/tmpfs ] && TMPD=/fs/tmpfs
 # --- status screen: forge_splash3 (full screen; the stock screen comes back when it
 #     ends), or forge_splash on an older stick. The files it reads are in ${TMPD}. ---
 FS_FLAG="${TMPD}/forge_done"; FS_PID=""
