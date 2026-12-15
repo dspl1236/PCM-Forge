@@ -332,11 +332,11 @@ body::before{content:'';position:fixed;inset:0;background-image:linear-gradient(
       </div>
       <div class="maps-pick">
         <button class="maps-opt" id="maps-opt-3xx" onclick="mapsPick('3xx')"><b>Software 3.43</b><span>Earlier units (hardware ID with <code>01</code>). Use the 3.xx set, then Map Zoom Support (step 5).</span></button>
-        <button class="maps-opt" id="maps-opt-4xx" onclick="mapsPick('4xx')"><b>Software 4.76</b><span>Later &ldquo;MOPF&rdquo; units (hardware ID with <code>02</code>). Use the 4.xx set.</span></button>
+        <button class="maps-opt" id="maps-opt-4xx" onclick="mapsPick('4xx')"><b>Software 4.76 or 4.73</b><span>Later &ldquo;MOPF&rdquo; units (hardware ID with <code>02</code>). Use the 4.xx set. On 4.73 it has run in the emulator only so far.</span></button>
       </div>
       <div class="maps-body">
         <ul>
-          <li><strong>Older software</strong> (below 3.43 or 4.76): update the PCM with Porsche&rsquo;s software disc first: <a href="https://dl.hausofdub.com/PCM/Update/PCM_NA_20150721.ISO" style="color:var(--accent)">PCM_NA_20150721.ISO</a> (4.6 GB, one single-layer DVD; it takes &ldquo;02&rdquo; units to 4.76 and &ldquo;01&rdquo; units to 3.43). <a href="https://github.com/dspl1236/PCM-Forge/blob/main/VERSIONS.md" style="color:var(--accent)">Which software fits which unit</a>.</li>
+          <li><strong>Older software</strong> (below 3.43 or 4.73): update the PCM with Porsche&rsquo;s software disc first: <a href="https://dl.hausofdub.com/PCM/Update/PCM_NA_20150721.ISO" style="color:var(--accent)">PCM_NA_20150721.ISO</a> (4.6 GB, one single-layer DVD; it takes &ldquo;02&rdquo; units to 4.76 and &ldquo;01&rdquo; units to 3.43). On 4.73 this update is optional: 4.76 is the software the maps have run on in a real car. <a href="https://github.com/dspl1236/PCM-Forge/blob/main/VERSIONS.md" style="color:var(--accent)">Which software fits which unit</a>.</li>
           <li><strong>No hard drive</strong> (hardware ID ending <code>1220</code>): not supported.</li>
           <li>North America map only.</li>
         </ul>
@@ -2569,7 +2569,7 @@ function mapsRender() {
   document.getElementById('maps-step3-title').textContent = mapsRoute === 'usb' ? 'Download and write the stick' : 'Download and burn';
 
   document.getElementById('maps-status').innerHTML =
-    '<div class="maps-note green"><strong>4.xx set (software 4.76): released.</strong> Installed on a real 4.76 car: all six discs, then every zoom step, routes and POI search. Read every step before you burn anything.</div>'
+    '<div class="maps-note green"><strong>4.xx set (software 4.76): released.</strong> Installed on a real 4.76 car: all six discs, then every zoom step, routes and POI search. On 4.73 it installed and worked in the emulator, from the discs and from the USB stick; no real 4.73 has run it yet. Read every step before you burn anything.</div>'
     + '<div class="maps-note green"><strong>3.xx set (software 3.43): released.</strong> Installed on a real 3.43 unit from burned DVDs; with Map Zoom Support (step 5, required on 3.43) it draws every zoom step out to 500 mi and routes. The add-on stick itself has run in the emulator only so far: please report how it went.</div>';
 
   let h = keys.map(mapsSetTable).join('');

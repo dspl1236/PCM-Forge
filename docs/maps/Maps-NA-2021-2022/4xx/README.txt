@@ -9,9 +9,12 @@ software 4.76. The data is Audi's MMI 3G release of the same map (NAR 6.24.0), c
 the PCM's format. It installs from DVD like a Porsche map update: no flashing, and the PCM
 software is not changed.
 
-ONLY FOR SOFTWARE 4.76
+FOR SOFTWARE 4.76 (4.73 IN THE EMULATOR)
 Check with the Map Update Check (PCM-Forge Toolkit tab) or INFO > Option > Show System
 Version. Software 3.43 needs the 3.xx set. North America map only.
+On 4.73 the set installed and worked in the emulator, but no real 4.73 has run it yet:
+updating to 4.76 first is the tested way. The Map Update Check says NOT TESTED on 4.73,
+as expected.
 The PCM must have a working North America map today: the update reuses Porsche's terrain
 data. A blank or replaced drive needs Porsche's terrain discs first (Maps tab, "No map on
 the PCM").
@@ -40,7 +43,8 @@ of the screen. Nothing is removed until disc 1 starts copying.
 TESTED
 On a real 2016 Cayenne with software 4.76: all six discs (one of them while driving, with a
 stop and restart in between), then every zoom step, address entry, routes and POI search.
-Also in an emulator of the 4.76 unit. Please report how it went on yours.
+Also in an emulator of the 4.76 unit, and of a 4.73 unit (from the discs and from the USB
+stick). Please report how it went on yours.
 
 GOING BACK
 Porsche's own 2015 map for 4.76 is posted as a restore set (Maps tab, "No map on the PCM, or
