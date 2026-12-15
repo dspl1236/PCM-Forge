@@ -1,0 +1,192 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="860" height="762" viewBox="0 0 860 762" role="img">
+<title>How full each PCM 3.1 flash slot is</title>
+<desc>For every release and market on the update disc: the start-up, emergency and application image sizes against their flash slots, and the FPGA build.</desc>
+<style>
+.bg{fill:#ffffff;stroke:#d0d7de}
+.h{fill:#1f2328;font:500 13px -apple-system,BlinkMacSystemFont,'Segoe UI',Helvetica,Arial,sans-serif}
+.s{fill:#59636e;font:12px -apple-system,BlinkMacSystemFont,'Segoe UI',Helvetica,Arial,sans-serif}
+.m{fill:#59636e;font:11px ui-monospace,SFMono-Regular,Menlo,Consolas,monospace}
+.i{font:500 12px -apple-system,BlinkMacSystemFont,'Segoe UI',Helvetica,Arial,sans-serif}
+.tr{fill:#eaeef2}
+.tk{stroke:#8c959f;stroke-width:1}
+@media (prefers-color-scheme:dark){.bg{fill:#0d1117;stroke:#30363d}.h{fill:#e6edf3}
+.s,.m{fill:#9198a1}.tr{fill:#262c36}.tk{stroke:#6e7681}}
+</style>
+<rect class="bg" x="0.5" y="0.5" width="859" height="761" rx="8"/>
+<text class="h" x="140" y="30">Start-up · 10 MB</text>
+<text class="h" x="350" y="30">Emergency · 4 MB</text>
+<text class="h" x="560" y="30">Application · 32.25 MB</text>
+<text class="h" x="770" y="30">FPGA</text>
+<text class="s" x="20" y="60">Rest of World</text>
+<text class="h" x="20" y="81">1.35</text>
+<rect class="tr" x="140" y="73" width="190" height="8" rx="4"/>
+<rect x="140" y="73" width="123.7" height="8" rx="4" fill="#1D9E75"/>
+<text class="s" x="140" y="97">6.5 MB · 65%</text>
+<rect class="tr" x="350" y="73" width="190" height="8" rx="4"/>
+<rect x="350" y="73" width="167.0" height="8" rx="4" fill="#1D9E75"/>
+<text class="s" x="350" y="97">3.5 MB · 88%</text>
+<rect class="tr" x="560" y="73" width="190" height="8" rx="4"/>
+<rect x="560" y="73" width="151.9" height="8" rx="4" fill="#1D9E75"/>
+<text class="s" x="560" y="97">25.8 MB · 80%</text>
+<text class="m" x="770" y="81">D_08393A</text>
+<text class="h" x="20" y="123">2.47</text>
+<rect class="tr" x="140" y="115" width="190" height="8" rx="4"/>
+<rect x="140" y="115" width="129.4" height="8" rx="4" fill="#1D9E75"/>
+<text class="s" x="140" y="139">6.8 MB · 68% (911 68%)</text>
+<rect class="tr" x="350" y="115" width="190" height="8" rx="4"/>
+<rect x="350" y="115" width="167.0" height="8" rx="4" fill="#1D9E75"/>
+<text class="s" x="350" y="139">3.5 MB · 88%</text>
+<rect class="tr" x="560" y="115" width="190" height="8" rx="4"/>
+<rect x="560" y="115" width="133.9" height="8" rx="4" fill="#1D9E75"/>
+<text class="s" x="560" y="139">22.7 MB · 70%</text>
+<text class="m" x="770" y="123">D_09285A</text>
+<text class="h" x="20" y="165">3.43</text>
+<rect class="tr" x="140" y="157" width="190" height="8" rx="4"/>
+<rect x="140" y="157" width="131.9" height="8" rx="4" fill="#1D9E75"/>
+<text class="s" x="140" y="181">6.9 MB · 69% (911 72%)</text>
+<rect class="tr" x="350" y="157" width="190" height="8" rx="4"/>
+<rect x="350" y="157" width="167.0" height="8" rx="4" fill="#1D9E75"/>
+<text class="s" x="350" y="181">3.5 MB · 88%</text>
+<rect class="tr" x="560" y="157" width="190" height="8" rx="4"/>
+<rect x="560" y="157" width="134.9" height="8" rx="4" fill="#1D9E75"/>
+<text class="s" x="560" y="181">22.9 MB · 71%</text>
+<text class="m" x="770" y="165">D_10395A</text>
+<text class="h" x="20" y="207">4.73</text>
+<rect class="tr" x="140" y="199" width="190" height="8" rx="4"/>
+<rect x="140" y="199" width="168.5" height="8" rx="4" fill="#1D9E75"/>
+<text class="s" x="140" y="223">8.9 MB · 89%</text>
+<rect class="tr" x="350" y="199" width="190" height="8" rx="4"/>
+<rect x="350" y="199" width="171.8" height="8" rx="4" fill="#1D9E75"/>
+<text class="s" x="350" y="223">3.6 MB · 90%</text>
+<rect class="tr" x="560" y="199" width="190" height="8" rx="4"/>
+<rect x="560" y="199" width="187.7" height="8" rx="4" fill="#BA7517"/>
+<text class="s" x="560" y="223">31.9 MB · 99%</text>
+<text class="m" x="770" y="207">D_13104A</text>
+<text class="h" x="20" y="249">4.76</text>
+<rect class="tr" x="140" y="241" width="190" height="8" rx="4"/>
+<rect x="140" y="241" width="168.6" height="8" rx="4" fill="#1D9E75"/>
+<text class="s" x="140" y="265">8.9 MB · 89% (911 91%)</text>
+<rect class="tr" x="350" y="241" width="190" height="8" rx="4"/>
+<rect x="350" y="241" width="171.8" height="8" rx="4" fill="#1D9E75"/>
+<text class="s" x="350" y="265">3.6 MB · 90%</text>
+<rect class="tr" x="560" y="241" width="190" height="8" rx="4"/>
+<rect x="560" y="241" width="188.6" height="8" rx="4" fill="#BA7517"/>
+<text class="s" x="560" y="265">32.0 MB · 99%</text>
+<text class="m" x="770" y="249">D_13104A</text>
+<text class="s" x="20" y="300">Arabic, China and LOW</text>
+<text class="h" x="20" y="321">3.43 Arabic</text>
+<rect class="tr" x="140" y="313" width="190" height="8" rx="4"/>
+<rect x="140" y="313" width="132.5" height="8" rx="4" fill="#1D9E75"/>
+<text class="s" x="140" y="337">7.0 MB · 70% (911 72%)</text>
+<rect class="tr" x="350" y="313" width="190" height="8" rx="4"/>
+<rect x="350" y="313" width="167.0" height="8" rx="4" fill="#1D9E75"/>
+<text class="s" x="350" y="337">3.5 MB · 88%</text>
+<rect class="tr" x="560" y="313" width="190" height="8" rx="4"/>
+<rect x="560" y="313" width="136.4" height="8" rx="4" fill="#1D9E75"/>
+<text class="s" x="560" y="337">23.2 MB · 72%</text>
+<text class="m" x="770" y="321">D_10395A</text>
+<text class="h" x="20" y="363">4.76 Arabic</text>
+<rect class="tr" x="140" y="355" width="190" height="8" rx="4"/>
+<rect x="140" y="355" width="169.2" height="8" rx="4" fill="#1D9E75"/>
+<text class="s" x="140" y="379">8.9 MB · 89% (911 91%)</text>
+<rect class="tr" x="350" y="355" width="190" height="8" rx="4"/>
+<rect x="350" y="355" width="171.8" height="8" rx="4" fill="#1D9E75"/>
+<text class="s" x="350" y="379">3.6 MB · 90%</text>
+<rect class="tr" x="560" y="355" width="190" height="8" rx="4"/>
+<rect x="560" y="355" width="189.8" height="8" rx="4" fill="#BA7517"/>
+<text class="s" x="560" y="379">32.2 MB · 99.9%</text>
+<text class="m" x="770" y="363">D_13104A</text>
+<text class="h" x="20" y="405">1.35 China</text>
+<rect class="tr" x="140" y="397" width="190" height="8" rx="4"/>
+<rect x="140" y="397" width="150.4" height="8" rx="4" fill="#1D9E75"/>
+<text class="s" x="140" y="421">7.9 MB · 79%</text>
+<rect class="tr" x="350" y="397" width="190" height="8" rx="4"/>
+<rect x="350" y="397" width="167.0" height="8" rx="4" fill="#1D9E75"/>
+<text class="s" x="350" y="421">3.5 MB · 88%</text>
+<rect class="tr" x="560" y="397" width="190" height="8" rx="4"/>
+<rect x="560" y="397" width="177.5" height="8" rx="4" fill="#1D9E75"/>
+<text class="s" x="560" y="421">30.1 MB · 93%</text>
+<text class="m" x="770" y="405">D_08393A</text>
+<text class="h" x="20" y="447">1.51 China</text>
+<rect class="tr" x="140" y="439" width="190" height="8" rx="4"/>
+<rect x="140" y="439" width="150.4" height="8" rx="4" fill="#1D9E75"/>
+<text class="s" x="140" y="463">7.9 MB · 79%</text>
+<rect class="tr" x="350" y="439" width="190" height="8" rx="4"/>
+<rect x="350" y="439" width="167.0" height="8" rx="4" fill="#1D9E75"/>
+<text class="s" x="350" y="463">3.5 MB · 88%</text>
+<rect class="tr" x="560" y="439" width="190" height="8" rx="4"/>
+<rect x="560" y="439" width="177.5" height="8" rx="4" fill="#1D9E75"/>
+<text class="s" x="560" y="463">30.1 MB · 93%</text>
+<text class="m" x="770" y="447">D_08393A</text>
+<text class="h" x="20" y="489">2.47 China</text>
+<rect class="tr" x="140" y="481" width="190" height="8" rx="4"/>
+<rect x="140" y="481" width="155.3" height="8" rx="4" fill="#1D9E75"/>
+<text class="s" x="140" y="505">8.2 MB · 82% (911 82%)</text>
+<rect class="tr" x="350" y="481" width="190" height="8" rx="4"/>
+<rect x="350" y="481" width="167.0" height="8" rx="4" fill="#1D9E75"/>
+<text class="s" x="350" y="505">3.5 MB · 88%</text>
+<rect class="tr" x="560" y="481" width="190" height="8" rx="4"/>
+<rect x="560" y="481" width="158.0" height="8" rx="4" fill="#1D9E75"/>
+<text class="s" x="560" y="505">26.8 MB · 83%</text>
+<text class="m" x="770" y="489">D_09285A</text>
+<text class="h" x="20" y="531">2.51 China</text>
+<rect class="tr" x="140" y="523" width="190" height="8" rx="4"/>
+<rect x="140" y="523" width="155.3" height="8" rx="4" fill="#1D9E75"/>
+<text class="s" x="140" y="547">8.2 MB · 82% (911 82%)</text>
+<rect class="tr" x="350" y="523" width="190" height="8" rx="4"/>
+<rect x="350" y="523" width="167.0" height="8" rx="4" fill="#1D9E75"/>
+<text class="s" x="350" y="547">3.5 MB · 88%</text>
+<rect class="tr" x="560" y="523" width="190" height="8" rx="4"/>
+<rect x="560" y="523" width="158.0" height="8" rx="4" fill="#1D9E75"/>
+<text class="s" x="560" y="547">26.8 MB · 83%</text>
+<text class="m" x="770" y="531">D_09285A</text>
+<text class="h" x="20" y="573">3.43 China</text>
+<rect class="tr" x="140" y="565" width="190" height="8" rx="4"/>
+<rect x="140" y="565" width="157.5" height="8" rx="4" fill="#1D9E75"/>
+<text class="s" x="140" y="589">8.3 MB · 83% (911 85%)</text>
+<rect class="tr" x="350" y="565" width="190" height="8" rx="4"/>
+<rect x="350" y="565" width="167.0" height="8" rx="4" fill="#1D9E75"/>
+<text class="s" x="350" y="589">3.5 MB · 88%</text>
+<rect class="tr" x="560" y="565" width="190" height="8" rx="4"/>
+<rect x="560" y="565" width="158.2" height="8" rx="4" fill="#1D9E75"/>
+<text class="s" x="560" y="589">26.9 MB · 83%</text>
+<text class="m" x="770" y="573">D_10395A</text>
+<text class="h" x="20" y="615">3.51 China</text>
+<rect class="tr" x="140" y="607" width="190" height="8" rx="4"/>
+<rect x="140" y="607" width="157.5" height="8" rx="4" fill="#1D9E75"/>
+<text class="s" x="140" y="631">8.3 MB · 83% (911 85%)</text>
+<rect class="tr" x="350" y="607" width="190" height="8" rx="4"/>
+<rect x="350" y="607" width="167.0" height="8" rx="4" fill="#1D9E75"/>
+<text class="s" x="350" y="631">3.5 MB · 88%</text>
+<rect class="tr" x="560" y="607" width="190" height="8" rx="4"/>
+<rect x="560" y="607" width="158.1" height="8" rx="4" fill="#1D9E75"/>
+<text class="s" x="560" y="631">26.8 MB · 83%</text>
+<text class="m" x="770" y="615">D_10395A</text>
+<text class="h" x="20" y="657">4.76 China</text>
+<rect class="tr" x="140" y="649" width="190" height="8" rx="4"/>
+<rect x="140" y="649" width="185.4" height="8" rx="4" fill="#BA7517"/>
+<text class="s" x="140" y="673">9.8 MB · 98% (911 99.7%)</text>
+<rect class="tr" x="350" y="649" width="190" height="8" rx="4"/>
+<rect x="350" y="649" width="171.8" height="8" rx="4" fill="#1D9E75"/>
+<text class="s" x="350" y="673">3.6 MB · 90%</text>
+<rect class="tr" x="560" y="649" width="190" height="8" rx="4"/>
+<rect x="560" y="649" width="180.8" height="8" rx="4" fill="#1D9E75"/>
+<text class="s" x="560" y="673">30.7 MB · 95%</text>
+<text class="m" x="770" y="657">D_13104A</text>
+<text class="h" x="20" y="699">4.76 LOW</text>
+<rect class="tr" x="140" y="691" width="190" height="8" rx="4"/>
+<rect x="140" y="691" width="183.4" height="8" rx="4" fill="#BA7517"/>
+<text class="s" x="140" y="715">9.7 MB · 97% (911 99%)</text>
+<rect class="tr" x="350" y="691" width="190" height="8" rx="4"/>
+<rect x="350" y="691" width="171.8" height="8" rx="4" fill="#1D9E75"/>
+<text class="s" x="350" y="715">3.6 MB · 90%</text>
+<rect class="tr" x="560" y="691" width="190" height="8" rx="4"/>
+<rect x="560" y="691" width="186.8" height="8" rx="4" fill="#BA7517"/>
+<text class="s" x="560" y="715">27.0 of 27.5 MB · 98%</text>
+<text class="m" x="770" y="699">D_13104A</text>
+<rect x="20" y="736" width="10" height="10" rx="2" fill="#1D9E75"/>
+<text class="s" x="35" y="745">Image size</text>
+<rect x="120" y="736" width="10" height="10" rx="2" fill="#BA7517"/>
+<text class="s" x="135" y="745">97% or more of its slot</text>
+<text class="s" x="320" y="745">4.73: not on the disc, sizes from units' flash</text>
+</svg>

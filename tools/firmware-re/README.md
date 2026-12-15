@@ -22,6 +22,8 @@ PCM31<REGION><VER>.rar                    Porsche field-update package
 | `scan_pcm3root.py` | **portable, dependency-free** — find the universal BT/AUX signature in a `PCM3Root` and report the exact patch verdict (mirrors `bt_fix.c`'s on-car algorithm). `python scan_pcm3root.py <PCM3Root> …` |
 | `scan_all_firmware.py` | the full batch harness that produced the 31-build tested matrix (UnRAR × inflate × carve × scan over every package/model). Environment-coupled (Windows + WSL + WinRAR + liblzo2); configured via env vars — see its header. |
 | `decompile_keyinput.py` | Ghidra post-script (Jython) that decompiles the `KeyInput` code region so the DSI subscribe/notify `updateId` constants become readable. Run inside Ghidra. |
+| `def_matrix.py` | **stdlib only, read-only**: parse every `*.def` install list on an update disc into per-release, per-hardware-ID tables (module versions, IFS1 variant, emergency image, I/O-controller file, FPGA) plus a table of build dates. `python def_matrix.py <disc root> [--md out.md] [--json out.json]`. Source of [`RELEASES.md`](../../RELEASES.md). |
+| `flash_map.py` | **stdlib only, read-only**: read the flash address of every image from an update disc's `ADR`/`FPG` folder names, print how full each slot is per release and market, and with `--svg-dir` draw the two flash pictures in [`RELEASES.md`](../../RELEASES.md) (`releases-flash-map.svg`, `releases-slot-fill.svg`). `--unit LABEL=IFS1,EMR,IFS2[,FPGA]` adds a release that isn't on the disc, sized from a unit's image headers. `python flash_map.py <disc root> [--svg-dir guides/img] [--unit ...]` |
 
 ## Quick start
 
