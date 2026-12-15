@@ -47,6 +47,7 @@ The update disc reads your PCM's hardware ID and installs the newest software fo
 | `PCM{C,E,G,S}02XX1220` (facelift, no hard drive) | v4.76 LOW |
 
 Full chart, hard drive sizes, SSD swaps, the phone, and which features each version supports: [VERSIONS.md](VERSIONS.md).
+What changed from release to release, the flash layout, and the Arabic, China and LOW builds: [RELEASES.md](RELEASES.md).
 
 Check your version: press **INFO** → **Option** → **Show System Version**.
 

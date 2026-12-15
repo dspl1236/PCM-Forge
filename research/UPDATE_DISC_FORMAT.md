@@ -179,8 +179,10 @@ custom firmware.** Three honest options:
 `HDDCHECK` runs only on the 2009-code `01` units in v2/v3 releases; it is absent from
 every v4 release and from the 2008 units.
 
-Module IDs are `PCM31<TYPE>` + `01` + `<5-digit build>` + `<variant letter>`, e.g.
-`PCM31APP0115245A` — build 15245, variant A.
+Module IDs are `PCM31<TYPE>` + `01` + a build date + a variant letter. In
+`PCM31APP0115245A`, `15245` is 2015, ISO week 24, day 5: Friday 12 June 2015, the disc's
+own `DISCID`. Variant `A` is Rest of World. Per-release tables:
+[RELEASES.md](../RELEASES.md#module-versions-are-build-dates).
 
 ## ⚠️ `SCR/clean_up_app` deletes things people modify
 

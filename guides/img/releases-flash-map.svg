@@ -1,0 +1,110 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="860" height="352" viewBox="0 0 860 352" role="img">
+<title>PCM 3.1 flash layouts</title>
+<desc>The 64 MB flash of the PCM 3.1 drawn to scale: boot loader and FPGA copies, start-up, emergency and application image slots, and the flash filesystems, for each layout found on the update disc.</desc>
+<style>
+.bg{fill:#ffffff;stroke:#d0d7de}
+.h{fill:#1f2328;font:500 13px -apple-system,BlinkMacSystemFont,'Segoe UI',Helvetica,Arial,sans-serif}
+.s{fill:#59636e;font:12px -apple-system,BlinkMacSystemFont,'Segoe UI',Helvetica,Arial,sans-serif}
+.m{fill:#59636e;font:11px ui-monospace,SFMono-Regular,Menlo,Consolas,monospace}
+.i{font:500 12px -apple-system,BlinkMacSystemFont,'Segoe UI',Helvetica,Arial,sans-serif}
+.tr{fill:#eaeef2}
+.tk{stroke:#8c959f;stroke-width:1}
+@media (prefers-color-scheme:dark){.bg{fill:#0d1117;stroke:#30363d}.h{fill:#e6edf3}
+.s,.m{fill:#9198a1}.tr{fill:#262c36}.tk{stroke:#6e7681}}
+</style>
+<rect class="bg" x="0.5" y="0.5" width="859" height="351" rx="8"/>
+<text class="h" x="20" y="28">1.35 to 4.76: Rest of World, Arabic, China</text>
+<rect x="21.0" y="36" width="1.2" height="34" rx="3" fill="#B3B3B3"/>
+<rect x="24.2" y="36" width="7.6" height="34" rx="3" fill="#B3B3B3"/>
+<rect x="33.8" y="36" width="7.6" height="34" rx="3" fill="#B3B3B3"/>
+<rect x="43.4" y="36" width="126.1" height="34" rx="3" fill="#9FE1CB"/>
+<text class="i" x="106.5" y="58" text-anchor="middle" fill="#04342C">Start-up image</text>
+<rect x="171.5" y="36" width="49.2" height="34" rx="3" fill="#9FE1CB"/>
+<text class="i" x="196.2" y="58" text-anchor="middle" fill="#04342C">Emerg.</text>
+<rect x="222.8" y="36" width="411.2" height="34" rx="3" fill="#9FE1CB"/>
+<text class="i" x="428.4" y="58" text-anchor="middle" fill="#04342C">Application image</text>
+<rect x="636.0" y="36" width="190.2" height="34" rx="3" fill="#CECBF6"/>
+<text class="i" x="731.1" y="58" text-anchor="middle" fill="#26215C">/HBpersistence</text>
+<rect x="828.2" y="36" width="4.4" height="34" rx="3" fill="#CECBF6"/>
+<rect x="834.6" y="36" width="4.4" height="34" rx="3" fill="#B3B3B3"/>
+<line class="tk" x1="20.0" y1="70" x2="20.0" y2="75"/>
+<text class="m" x="20.0" y="86" text-anchor="start">0x0000000</text>
+<line class="tk" x1="42.4" y1="70" x2="42.4" y2="88"/>
+<text class="m" x="42.4" y="99" text-anchor="start">0x01C0000</text>
+<line class="tk" x1="170.5" y1="70" x2="170.5" y2="75"/>
+<text class="m" x="170.5" y="86" text-anchor="middle">0x0BC0000</text>
+<line class="tk" x1="221.8" y1="70" x2="221.8" y2="88"/>
+<text class="m" x="221.8" y="99" text-anchor="middle">0x0FC0000</text>
+<line class="tk" x1="635.0" y1="70" x2="635.0" y2="75"/>
+<text class="m" x="635.0" y="86" text-anchor="middle">0x3000000</text>
+<line class="tk" x1="827.2" y1="70" x2="827.2" y2="75"/>
+<text class="m" x="827.2" y="86" text-anchor="end">0x3F00000</text>
+<line class="tk" x1="840.0" y1="70" x2="840.0" y2="88"/>
+<text class="m" x="840.0" y="99" text-anchor="end">0x4000000</text>
+<text class="h" x="20" y="132">4.76: LOW</text>
+<rect x="21.0" y="140" width="1.2" height="34" rx="3" fill="#B3B3B3"/>
+<rect x="24.2" y="140" width="7.6" height="34" rx="3" fill="#B3B3B3"/>
+<rect x="33.8" y="140" width="7.6" height="34" rx="3" fill="#B3B3B3"/>
+<rect x="43.4" y="140" width="126.1" height="34" rx="3" fill="#9FE1CB"/>
+<text class="i" x="106.5" y="162" text-anchor="middle" fill="#04342C">Start-up image</text>
+<rect x="171.5" y="140" width="49.2" height="34" rx="3" fill="#9FE1CB"/>
+<text class="i" x="196.2" y="162" text-anchor="middle" fill="#04342C">Emerg.</text>
+<rect x="222.8" y="140" width="350.3" height="34" rx="3" fill="#9FE1CB"/>
+<text class="i" x="398.0" y="162" text-anchor="middle" fill="#04342C">Application image</text>
+<rect x="575.1" y="140" width="33.2" height="34" rx="3" fill="#AFA9EC"/>
+<text class="i" x="591.8" y="162" text-anchor="middle" fill="#26215C">Dbg</text>
+<rect x="610.4" y="140" width="215.8" height="34" rx="3" fill="#CECBF6"/>
+<text class="i" x="718.3" y="162" text-anchor="middle" fill="#26215C">/HBpersistence</text>
+<rect x="828.2" y="140" width="4.4" height="34" rx="3" fill="#CECBF6"/>
+<rect x="834.6" y="140" width="4.4" height="34" rx="3" fill="#B3B3B3"/>
+<line class="tk" x1="20.0" y1="174" x2="20.0" y2="179"/>
+<text class="m" x="20.0" y="190" text-anchor="start">0x0000000</text>
+<line class="tk" x1="42.4" y1="174" x2="42.4" y2="192"/>
+<text class="m" x="42.4" y="203" text-anchor="start">0x01C0000</text>
+<line class="tk" x1="170.5" y1="174" x2="170.5" y2="179"/>
+<text class="m" x="170.5" y="190" text-anchor="middle">0x0BC0000</text>
+<line class="tk" x1="221.8" y1="174" x2="221.8" y2="192"/>
+<text class="m" x="221.8" y="203" text-anchor="middle">0x0FC0000</text>
+<line class="tk" x1="574.1" y1="174" x2="574.1" y2="179"/>
+<text class="m" x="574.1" y="190" text-anchor="middle">0x2B40000</text>
+<line class="tk" x1="609.4" y1="174" x2="609.4" y2="192"/>
+<text class="m" x="609.4" y="203" text-anchor="middle">0x2E00000</text>
+<line class="tk" x1="827.2" y1="174" x2="827.2" y2="179"/>
+<text class="m" x="827.2" y="190" text-anchor="end">0x3F00000</text>
+<line class="tk" x1="840.0" y1="174" x2="840.0" y2="192"/>
+<text class="m" x="840.0" y="203" text-anchor="end">0x4000000</text>
+<text class="h" x="20" y="236">First 1.75 MB, enlarged</text>
+<text class="h" x="520" y="236">Last 1 MB, enlarged</text>
+<rect x="21.0" y="244" width="66.6" height="34" rx="3" fill="#B3B3B3"/>
+<text class="i" x="54.3" y="266" text-anchor="middle" fill="#2C2C2C">IPL</text>
+<rect x="89.6" y="244" width="203.7" height="34" rx="3" fill="#B3B3B3"/>
+<text class="i" x="191.4" y="266" text-anchor="middle" fill="#2C2C2C">FPGA bitstream</text>
+<rect x="295.3" y="244" width="203.7" height="34" rx="3" fill="#B3B3B3"/>
+<text class="i" x="397.1" y="266" text-anchor="middle" fill="#2C2C2C">Emergency FPGA copy</text>
+<line class="tk" x1="20.0" y1="278" x2="20.0" y2="283"/>
+<text class="m" x="20.0" y="294" text-anchor="start">0x0000000</text>
+<line class="tk" x1="88.6" y1="278" x2="88.6" y2="296"/>
+<text class="m" x="88.6" y="307" text-anchor="middle">0x0040000</text>
+<line class="tk" x1="294.3" y1="278" x2="294.3" y2="283"/>
+<text class="m" x="294.3" y="294" text-anchor="middle">0x0100000</text>
+<line class="tk" x1="500.0" y1="278" x2="500.0" y2="283"/>
+<text class="m" x="500.0" y="294" text-anchor="end">0x01C0000</text>
+<rect x="521.0" y="244" width="158.0" height="34" rx="3" fill="#CECBF6"/>
+<text class="i" x="600.0" y="266" text-anchor="middle" fill="#26215C">Update history</text>
+<rect x="681.0" y="244" width="158.0" height="34" rx="3" fill="#B3B3B3"/>
+<text class="i" x="760.0" y="266" text-anchor="middle" fill="#2C2C2C">BIOSCTRL</text>
+<line class="tk" x1="520.0" y1="278" x2="520.0" y2="283"/>
+<text class="m" x="520.0" y="294" text-anchor="start">0x3F00000</text>
+<line class="tk" x1="680.0" y1="278" x2="680.0" y2="283"/>
+<text class="m" x="680.0" y="294" text-anchor="middle">0x3F80000</text>
+<line class="tk" x1="840.0" y1="278" x2="840.0" y2="283"/>
+<text class="m" x="840.0" y="294" text-anchor="end">0x4000000</text>
+<rect x="20" y="328" width="10" height="10" rx="2" fill="#B3B3B3"/>
+<text class="s" x="35" y="337">Boot loader, FPGA copies, BIOSCTRL</text>
+<rect x="274" y="328" width="10" height="10" rx="2" fill="#9FE1CB"/>
+<text class="s" x="289" y="337">Software images</text>
+<rect x="407" y="328" width="10" height="10" rx="2" fill="#CECBF6"/>
+<text class="s" x="422" y="337">Flash filesystems</text>
+<rect x="553" y="328" width="10" height="10" rx="2" fill="#AFA9EC"/>
+<text class="s" x="568" y="337">LOW debug filesystem</text>
+</svg>

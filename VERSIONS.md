@@ -1,6 +1,6 @@
 # PCM 3.1 hardware, software versions and features
 
-Which software a PCM 3.1 can run depends on its hardware, and which features work depends on the software. This page covers hardware IDs, software limits, hard drives, the phone and activations. The hardware and release tables come from the update definition files (`*.def`) on Porsche's 2015 update disc ([`PCM_NA_20150721.ISO`](https://dl.hausofdub.com/PCM/Update/PCM_NA_20150721.ISO)). The feature table comes from the firmware itself (`PCM3Root` from each release) and from tests on real units.
+Which software a PCM 3.1 can run depends on its hardware, and which features work depends on the software. This page covers hardware IDs, software limits, hard drives, the phone and activations. The hardware and release tables come from the update definition files (`*.def`) on Porsche's 2015 update disc ([`PCM_NA_20150721.ISO`](https://dl.hausofdub.com/PCM/Update/PCM_NA_20150721.ISO)). The feature table comes from the firmware itself (`PCM3Root` from each release) and from tests on real units. What changed from release to release, and how the 911, Macan and Cayenne/Panamera builds differ, is in [RELEASES.md](RELEASES.md).
 
 ## Find your hardware and software
 
@@ -49,7 +49,7 @@ The update disc picks the software by hardware ID. If a release has no entry for
 - **The disc never offers 4.xx to an `01` unit, or anything older to an `02` unit.** No hardware ID appears on both sides. Besides the hardware ID, 4.76 also dropped the older FPGA board revision and the 64 MB video-RAM units that 1.xx to 3.xx still supported. Porsche did sign 4.76 for `01` units, though; see [Update discs](#update-discs).
 - **Earlier releases exist in each line** (4.63, for example); the 2015 disc carries only the last one of each.
 - **Other markets:** China (`CHN`) and Arabic (`ARB`) get their own builds of each version. The feature tables below were read from the Rest of World builds.
-- **Version strings:** `Porsche_PCM3.1_MOPF_SOP_STEP9.6_15245AS9` is 4.76. The build is the `15245A` part: `A` Rest of World / North America, `B` LOW, `C` Arabic, `D` China. 3.43 is build `14181`.
+- **Version strings:** `Porsche_PCM3.1_MOPF_SOP_STEP9.6_15245AS9` is 4.76. The build is the `15245A` part: `A` Rest of World / North America, `B` LOW, `C` Arabic, `D` China. 3.43 is build `14181`. Build numbers are dates: `15245` is 2015, week 24, day 5 (12 June 2015); see [RELEASES.md](RELEASES.md#module-versions-are-build-dates).
 
 ## Update discs
 
@@ -83,7 +83,7 @@ Tested on a bench PCM (`PCME01XX0920`, 3.43) with discs built from Porsche's own
 | Jukebox (music on the PCM) | no | yes, needs 4.xx |
 
 - **The jukebox needs 4.xx software.** Versions 1.xx to 3.xx have no code to use a media partition, so a bigger drive in a `01` unit won't add one.
-- **Filesystems:** 1.xx and 2.xx use only QNX4 filesystems; QNX6 support starts with 3.xx. A drive from a newer unit may not read on an older one.
+- **Filesystems:** 1.xx and 2.xx read only QNX4. 3.xx also reads QNX6 on the data and share partitions, but the maps partition must still be QNX4. 4.xx reads QNX6 on the maps partition too. A drive from a newer unit may not read on an older one.
 - **Units ending `1220`** have no hard drive at all: the `LOW` software keeps everything in flash.
 - **Maps are not on the software update disc.** They come from a separate navigation disc. 4.76 expects map data version 4 to 6. If you put in a blank drive or SSD and run only the software update, everything works except navigation ("loading maps"). Install the maps from the navigation disc too.
 

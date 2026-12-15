@@ -36,6 +36,9 @@ Pull `PCM3Root` out of a `PCM31<REGION><VER>.rar` package and analyse it:
 `carve_pcm3root.py` (carve the SH4 ELF), `scan_pcm3root.py` (portable BT/AUX
 signature verdict), `scan_all_firmware.py` (the batch harness behind the
 31-build tested matrix), `decompile_keyinput.py` (Ghidra post-script).
+`def_matrix.py` turns an update disc's install lists into the per-release,
+per-hardware-ID tables behind [`RELEASES.md`](../RELEASES.md), and `flash_map.py`
+draws its flash-layout pictures from the same disc.
 
 ## Activation
 
