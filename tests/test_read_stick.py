@@ -170,6 +170,17 @@ def test_activation_and_diagnostic_sticks(tmp_path):
 
 
 @needs_node
+def test_a_failed_activation_is_not_reported_as_copied(tmp_path):
+    why = "PagSWAct.002 could not be copied into the PCM."
+    out = run(tmp_path, {"pcm_ran.txt": "PCM-Forge activation failed: %s\nPCM-Forge done\n" % why},
+              entries=[("PagSWAct.002", 280), ("PagSWAct_backup_nodate.002", 252)])
+    S = out["S"]
+    assert (S["kind"], S["state"]) == ("activation", "failed")
+    assert S["ran"]["failed"] == why
+    assert "Run: FAILED: the activation was not saved" in out["share"]
+
+
+@needs_node
 def test_single_report_files_still_read(tmp_path):
     out = run(tmp_path, {"map_check_report.txt": MAP_REPORT})
     S = out["S"]

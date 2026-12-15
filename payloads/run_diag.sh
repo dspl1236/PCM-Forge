@@ -6,13 +6,38 @@ DTSTAMP=$(date +%Y%m%d_%H%M%S 2>/dev/null || echo nodate)
 LOG="${USBROOT}/pcm_debug_${DTSTAMP}.log"
 DUMPDIR="${USBROOT}/pcm_dump_${DTSTAMP}"
 mkdir -p "$DUMPDIR" 2>/dev/null
-# --- status splash: RUNNING (forge_splash draws natively on Porsche; replaces showScreen) ---
 TMPD=/tmp; [ -d /fs/tmpfs ] && TMPD=/fs/tmpfs
-FS_FLAG="${TMPD}/forge_done"; rm -f "$FS_FLAG"; FS_PID=""
-if [ -f "${USBROOT}/bin/forge_splash" ] && [ -f "${USBROOT}/lib/running.bin" ]; then
-    cp "${USBROOT}/bin/forge_splash" "${TMPD}/forge_splash" 2>/dev/null && chmod +x "${TMPD}/forge_splash"
+# --- status screen: forge_splash3 (full screen; the stock screen comes back when it
+#     ends), or forge_splash on an older stick. The files it reads are in ${TMPD}. ---
+FS_FLAG="${TMPD}/forge_done"; FS_PID=""
+# A stick plugged back in starts this again. Stop the old run and its screen first.
+for F in forge_run.pid forge_mod.pid forge_splash.pid; do
+    [ -f "${TMPD}/$F" ] && kill "$(cat "${TMPD}/$F")" 2>/dev/null
+done
+W=0
+while [ $W -lt 10 ]; do
+    A=0
+    for F in forge_run.pid forge_mod.pid forge_splash.pid; do
+        [ -f "${TMPD}/$F" ] && kill -0 "$(cat "${TMPD}/$F")" 2>/dev/null && A=1
+    done
+    [ $A = 0 ] && break
+    sleep 1; W=$((W+1))
+done
+echo $$ > "${TMPD}/forge_run.pid"
+rm -f "${TMPD}/forge_mod.pid" "${TMPD}/forge_splash.pid"
+rm -f "$FS_FLAG" "${TMPD}/forge_modules" "${TMPD}/forge_current" "${TMPD}/forge_progress" "${TMPD}/forge_detail" "${TMPD}"/forge_result*
+echo "Diagnostic" > "${TMPD}/forge_modules"
+echo 1 > "${TMPD}/forge_current"
+FS_BIN=""
+for B in forge_splash3 forge_splash; do
+    [ -z "$FS_BIN" ] && [ -f "${USBROOT}/bin/$B" ] && FS_BIN="$B"
+done
+if [ -n "$FS_BIN" ] && [ -f "${USBROOT}/lib/running.bin" ]; then
+    waitfor /dev/layermanager 15 2>/dev/null
+    cp "${USBROOT}/bin/$FS_BIN" "${TMPD}/forge_splash" 2>/dev/null && chmod +x "${TMPD}/forge_splash"
     "${TMPD}/forge_splash" "${USBROOT}/lib/running.bin" "${USBROOT}/lib/done.bin" "$FS_FLAG" 600 4 >>"${USBROOT}/splash.log" 2>&1 &
     FS_PID=$!
+    echo "$FS_PID" > "${TMPD}/forge_splash.pid"
 fi
 echo "PCM-Forge diag starting" > "${USBROOT}/pcm_ran.txt"
 {
@@ -20,6 +45,7 @@ echo "PCM-Forge diag starting" > "${USBROOT}/pcm_ran.txt"
     echo "  PCM-Forge Enhanced Diagnostic + CAN Probe v3"
     echo "============================================"
     echo ""
+    echo "1/4 Versions and activations" > "${TMPD}/forge_progress"
     echo "=== PCM Version ==="
     cat /mnt/ifs1/HBproject/version.txt 2>&1
     cat /HBproject/version.txt 2>&1
@@ -34,8 +60,7 @@ echo "PCM-Forge diag starting" > "${USBROOT}/pcm_ran.txt"
     echo ""
     echo "=== Backup PagSWAct.002 ==="
     if [ -f /HBpersistence/PagSWAct.002 ]; then
-        TS=$(date +%Y%m%d_%H%M%S 2>/dev/null || echo nodate)
-        cp /HBpersistence/PagSWAct.002 "${USBROOT}/PagSWAct_backup_${TS}.002" 2>&1
+        cp /HBpersistence/PagSWAct.002 "${USBROOT}/PagSWAct_backup_${DTSTAMP}.002" 2>&1
         echo "Backed up to USB"
     else
         echo "not present"
@@ -44,6 +69,7 @@ echo "PCM-Forge diag starting" > "${USBROOT}/pcm_ran.txt"
     echo "=== FeatureLevel / Boot Screen ==="
     ls -la /HBpersistence/CustomBootscreen_*.bin 2>&1
     echo ""
+    echo "2/4 Settings files" > "${TMPD}/forge_progress"
     echo "=== CVALUE Files ==="
     ls -la /HBpersistence/CVALUE*.CVA 2>&1
     for cva in /HBpersistence/CVALUE*.CVA; do
@@ -54,6 +80,7 @@ echo "PCM-Forge diag starting" > "${USBROOT}/pcm_ran.txt"
     ls -la /HBpersistence/FSC/ 2>&1
     ls -la /mnt/efs-persist/FSC/ 2>&1
     echo ""
+    echo "3/4 Mounts and processes" > "${TMPD}/forge_progress"
     echo "=== Mount Points ==="
     mount 2>&1
     echo ""
@@ -70,6 +97,7 @@ echo "PCM-Forge diag starting" > "${USBROOT}/pcm_ran.txt"
     echo "  CAN / IOC Probe"
     echo "============================================"
     echo ""
+    echo "4/4 CAN / IOC probe" > "${TMPD}/forge_progress"
     echo "=== IPC Devices ==="
     ls -laR /dev/ipc/ 2>&1
     echo ""
@@ -153,6 +181,20 @@ cp /HBpersistence/vin "$DUMPDIR/vin" 2>/dev/null
 cp /HBpersistence/screensaver.conf "$DUMPDIR/" 2>/dev/null
 cp /HBpersistence/test.html "$DUMPDIR/" 2>/dev/null
 cp /HBpersistence/test1.html "$DUMPDIR/" 2>/dev/null
+# the status screen's end page
+if [ ! -s "$LOG" ]; then
+    { echo fail; echo "REPORT NOT SAVED"; echo "The report could not be written to the stick."
+      echo "Is the stick full or read-only?"; } > "${TMPD}/forge_result" 2>/dev/null
+elif [ -f /HBpersistence/PagSWAct.002 ] && [ ! -s "${USBROOT}/PagSWAct_backup_${DTSTAMP}.002" ]; then
+    { echo fail; echo "BACKUP NOT SAVED"; echo "The activation backup could not be saved."
+      echo "Is the stick full? The report itself was saved."; } > "${TMPD}/forge_result" 2>/dev/null
+else
+    { echo ok; echo "REPORT SAVED"; echo "pcm_debug log + pcm_dump folder on the stick."
+      echo "Both hold your VIN: keep them private."
+      echo "Next: Read Stick at pcm-forge.com"; } > "${TMPD}/forge_result" 2>/dev/null
+fi
 echo "PCM-Forge diag done" > "${USBROOT}/pcm_ran.txt"
-# --- status splash: DONE ---
+# --- status screen: the end page, then the stock screen comes back ---
 touch "$FS_FLAG" 2>/dev/null; [ -n "$FS_PID" ] && wait "$FS_PID" 2>/dev/null
+cp "${TMPD}/forge_splash.last" "${USBROOT}/forge_splash_last.txt" 2>/dev/null
+rm -f "${TMPD}/forge_splash.pid" "${TMPD}/forge_run.pid"

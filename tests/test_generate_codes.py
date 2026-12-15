@@ -149,8 +149,8 @@ class TestUsbWrite:
 
     def test_copies_the_splash_assets_from_the_repo(self, tmp_path):
         gc.main([VIN, str(tmp_path), '--quiet'])
-        assert (tmp_path / 'bin' / 'forge_splash').read_bytes() == \
-            open(os.path.join(REPO_ROOT, 'core', 'bin', 'forge_splash'), 'rb').read()
+        assert (tmp_path / 'bin' / 'forge_splash3').read_bytes() == \
+            open(os.path.join(REPO_ROOT, 'core', 'bin', 'forge_splash3'), 'rb').read()
         for name in ('running.bin', 'done.bin'):
             assert (tmp_path / 'lib' / name).read_bytes() == \
                 open(os.path.join(REPO_ROOT, 'core', 'lib', name), 'rb').read()
@@ -276,7 +276,7 @@ class TestDiagnosticMode:
 
     def test_ships_the_splash_assets(self, tmp_path):
         gc.main(['--diag', str(tmp_path), '--quiet'])
-        assert (tmp_path / 'bin' / 'forge_splash').exists()
+        assert (tmp_path / 'bin' / 'forge_splash3').exists()
 
     def test_cannot_be_combined_with_add(self, tmp_path):
         with pytest.raises(SystemExit):
@@ -813,7 +813,7 @@ class TestFromBackup:
         gc.main([str(tmp_path), '--from-backup', '--quiet'])
         assert (tmp_path / 'copie_scr.sh').read_bytes() == \
             gc.xor_encode(gc.BOOTSTRAP.encode('utf-8'))
-        assert (tmp_path / 'bin' / 'forge_splash').exists()
+        assert (tmp_path / 'bin' / 'forge_splash3').exists()
 
     def test_adds_a_feature_on_top_of_the_backup(self, tmp_path):
         make_diag_stick(tmp_path)

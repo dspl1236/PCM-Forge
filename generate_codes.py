@@ -469,7 +469,7 @@ def build_record(vin, feat_hex, swid, subid):
 
 
 CORE_DIR = os.path.join(os.path.dirname(os.path.abspath(__file__)), 'core')
-SPLASH_ASSETS = [('bin', 'forge_splash'), ('lib', 'running.bin'), ('lib', 'done.bin')]
+SPLASH_ASSETS = [('bin', 'forge_splash3'), ('lib', 'running.bin'), ('lib', 'done.bin')]
 
 # pcm-forge-stick.txt: which build made a stick, so the logs that come back
 # on it can be matched to it. The web app writes the same keys. It never holds

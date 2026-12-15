@@ -11,7 +11,7 @@ a = Analysis(
     binaries=[],
     datas=[
         ('payloads/*.sh', 'payloads'),
-        ('core/bin/forge_splash', 'core/bin'),
+        ('core/bin/forge_splash3', 'core/bin'),
         ('core/lib/running.bin', 'core/lib'),
         ('core/lib/done.bin', 'core/lib'),
     ],

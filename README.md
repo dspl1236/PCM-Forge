@@ -182,7 +182,7 @@ already present at power-on is treated as plain media storage and the script nev
 3. Uncheck Diagnostic mode
 4. Click **Select all** to keep all existing features (or pick individual ones)
 5. Click **Build USB stick** and pick your FAT32 USB stick
-6. Plug it in after the PCM has booted and leave it until the screen says **DONE**. Then pull it and restart the PCM: hold **INFO + CAR** until the screen goes black. The new features work after the restart
+6. Plug it in after the PCM has booted and leave it until the screen says **RESTART NEEDED**. Then pull it and restart the PCM: hold **INFO + CAR** until the screen goes black (the screen shows both steps). The new features work after the restart
 
 ⚠️ The activation file (`PagSWAct.002`) **replaces all existing activations**. Only the features you select will be active — anything not selected gets deactivated. Always use **Select all** and then add new features on top.
 
@@ -367,7 +367,7 @@ PCM-Forge/
 │   └── sysinfo/ flash-backup/
 ├── builder/generate_manifest.py # Regenerates docs/app/manifest.json from modules/
 ├── core/                        # Shared USB payload assets
-│   ├── bin/                     #   SH4 helpers (showScreen, forge_splash, ndr_probe)
+│   ├── bin/                     #   SH4 helpers (forge_splash3 status screen, forge_splash, showScreen, ndr_probe)
 │   └── lib/                     #   status images (running/done/activating .png + .bin)
 ├── guides/                      # DONOR-SWAP.md (used PCM, model switch + PDF), RECOVERY.md, toolkit/ notes
 ├── generate_codes.py            # CLI code generator — byte-for-byte parity with the web app
