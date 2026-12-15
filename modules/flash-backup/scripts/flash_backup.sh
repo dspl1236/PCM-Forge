@@ -108,7 +108,7 @@ LW0=$(loadwarn)
 LOWERED=0
 restore_commit() {
     [ $LOWERED -eq 1 ] || return
-    sync
+    sync 2>/dev/null     # (no sync command on any PCM 3.1 version)
     if mount -u -o commit=high "$USB" >> "$LOG" 2>&1; then
         echo "stick back to commit=high" >> "$LOG"
     else

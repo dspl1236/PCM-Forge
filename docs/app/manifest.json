@@ -15,7 +15,7 @@
   },
   "modules": {
     "flash-backup": {
-      "version": "1.2.1",
+      "version": "1.2.2",
       "status": "beta",
       "description": "Copies the PCM's whole flash (system, settings, activations) to the stick in 1-2 minutes. Read-only.",
       "for": "PCM 3.1",
@@ -45,7 +45,7 @@
         },
         {
           "path": "scripts/flash_backup.sh",
-          "size": 7839
+          "size": 7898
         }
       ]
     },
@@ -152,7 +152,7 @@
       ]
     },
     "sysinfo": {
-      "version": "3.4.2",
+      "version": "3.4.3",
       "status": "ready",
       "description": "A full diagnostic report of the PCM, for troubleshooting. Takes several minutes.",
       "for": "PCM 3.1",
@@ -178,7 +178,7 @@
         },
         {
           "path": "scripts/sysinfo_dump.sh",
-          "size": 34177
+          "size": 34535
         },
         {
           "path": "scripts/sysinfo_run.sh",
@@ -187,7 +187,7 @@
       ]
     },
     "usb-net": {
-      "version": "1.5.3",
+      "version": "1.5.4",
       "status": "tested",
       "description": "Gets a USB Ethernet adapter working: network, internet and telnet, for this session or every boot.",
       "for": "PCM 3.1 / MMI 3G+ / RNS-850",
@@ -366,7 +366,7 @@
         },
         {
           "path": "scripts/usb_net_run.sh",
-          "size": 16665
+          "size": 16968
         }
       ]
     },

@@ -203,7 +203,11 @@ prog "5/6 Checking the internet"
 {
     echo ""; echo "--- ifconfig ---"; ifconfig 2>&1
     echo ""; echo "--- driver log ---"
-    sloginfo 2>/dev/null | grep -iE 'asix|devn-ax|mii|baset|duplex|transceiver|8877' | tail -25
+    # the last 25 matching lines (tail is on 4.76 only: count them and print from there with sed)
+    sloginfo 2>/dev/null | grep -iE 'asix|devn-ax|mii|baset|duplex|transceiver|8877' > /dev/shmem/.forge_drvlog
+    _n=$(grep -c '' /dev/shmem/.forge_drvlog 2>/dev/null); _s=1
+    [ "${_n:-0}" -gt 25 ] && _s=$((_n - 24))
+    sed -n "${_s},\$p" /dev/shmem/.forge_drvlog; rm -f /dev/shmem/.forge_drvlog
     echo ""; echo "--- connectivity ---"
     route -n show 2>&1
     echo "resolv.conf:"; cat /etc/resolv.conf 2>&1

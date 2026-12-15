@@ -168,7 +168,7 @@ echo "PCM-Forge diag starting" > "${USBROOT}/pcm_ran.txt"
     echo ""
     echo "=== showScreen test ==="
     if [ -x "$TMPD/showScreen" ]; then
-        "$TMPD/showScreen" 2>&1 | head -5
+        "$TMPD/showScreen" 2>&1 | sed -n 1,5p
     else
         echo "showScreen not available"
     fi

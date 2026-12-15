@@ -1,6 +1,6 @@
 {
     "name": "flash-backup",
-    "version": "1.2.1",
+    "version": "1.2.2",
     "description": "Copies the PCM's whole flash (system, settings, activations) to the stick in 1-2 minutes. Read-only.",
     "for": "PCM 3.1",
     "details": {
