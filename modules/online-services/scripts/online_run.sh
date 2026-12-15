@@ -29,6 +29,7 @@ T="${FORGE_TMP:-/dev/shmem}"
 VER="1.2 sha256:709e36b685cf"
 HOOK="[ -f $P/aha_hook.sh ] && /bin/ksh $P/aha_hook.sh > /dev/null 2>&1 &   # PCM-Forge online-services: online weather + POI search at every boot (remove with the online-services stick)"
 TMPD=/tmp; [ -d /fs/tmpfs ] && TMPD=/fs/tmpfs
+FB=:; [ -x "$FORGEBOX" ] && FB="$FORGEBOX"     # forgebox in RAM (run.sh puts it there), or a no-op
 LOG="${USBROOT}/pcm_online.txt"
 CHANGED=0
 
@@ -42,7 +43,7 @@ result() {
     note "[..] $3"; echo "online-services: $3" >> "${USBROOT}/pcm_ran.txt"
     { echo "$1"; echo "$2"; [ -n "$4" ] && echo "$4"; [ -n "$5" ] && echo "$5"
       echo "Details: pcm_online.txt"; } > "$TMPD/forge_result" 2>/dev/null
-    sync 2>/dev/null
+    "$FB" sync
 }
 
 # the stick's copies (the web app puts scripts in scripts/, binaries in bin/)
@@ -144,7 +145,7 @@ install)
 $HOOK" > $P/debugTools.sh; fi
         CHANGED=1; note "[..] added the boot line to debugTools.sh"
     fi
-    sync 2>/dev/null
+    "$FB" sync
 
     # and now, without waiting for a restart
     prog "3/3 Starting online services"
@@ -179,7 +180,7 @@ remove)
         note "[..] removed the boot line from debugTools.sh"
     fi
     rm -f $P/aha_online $P/aha_online.ver $P/aha_hook.sh $P/debugTools.sh.aha-orig
-    sync 2>/dev/null
+    "$FB" sync
     result ok "REMOVED" "removed: the PCM is back to stock online services (online search greyed out)" \
         "Back to the stock online services."
     ;;

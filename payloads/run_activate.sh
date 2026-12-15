@@ -35,9 +35,18 @@ if [ -n "$FS_BIN" ] && [ -f "${USBROOT}/lib/running.bin" ]; then
     FS_PID=$!
     echo "$FS_PID" > "${TMPD}/forge_splash.pid"
 fi
+# forgebox (bin/forgebox): the commands no PCM 3.1 has, here date for the backup's name.
+# It runs from a copy in RAM; without it FB is ":", which does nothing.
+FB=:
+rm -f "${TMPD}/forgebox"
+if cp "${USBROOT}/bin/forgebox" "${TMPD}/forgebox" 2>/dev/null && chmod +x "${TMPD}/forgebox" 2>/dev/null &&
+   [ "$("${TMPD}/forgebox" basename /x/ok 2>/dev/null)" = ok ]; then
+    FB="${TMPD}/forgebox"
+fi
 if [ -f /HBpersistence/PagSWAct.002 ]; then
     cp /HBpersistence/PagSWAct.002 /HBpersistence/PagSWAct.002.bak 2>/dev/null
-    TS=$(date +%Y%m%d_%H%M%S 2>/dev/null || echo nodate)
+    # each run keeps its own backup; "nodate" (no forgebox) is overwritten by the next run
+    TS=$("$FB" date +%Y%m%d_%H%M%S 2>/dev/null); [ -n "$TS" ] || TS=nodate
     cp /HBpersistence/PagSWAct.002 "${USBROOT}/PagSWAct_backup_${TS}.002" 2>/dev/null
 fi
 for obs in /HBpersistence/CustomBootscreen_*.bin; do

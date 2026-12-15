@@ -55,9 +55,11 @@ if [ -z "$DRVPATH" ]; then     # (no head on the PCM: first match by loop)
         [ -f "$c" ] && { DRVPATH="$c"; break; }
     done
 fi
-DTSTAMP=$(date +%Y%m%d_%H%M%S 2>/dev/null || echo nodate)
-LOG="${USBROOT}/pcm_usbnet_${DTSTAMP}.txt"
 TMPD=/tmp; [ -d /fs/tmpfs ] && TMPD=/fs/tmpfs
+FB=:; [ -x "$FORGEBOX" ] && FB="$FORGEBOX"     # forgebox in RAM (run.sh puts it there), or a no-op
+# each run keeps its own log; "nodate" (no forgebox) is overwritten by the next run
+DTSTAMP=$("$FB" date +%Y%m%d_%H%M%S 2>/dev/null); [ -n "$DTSTAMP" ] || DTSTAMP=nodate
+LOG="${USBROOT}/pcm_usbnet_${DTSTAMP}.txt"
 # status screen: forge_splash shows this line ("n/m step") under its progress bar
 prog() { echo "$1" > "$TMPD/forge_progress" 2>/dev/null; }
 # the result for the toolkit's runner (pcm_ran.txt) and its status screen (forge_splash3):
@@ -70,7 +72,7 @@ result() {
     } > "$TMPD/forge_result" 2>/dev/null
 }
 
-echo "PCM-Forge usb-net (universal) -- $(date 2>/dev/null)" > "$LOG"
+echo "PCM-Forge usb-net (universal) -- $("$FB" date 2>/dev/null)" > "$LOG"
 echo "driver=$DRVPATH  mode=$MODE" >> "$LOG"
 
 SCR="${USBROOT}/scripts"
@@ -88,7 +90,7 @@ if [ "$MODE" = "remove" ]; then
     esac
     echo "[..] $M" >> "$LOG"
     echo "usb-net: $M" >> "${USBROOT}/pcm_ran.txt"
-    sync 2>/dev/null; exit 0
+    "$FB" sync; exit 0
 fi
 if [ -z "$DRVPATH" ]; then
     echo "[ERR] ${DRV} not found on USB" >> "$LOG"
@@ -333,4 +335,4 @@ if [ -n "$BOOT" ]; then
 fi
 echo "usb-net: $DONE" >> "${USBROOT}/pcm_ran.txt"
 result "$W" "$H" "$L1" "$L2" "$L3"
-sync 2>/dev/null
+"$FB" sync

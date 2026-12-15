@@ -128,7 +128,7 @@ def build_diagnostic(out):
 
 def selftest(out):
     """Build both stick kinds into `out` and check every file landed: proves a
-    packaged build found its payloads and splash assets. Exit code 0/1."""
+    packaged build found its payloads and stick assets. Exit code 0/1."""
     vin = "WP1AA2A29ELA00000"
     act, diag = os.path.join(out, "activation"), os.path.join(out, "diagnostic")
     feats = build_activation(vin, DEFAULT_MODEL, {"ENGINEERING", "UMS", "FeatureLevel"}, act)
@@ -137,7 +137,7 @@ def selftest(out):
                                            gc.STAMP_NAME)]
     need += [os.path.join(diag, p) for p in ("copie_scr.sh", "run.sh", gc.STAMP_NAME)]
     for d in (act, diag):
-        need += [os.path.join(d, sub, name) for sub, name in gc.SPLASH_ASSETS]
+        need += [os.path.join(d, sub, name) for sub, name in gc.STICK_ASSETS]
     missing = [p for p in need if not os.path.isfile(p)]
     ok = not missing and os.path.getsize(os.path.join(act, "PagSWAct.002")) == 28 * len(feats)
     with open(os.path.join(out, "selftest.txt"), "w") as f:

@@ -29,6 +29,7 @@ EXE="${ZOOM_EXE:-/HBproject/PCM3Reload}"
 UH="${ZOOM_UH:-/UpdateHistory}"
 LOGF="${ZOOM_LOG:-/dev/shmem/gd2map.log}"
 TMPD=${ZOOM_TMP:-/tmp}; [ -z "$ZOOM_TMP" ] && [ -d /fs/tmpfs ] && TMPD=/fs/tmpfs
+FB=:; [ -x "$FORGEBOX" ] && FB="$FORGEBOX"     # forgebox in RAM (run.sh puts it there), or a no-op
 D=$P/gd2map
 H=$P/hdd_ready.sh
 R=$U/zoom_addon_report.txt
@@ -52,7 +53,7 @@ finish() {
   rep "hdd_ready.sh:"; cat $H >> "$R" 2>/dev/null
   { echo "$1"; echo "$2"; echo "$3"; [ -n "$4" ] && echo "$4"; echo "Details: zoom_addon_report.txt"; } > "$TMPD/forge_result" 2>/dev/null
   echo "zoom-addon: $2" >> "$U/pcm_ran.txt" 2>/dev/null
-  sync 2>/dev/null
+  "$FB" sync
   exit 0
 }
 RESTART=""   # the RESTART NEEDED page shows the steps itself (pull the stick, INFO + CAR)
@@ -118,7 +119,7 @@ remove_all() {
     rm -rf $P/gd2map.removed 2>/dev/null
     mv $D $P/gd2map.removed && rep "the running copy was moved to $P/gd2map.removed"
   fi
-  sync 2>/dev/null
+  "$FB" sync
   [ ! -d $D ] && ! grep -q '# gd2map$' $H 2>/dev/null
 }
 
@@ -174,7 +175,7 @@ install)
   fi
   [ -f $D/off ] && { rm -f $D/off; CH=1; rep "switched on (removed $D/off)"; }
   grep -q '# gd2map$' $H 2>/dev/null || { hook_on; CH=1; }
-  sync 2>/dev/null
+  "$FB" sync
   prog "3/3 Checking the install"
   if [ "$(size_of $D/gd2map)" != "$(size_of $BIN)" ] || [ ! -f $D/run.sh ] || ! grep -q '# gd2map$' $H 2>/dev/null; then
     remove_all
@@ -191,11 +192,11 @@ disable|enable)
   [ $INST = 1 ] && grep -q '# gd2map$' $H 2>/dev/null || finish notready "NOT INSTALLED" "The zoom add-on is not installed." "Nothing was changed."
   prog "2/3 Switching the zoom add-on $( [ $MODE = disable ] && echo off || echo on )"
   if [ $MODE = disable ]; then
-    echo off > $D/off; sync 2>/dev/null
+    echo off > $D/off; "$FB" sync
     [ -f $D/off ] || finish fail "FAILED" "Could not write $D/off." "Nothing was changed."
     finish restart "ZOOM ADD-ON SWITCHED OFF" "Stock map from the next restart." "$RESTART"
   fi
-  rm -f $D/off; sync 2>/dev/null
+  rm -f $D/off; "$FB" sync
   [ -f $D/off ] && finish fail "FAILED" "Could not remove $D/off." "Nothing was changed."
   finish restart "ZOOM ADD-ON SWITCHED ON" "Full map zoom from the next restart." "$RESTART"
   ;;

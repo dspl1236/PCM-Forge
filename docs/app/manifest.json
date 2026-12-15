@@ -1,10 +1,11 @@
 {
-  "generated": "2026-12-14",
+  "generated": "2026-12-15",
   "branch": "main",
   "raw_url_base": "https://raw.githubusercontent.com/dspl1236/PCM-Forge/main/",
   "core_files": {
     "forge_splash": "core/bin/forge_splash",
     "forge_splash3": "core/bin/forge_splash3",
+    "forgebox": "core/bin/forgebox",
     "lib_running_bin": "core/lib/running.bin",
     "lib_done_bin": "core/lib/done.bin",
     "showScreen": "core/bin/showScreen",
@@ -15,7 +16,7 @@
   },
   "modules": {
     "flash-backup": {
-      "version": "1.2.2",
+      "version": "1.2.3",
       "status": "beta",
       "description": "Copies the PCM's whole flash (system, settings, activations) to the stick in 1-2 minutes. Read-only.",
       "for": "PCM 3.1",
@@ -45,7 +46,7 @@
         },
         {
           "path": "scripts/flash_backup.sh",
-          "size": 7898
+          "size": 8003
         }
       ]
     },
@@ -81,7 +82,7 @@
       ]
     },
     "online-services": {
-      "version": "1.2.1",
+      "version": "1.2.2",
       "status": "beta",
       "description": "Brings back NAVI online search and the online weather, with no phone.",
       "for": "4.76 only",
@@ -147,12 +148,12 @@
         },
         {
           "path": "scripts/online_run.sh",
-          "size": 9657
+          "size": 9739
         }
       ]
     },
     "sysinfo": {
-      "version": "3.4.3",
+      "version": "3.4.4",
       "status": "ready",
       "description": "A full diagnostic report of the PCM, for troubleshooting. Takes several minutes.",
       "for": "PCM 3.1",
@@ -178,7 +179,7 @@
         },
         {
           "path": "scripts/sysinfo_dump.sh",
-          "size": 34535
+          "size": 35264
         },
         {
           "path": "scripts/sysinfo_run.sh",
@@ -187,7 +188,7 @@
       ]
     },
     "usb-net": {
-      "version": "1.5.4",
+      "version": "1.5.5",
       "status": "tested",
       "description": "Gets a USB Ethernet adapter working: network, internet and telnet, for this session or every boot.",
       "for": "PCM 3.1 / MMI 3G+ / RNS-850",
@@ -362,16 +363,16 @@
         },
         {
           "path": "scripts/net_boot_setup.sh",
-          "size": 6664
+          "size": 6752
         },
         {
           "path": "scripts/usb_net_run.sh",
-          "size": 16968
+          "size": 17174
         }
       ]
     },
     "zoom-addon": {
-      "version": "1.1.0",
+      "version": "1.1.1",
       "status": "experimental",
       "description": "Without it, roads disappear when you zoom out past about 2 mi on the new 3.xx map set.",
       "for": "3.43 / 2.47 \u00b7 6.24+ maps",
@@ -444,7 +445,7 @@
         },
         {
           "path": "scripts/zoom_addon.sh",
-          "size": 11400
+          "size": 11470
         }
       ]
     }

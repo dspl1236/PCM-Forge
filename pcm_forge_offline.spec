@@ -3,8 +3,8 @@
 #
 # generate_codes.py finds payloads/ and core/ next to itself (__file__); in a
 # onefile build that is the unpack folder, so they are bundled at the same
-# relative paths. Only what a stick needs goes in: the ksh payloads and the
-# splash binary + its two frames.
+# relative paths. Only what a stick needs goes in: the ksh payloads, the
+# splash binary + its two frames, and forgebox.
 a = Analysis(
     ['pcm_forge_offline.py'],
     pathex=[],
@@ -14,6 +14,7 @@ a = Analysis(
         ('core/bin/forge_splash3', 'core/bin'),
         ('core/lib/running.bin', 'core/lib'),
         ('core/lib/done.bin', 'core/lib'),
+        ('core/bin/forgebox', 'core/bin'),
     ],
     hiddenimports=['_build'],
     hookspath=[],

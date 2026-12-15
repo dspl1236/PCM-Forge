@@ -73,12 +73,16 @@ STANDIN = {
 }
 
 
-def run_stick(tmp_path, mods, behaviour, missing=()):
-    """Run the generated run.sh on a stand-in stick. behaviour: script name -> STANDIN key."""
+def run_stick(tmp_path, mods, behaviour, missing=(), stick_files=None):
+    """Run the generated run.sh on a stand-in stick. behaviour: script name -> STANDIN key;
+    stick_files: more files on the stick, {path on the stick: bytes}."""
     stick = tmp_path / "stick"
     tmpd = tmp_path / "tmpd"
     (stick / "scripts").mkdir(parents=True)
     tmpd.mkdir()
+    for rel, data in (stick_files or {}).items():
+        (stick / rel).parent.mkdir(parents=True, exist_ok=True)
+        (stick / rel).write_bytes(data)
     text = runsh(mods)
     line = "TMPD=/tmp; [ -d /fs/tmpfs ] && TMPD=/fs/tmpfs"
     assert text.count(line) == 1

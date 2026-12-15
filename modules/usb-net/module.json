@@ -1,6 +1,6 @@
 {
     "name": "usb-net",
-    "version": "1.5.4",
+    "version": "1.5.5",
     "description": "Gets a USB Ethernet adapter working: network, internet and telnet, for this session or every boot.",
     "for": "PCM 3.1 / MMI 3G+ / RNS-850",
     "details": {

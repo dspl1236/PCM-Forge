@@ -367,7 +367,7 @@ PCM-Forge/
 │   └── sysinfo/ flash-backup/
 ├── builder/generate_manifest.py # Regenerates docs/app/manifest.json from modules/
 ├── core/                        # Shared USB payload assets
-│   ├── bin/                     #   SH4 helpers (forge_splash3 status screen, forge_splash, showScreen, ndr_probe)
+│   ├── bin/                     #   SH4 helpers (forge_splash3 status screen, forgebox, forge_splash, showScreen, ndr_probe)
 │   └── lib/                     #   status images (running/done/activating .png + .bin)
 ├── guides/                      # DONOR-SWAP.md (used PCM, model switch + PDF), RECOVERY.md, toolkit/ notes
 ├── generate_codes.py            # CLI code generator — byte-for-byte parity with the web app
