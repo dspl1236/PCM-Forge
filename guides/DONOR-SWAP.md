@@ -118,7 +118,7 @@ The status line shows, for example, *Setting '0x9622' at address '0x169B'...*
 
 ![04 HW Type on 3.43 with Set 9622 selected](img/hw-type-343-set-9622.png)
 
-Only **9621 → 9622** has been done on a real PCM. The other numbers come from the PCM's own menu
+On 3.43, only **9621 → 9622** has been done on a real PCM. The other numbers come from the PCM's own menu
 and are not tested. The menu also offers Panamera (G) and, on 4.76, Macan (C). Nobody has tested
 those.
 
@@ -173,12 +173,14 @@ PCM**E**… and puts the Cayenne software back.
   - the 2021/2022 map and Map Zoom Support were still in place and working (Map Update Check);
   - an activation stick for a 911 ran after the switch, and the 911 boot logo showed after a
     restart with INFO + CAR.
+- **Tested on a real 4.76 PCM in a 911** (reported in [#87](https://github.com/dspl1236/PCM-Forge/issues/87)):
+  - a Cayenne PCM: Set 'S', and after a restart SoftwareDownload/ 05 named it PCMS02XX1221;
+  - after Porsche's 4.76 disc, the map filled the 911's cluster screen.
 - **Tested in an emulator, on 4.76:**
   - Set 'S' and the disc: PCMS02XX1221 and the 911 start-up software, byte for byte;
   - the way back: Set 'E' and the same disc put the Cayenne start-up software back, byte for byte.
 - **Not tested yet:**
   - the way back on a real PCM;
-  - the map on a real 911 cluster;
   - Panamera (G) and Macan (C), and any 3.43 number except 9621 → 9622.
 
 Reports are welcome; open an issue.
@@ -261,7 +263,7 @@ Reports are welcome; open an issue.
 - After a model switch:
   - SoftwareDownload/ 05 shows the new letter, for example PCM**S**01XX0920;
   - Kombi/ shows **04 Kombi-Type 9x1** and **11 High Resolution Kombi true**;
-  - the navigation map fills the cluster screen *(not tested on a real 911 cluster yet)*;
+  - the navigation map fills the cluster screen;
   - every activation you had is still there. If not, run the activation stick from step 2 again.
 
 ## Notes
