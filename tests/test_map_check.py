@@ -21,6 +21,7 @@ MOD = REPO / "modules" / "map-check"
 RUN = MOD / "scripts" / "map_check.sh"
 
 SW247, SW343, SW476, SW476_ARB = 22863872, 22876160, 24682496, 24956928
+SW473 = 24580096     # PCM3Reload of 4.73 (0114173A), from a 4.73 unit's flash
 
 # the unit's /proc/boot/hd: 16 bytes a line, ASCII column from column 56, NUL and space as '.'
 HD_STANDIN = r'''
@@ -263,6 +264,7 @@ def test_stock_343_is_ready_for_the_3xx_set_and_nothing_changes(unit):
     (SW476, "READY: use the 4.xx set (this PCM runs software 4.76)"),
     (SW476_ARB, "READY: use the 4.xx set (this PCM runs software 4.76 (Arabic release))"),
     (SW247, "READY (emulator only): use the 3.xx set (this PCM runs software 2.47)."),
+    (SW473, "READY (emulator only): use the 4.xx set (this PCM runs software 4.73)."),
     (15000000, "NOT TESTED: software 3.43, PCM3Reload 15000000 bytes. "),
 ])
 def test_software_decides_the_set(unit, size, want):
@@ -275,7 +277,8 @@ def test_software_decides_the_set(unit, size, want):
     ("V3.43", "READY: use the 3.xx set (this PCM runs software 3.43)."),
     ("V4.76", "READY: use the 4.xx set (this PCM runs software 4.76)."),
     ("V2.47", "READY (emulator only): use the 3.xx set (this PCM runs software 2.47)."),
-    ("V4.73", "NOT TESTED: software 4.73. "),
+    ("V4.73", "READY (emulator only): use the 4.xx set (this PCM runs software 4.73)."),
+    ("V4.63", "NOT TESTED: software 4.63. "),
     ("V1.35", "NOT TESTED: software 1.35. "),
 ])
 def test_update_history_decides_when_the_program_cannot_be_listed(unit, release, want):
@@ -312,13 +315,13 @@ def test_not_ready_cases(unit):
 
 @needs_shell
 def test_other_software_is_checked_and_named(unit):
-    """Any software is checked; only 3.43 / 4.76 (and 2.47 in the emulator) are tested."""
+    """Any software is checked; only 3.43 / 4.76 (and 2.47 / 4.73 in the emulator) are tested."""
     unit.exe.unlink()
     cfg = unit.uh / "release.cfg"
-    cfg.write_text(RELEASE_CFG.replace("V3.43", "V4.73"), encoding="utf-8", newline="\n")
+    cfg.write_text(RELEASE_CFG.replace("V3.43", "V4.63"), encoding="utf-8", newline="\n")
     text, verdict = unit.run()
     assert "the tested way is to update the PCM to 4.76 with Porsche's update disc first" in verdict
-    assert "NOTE: the map sets are tested on software 3.43 and 4.76 (and 2.47 in the emulator), not on 4.73." in text
+    assert "NOTE: the map sets are tested on software 3.43 and 4.76 (and 2.47 and 4.73 in the emulator), not on 4.63." in text
     assert "current map: Porsche North America 2012" in text          # the drive is still checked
     assert unit.screen == "NOT TESTED: send the report"
     assert unit.result[:3] == ["notready", "NOT TESTED", "No map set is tested on this software."]
@@ -348,7 +351,31 @@ def test_247_is_ready_in_the_emulator_only(unit):
 
 
 @needs_shell
-@pytest.mark.parametrize("cva", [None, b"EUR"])
+@pytest.mark.parametrize("how", ["size", "history"])
+def test_473_is_ready_for_the_4xx_set_in_the_emulator_only(unit, how):
+    """4.73: the 4.xx set installed and worked in an emulator of a 4.73 unit (discs and USB stick)."""
+    unit.drop("N311")
+    unit.porsche("N314")
+    if how == "size":
+        unit.software(SW473)
+    else:
+        unit.exe.unlink()
+        (unit.uh / "release.cfg").write_text(RELEASE_CFG.replace("V3.43", "V4.73"), encoding="utf-8", newline="\n")
+    text, verdict = unit.run()
+    assert verdict.startswith("READY (emulator only): use the 4.xx set (this PCM runs software 4.73).")
+    assert "Updating to 4.76 first with Porsche's update disc is the tested way." in verdict
+    assert "NOTE: on software 4.73 the 4.xx set is tested in the emulator only" in text
+    assert unit.screen == "READY: 4.xx set (4.73, untested)"
+    assert unit.result[:4] == ["ok", "READY: 4.xx set (4.73)", "Software 4.73: emulator-tested only.",
+                               "Map: North America 2015"]
+    for usb in (False, True):
+        unit.v6("4", usb=usb)
+        assert unit.run()[1] == "UP TO DATE: the 6.24 update (4.xx set) is installed."
+        assert unit.result[:2] == ["ok", "UP TO DATE"]
+
+
+@needs_shell
+@pytest.mark.parametrize("cva",[None, b"EUR"])
 def test_other_region_is_not_ready(unit, cva):
     f = unit.hbp / "CVALUE0002032d.CVA"
     f.unlink()
@@ -840,9 +867,10 @@ def test_europe_pack_table_matches_the_built_sets():
 
 
 @needs_shell
-def test_europe_on_247_is_not_tested(unit):
-    europe(unit, sw=SW247)
-    assert unit.run()[1].startswith("NOT TESTED: software 2.47.")
+@pytest.mark.parametrize("sw,name", [(SW247, "2.47"), (SW473, "4.73")])
+def test_europe_on_emulator_only_software_is_not_tested(unit, sw, name):
+    europe(unit, sw=sw)
+    assert unit.run()[1].startswith("NOT TESTED: software %s." % name)
 
 
 @needs_shell
