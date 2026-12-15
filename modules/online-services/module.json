@@ -2,9 +2,9 @@
     "name": "online-services",
     "version": "1.2.1",
     "description": "Brings back NAVI online search and the online weather, with no phone.",
-    "for": "PCM 3.1",
+    "for": "4.76 only",
     "details": {
-        "Needs": "USB Ethernet with internet (Every boot mode), and the Online Services activation (Codes tab).",
+        "Needs": "Software 4.76 for now (older software has no Online Services: a real 3.43 never opened the link), USB Ethernet with internet (Every boot mode), and the Online Services activation (Codes tab).",
         "Changes": "Every boot adds a few small files and one line in /HBpersistence, never the firmware. Remove takes them out."
     },
     "notes": "modules/online-services/README.md",

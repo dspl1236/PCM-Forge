@@ -1,5 +1,5 @@
 {
-  "generated": "2026-12-13",
+  "generated": "2026-12-14",
   "branch": "main",
   "raw_url_base": "https://raw.githubusercontent.com/dspl1236/PCM-Forge/main/",
   "core_files": {
@@ -37,7 +37,7 @@
       "files": [
         {
           "path": "module.json",
-          "size": 1003
+          "size": 975
         },
         {
           "path": "bin/fcopy",
@@ -84,9 +84,9 @@
       "version": "1.2.1",
       "status": "beta",
       "description": "Brings back NAVI online search and the online weather, with no phone.",
-      "for": "PCM 3.1",
+      "for": "4.76 only",
       "details": {
-        "Needs": "USB Ethernet with internet (Every boot mode), and the Online Services activation (Codes tab).",
+        "Needs": "Software 4.76 for now (older software has no Online Services: a real 3.43 never opened the link), USB Ethernet with internet (Every boot mode), and the Online Services activation (Codes tab).",
         "Changes": "Every boot adds a few small files and one line in /HBpersistence, never the firmware. Remove takes them out."
       },
       "notes": "modules/online-services/README.md",
@@ -131,11 +131,11 @@
       "files": [
         {
           "path": "README.md",
-          "size": 4878
+          "size": 5015
         },
         {
           "path": "module.json",
-          "size": 3135
+          "size": 3174
         },
         {
           "path": "bin/aha_online",
@@ -174,7 +174,7 @@
       "files": [
         {
           "path": "module.json",
-          "size": 819
+          "size": 798
         },
         {
           "path": "scripts/sysinfo_dump.sh",
@@ -334,11 +334,11 @@
       "files": [
         {
           "path": "README.md",
-          "size": 12041
+          "size": 11863
         },
         {
           "path": "module.json",
-          "size": 8563
+          "size": 8393
         },
         {
           "path": "bin/devn-asix-universal.so",

@@ -1,5 +1,7 @@
 # Online Services (PCM 3.1)
 
+**Software 4.76 only, for now.** Older software (1.xx-3.xx) has no Online Services feature: on a real 3.43 unit the HMI never opened the link, so `aha_online` only waited. Other 4.xx versions have not been tried.
+
 Brings the PCM 3.1's own online services back, with no phone:
 
 - **NAVI › POI › Online search**: type a name ("Starbucks", "fuel"), get the nearest places
