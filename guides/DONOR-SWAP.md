@@ -41,7 +41,9 @@ Build an activation stick with:
   start screen shows.
 - **ENGINEERING** ticked, because steps 3 and 4 need the engineering menu.
 
-Run it and restart the PCM when the stick says it's done. The README's
+Run it. When the stick says **RESTART NEEDED**, pull it and hold **INFO + CAR** together until the
+screen goes black. A long press on the power knob is not a restart: it only puts the PCM in standby,
+so the new activations and boot logo don't load. The README's
 [Replacement / Used PCMs](../README.md#replacement--used-pcms) section explains why the donor VIN is
 the recommended route.
 
@@ -168,14 +170,15 @@ PCM**E**… and puts the Cayenne software back.
     the success message;
   - the Kombi page then showed 9x1 and High Resolution Kombi true;
   - the engineering menu still opened after the update;
-  - the 2021/2022 map and Map Zoom Support were still in place and working (Map Update Check).
+  - the 2021/2022 map and Map Zoom Support were still in place and working (Map Update Check);
+  - an activation stick for a 911 ran after the switch, and the 911 boot logo showed after a
+    restart with INFO + CAR.
 - **Tested in an emulator, on 4.76:**
   - Set 'S' and the disc: PCMS02XX1221 and the 911 start-up software, byte for byte;
   - the way back: Set 'E' and the same disc put the Cayenne start-up software back, byte for byte.
 - **Not tested yet:**
   - the way back on a real PCM;
   - the map on a real 911 cluster;
-  - the boot logo and the other activations on a switched PCM;
   - Panamera (G) and Macan (C), and any 3.43 number except 9621 → 9622.
 
 Reports are welcome; open an issue.
