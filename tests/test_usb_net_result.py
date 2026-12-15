@@ -45,7 +45,7 @@ ksh() { echo "$FAKE_BOOT"; }
 mount() { return 0; }
 slay() { return 0; }
 pidin() { return 0; }
-sloginfo() { return 0; }
+sloginfo() { i=1; while [ $i -le ${FAKE_SLOG_N:-0} ]; do echo "devn-asix: line $i"; i=$((i + 1)); done; return 0; }
 sleep() { return 0; }
 ln() { return 0; }
 inetd() { return 0; }
@@ -54,7 +54,7 @@ NETTEST = '#!/bin/sh\nif [ "$FAKE_NET" = ok ]; then echo "OK -- internet works";
 
 
 def run(tmp_path, mode, *args, iface="en5", ip="", gw="", net="ok", boot="installed",
-        driver=True, nettest=True, rc=0):
+        driver=True, nettest=True, rc=0, slog=0):
     usb, tmpd, fake = tmp_path / "usb", tmp_path / "tmpd", tmp_path / "fake"
     for d in (usb / "scripts", usb / "bin", tmpd, fake):
         d.mkdir(parents=True)
@@ -70,7 +70,8 @@ def run(tmp_path, mode, *args, iface="en5", ip="", gw="", net="ok", boot="instal
     script = tmp_path / "usb_net_run.sh"
     script.write_text(text, encoding="utf-8", newline="\n")
     env = dict(os.environ, **{"FAKE_DIR": fake.as_posix(), "FAKE_IF": iface,
-           "FAKE_IP": ip, "FAKE_GW": gw, "FAKE_NET": net, "FAKE_BOOT": boot})
+           "FAKE_IP": ip, "FAKE_GW": gw, "FAKE_NET": net, "FAKE_BOOT": boot,
+           "FAKE_SLOG_N": str(slog)})
     r = subprocess.run([SH, "-c", FAKES + '. "$0"', script.as_posix(), usb.as_posix(), mode, *args],
                        capture_output=True, text=True, timeout=120, env=env)
     assert r.returncode == rc, r.stdout + r.stderr
@@ -187,3 +188,25 @@ def test_remove(tmp_path, boot, want):
 def test_the_log_is_ascii():
     # the header and three log lines carried a mangled dash ("â€”") into the log
     assert all(ord(ch) < 128 for ch in SCRIPT.read_text(encoding="utf-8"))
+
+
+def driver_log(tmp_path):
+    """The '--- driver log ---' section of the run's log on the stick."""
+    logs = sorted((tmp_path / "usb").glob("pcm_usbnet_*.txt"))
+    assert logs, list((tmp_path / "usb").iterdir())
+    text = logs[-1].read_text(encoding="utf-8")
+    sec = text.split("--- driver log ---\n", 1)[1].split("--- connectivity ---", 1)[0]
+    return [x for x in sec.splitlines() if x]
+
+
+@needs_shell
+@pytest.mark.parametrize("n, first", [(30, 6), (25, 1), (3, 1), (0, None)])
+def test_the_driver_log_keeps_the_last_25_lines_without_tail(tmp_path, n, first):
+    """tail is on 4.76 only: on 1.35-3.43 '| tail -25' left this section empty."""
+    run(tmp_path, "iris", slog=n)
+    lines = driver_log(tmp_path)
+    if first is None:
+        assert lines == []
+    else:
+        assert lines == ["devn-asix: line %d" % i for i in range(first, n + 1)]
+    assert not (tmp_path / "fake" / ".forge_drvlog").exists()

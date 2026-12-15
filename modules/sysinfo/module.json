@@ -1,6 +1,6 @@
 {
     "name": "sysinfo",
-    "version": "3.4.2",
+    "version": "3.4.3",
     "description": "A full diagnostic report of the PCM, for troubleshooting. Takes several minutes.",
     "for": "PCM 3.1",
     "details": {

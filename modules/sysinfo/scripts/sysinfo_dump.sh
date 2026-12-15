@@ -171,10 +171,9 @@ mark "10. Network" 18
 echo "--- 10. Network ---" >> "$LOG"
 ifconfig -a >> "$LOG" 2>&1
 echo "" >> "$LOG"
-echo "  [interface counters -- Ierrs/Oerrs/Coll reveal a bad link]" >> "$LOG"
-netstat -in >> "$LOG" 2>&1
+# no netstat on any PCM 3.1 version: the interfaces are in ifconfig -a above
 echo "  [routes]" >> "$LOG"
-netstat -rn >> "$LOG" 2>&1
+route -n show >> "$LOG" 2>&1
 echo "" >> "$LOG"
 cat /etc/inetd.conf >> "$LOG" 2>&1
 echo "" >> "$LOG"
@@ -512,8 +511,7 @@ cat /dev/starter/version /dev/starter/variant /dev/starter/packages /dev/starter
 echo "  NOTE: /dev/starter/start is a CONTROL node -- writing to it stops/starts" >> "$LOG"
 echo "        packages. This script only ever reads." >> "$LOG"
 echo "" >> "$LOG"
-echo "  [listening sockets -- qconn 8000, MonitorService 2021, telnet 23, ksh 2323]" >> "$LOG"
-netstat -an >> "$LOG" 2>&1
+# (no netstat on any PCM 3.1 version, so no list of listening sockets)
 echo "" >> "$LOG"
 
 # === 19b. DSI SERVICE REGISTRY ===
@@ -676,13 +674,20 @@ echo "" >> "$LOG"
 mark "22. Drive health" 99
 echo "--- 22. Drive health ---" >> "$LOG"
 SMART=""
-for c in /tools/readsmart /mnt/data/tools/readsmart /usr/sbin/readsmart /proc/boot/readsmart; do
+for c in /HBbin/readsmart /mnt/data/tools/readsmart /usr/sbin/readsmart /proc/boot/readsmart; do
     [ -x "$c" ] && SMART="$c" && break
 done
-if [ -n "$SMART" ]; then
-    for dev in /dev/hd0 /dev/hd1; do
-        [ -e "$dev" ] && { echo "  --- $dev ---" >> "$LOG"; "$SMART" "$dev" < /dev/null >> "$LOG" 2>&1; }
-    done
+if [ -n "$SMART" ] && [ -e /dev/hd0 ]; then
+    # the way the PCM's own software runs it: no arguments, it reads /dev/hd0. At most 20 s,
+    # so a drive that doesn't answer can't hold up the report
+    "$SMART" < /dev/null > "$TMPD/.forge_smart" 2>&1 &
+    _p=$!; _w=0
+    while kill -0 $_p 2>/dev/null && [ $_w -lt 20 ]; do sleep 1; _w=$((_w + 1)); done
+    kill $_p 2>/dev/null
+    cat "$TMPD/.forge_smart" >> "$LOG" 2>&1; rm -f "$TMPD/.forge_smart"
+    if [ $_w -ge 20 ]; then echo "  (readsmart gave no answer in 20 s)" >> "$LOG"; fi
+elif [ -n "$SMART" ]; then
+    echo "  (no drive at /dev/hd0)" >> "$LOG"
 else
     echo "  (no readsmart on this build; drive model/geometry is in section 14)" >> "$LOG"
 fi
