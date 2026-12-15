@@ -180,7 +180,6 @@ PCM**E**… and puts the Cayenne software back.
   - Set 'S' and the disc: PCMS02XX1221 and the 911 start-up software, byte for byte;
   - the way back: Set 'E' and the same disc put the Cayenne start-up software back, byte for byte.
 - **Not tested yet:**
-  - the way back on a real PCM;
   - Panamera (G) and Macan (C), and any 3.43 number except 9621 → 9622.
 
 Reports are welcome; open an issue.
