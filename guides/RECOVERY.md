@@ -204,6 +204,10 @@ HBUPDATE.def from USB** renames `HBUPDATE.DEF` to `HBUPDATE.def.backup` and dele
 `pcm_update.disc`, so the PCM plays the stick as music again. *"Wrong update medium!"*
 comes only from a disc in the drive, never from a stick.
 
+**Leave the engineering menu's Harddisk > "3 init" alone** ("initialize partitions &
+format"). On a production unit it formats nothing, but it unmounts the whole drive, the map
+included, until the next restart ([details](../RELEASES.md#updating-across-releases)).
+
 To install a different release than the one running, its `.def` still has to sit under
 the name your current release looks for (that is what 04 does), and it must list your
 hardware ID from item 05. 4.x releases list only `02` units.
@@ -221,11 +225,12 @@ should carry your `.def` twice: under its own name, and a copy renamed to `HBUPD
 ### From 2.47 to 3.43 by USB stick
 
 Porsche's 2015 disc can't do this: a 2.47 unit reads only `PCM31RDW200.def`, 2.47's own
-install list, so the disc just reinstalls 2.47. A stick can, because the unit installs
-whatever list sits under that name, as long as it lists the unit's hardware ID. In December
-2026 a real unit went from 3.43 down to 2.47 and back up to 3.43 this way. *That unit was
-taken down to 2.47 first; a car that came with 2.47 hasn't tried it yet. If you have one and
-would like to, please get in touch ([issues](https://github.com/dspl1236/PCM-Forge/issues)).*
+install list, so the disc just reinstalls 2.47. **Experimental:** a stick can, because the
+unit installs whatever list sits under that name, as long as it lists the unit's hardware
+ID. In December 2026 a real unit went from 3.43 down to 2.47 and back up to 3.43 this way.
+*That unit was taken down to 2.47 first; a car that came with 2.47 hasn't tried it yet. If
+you have one and would like to, please get in touch
+([issues](https://github.com/dspl1236/PCM-Forge/issues)).*
 
 **The stick.** FAT32. From the 2015 update disc (`PCM_NA_20150721.ISO`; Windows opens an ISO
 with a double click), copy to the stick's root:
