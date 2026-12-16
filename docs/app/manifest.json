@@ -51,7 +51,7 @@
       ]
     },
     "map-check": {
-      "version": "1.7.0",
+      "version": "1.7.1",
       "status": "experimental",
       "description": "Shows which map is installed and which 2021/2022 map set fits this PCM. Changes nothing.",
       "for": "Any software",
@@ -77,7 +77,7 @@
         },
         {
           "path": "scripts/map_check.sh",
-          "size": 35663
+          "size": 35421
         }
       ]
     },

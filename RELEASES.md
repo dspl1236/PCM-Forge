@@ -387,9 +387,19 @@ at its top, so `ls -a /mnt/data /mnt/share` tells you before you start.
 The real unit's data and share partitions were QNX6. They were reformatted as QNX4 on the
 running 3.43 unit, from the service console with the drive's own `dinit` (in
 `/mnt/data/tools`), after unmounting them; the map partition was left alone. 3.43 runs on
-QNX4 data and share, and the next update's hard-disk module filled them again. The
-engineering menu's HDD format item can't do this on a production unit: it calls
-`/sbin/fdisk` and `/sbin/dinit`, and production units have neither there.
+QNX4 data and share, and the next update's hard-disk module filled them again.
+
+The engineering menu's **Harddisk > 3 init** item ("initialize partitions & format") can't
+do this on a production unit, and it isn't harmless either. It asks nothing; it first
+force-unmounts `/mnt/data`, `/mnt/share` and `/mnt/nav`, then looks for `fdisk` and
+`dinit` only in `/sbin` and on a Harman development path, where no production unit has
+them. It stops with "dinit not found!" and leaves the whole drive, the map included,
+unmounted until the next restart. Where the tools exist it would repartition the whole drive
+to a fixed layout and format all three partitions, the map included, so it couldn't do the
+data-and-share-only reformat above either. Its **2 HD** item remounts the partitions as QNX4
+only, so on a drive with QNX6 data and share only a restart brings those back. *(3.43 and
+2.47 read from the code, 3.43 also run in the emulator; 4.76's Harddisk page has no such
+item.)*
 
 Each release's hard-disk module carries a `clean_up_hdd` script. The Rest of World copy is
 the same from 1.35 to 3.43 (dated 2009); 4.76's (dated 2011) also removes two measurement

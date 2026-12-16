@@ -98,7 +98,7 @@ rep "software: $SW${HOW:+ (from the $HOW)}"
 case $FAM in
   1) rep "NOTE: the map sets are tested on software 3.43 and 4.76 (and 2.47 on one real unit, 4.73 in the emulator), not on $SW.";;
   5) rep "NOTE: on software 4.73 the 4.xx set is tested in the emulator only: it installs from the discs and from the USB stick, and the map, address entry, POI search and routes work. It has not run on a real 4.73 yet.";;
-  2) rep "NOTE: software 2.47: the 3.xx set and the zoom add-on run on one real 2.47 unit (both were installed while it ran 3.43); installing the set on 2.47 has run in the emulator only. Like 3.43 it needs the zoom add-on, or the map is blank when zoomed out (it drew to the 750 m step). A USB stick can also take a 2.47 unit to 3.43 (see the PCM-Forge recovery guide).";;
+  2) rep "NOTE: software 2.47: the 3.xx set and the zoom add-on run on one real 2.47 unit (both were installed while it ran 3.43); installing the set on 2.47 has run in the emulator only. Like 3.43 it needs the zoom add-on, or the map is blank when zoomed out (it drew to the 750 m step).";;
 esac
 rep "update history: SystemReleaseID $REL, HeadunitReleaseID $(val HeadunitReleaseID)"
 if [ "$sz" = 0 ]; then
@@ -496,7 +496,7 @@ elif [ $FAM = 1 ] || { { [ $FAM = 2 ] || [ $FAM = 5 ]; } && [ $EU = 1 ]; }; then
     W="NOT TESTED: software $SW. The map sets are tested on 3.43 and 4.76 (2.47 on one real unit, 4.73 in the emulator), and neither is known to work on this software."
     # 1.xx: Porsche's update disc takes 0919/0920 units to 2.47; the 2008 units (0828/0829) stop at 1.35
     case $REL/$HW in
-      V1*/*0919|V1*/*0920) W="$W Porsche's update disc takes this unit (${HW}) to software 2.47, where the 3.xx set and the zoom add-on run (tested on one real unit); from 2.47 a USB stick can take it on to 3.43 (see the PCM-Forge recovery guide)."
+      V1*/*0919|V1*/*0920) W="$W Porsche's update disc takes this unit (${HW}) to software 2.47, where the 3.xx set and the zoom add-on run (tested on one real unit)."
                            F2="Porsche's disc takes it to 2.47.";;
       V1*/*0828|V1*/*0829) W="$W This unit (${HW}) is a 2008 unit: Porsche's update discs stop at 1.35 for it.";;
     esac
@@ -574,7 +574,7 @@ elif [ $BADP -gt 0 ]; then
   W="NOT READY: $BADP $PW of the Porsche map $AR missing or incomplete. Install $RS first, then the $SET.xx set."
   S="NOT READY: map packs missing"; F1="$BADP Porsche map $PW $AR missing."; F2="Install the restore set first."
 elif [ $FAM = 2 ]; then
-  W="READY: use the 3.xx set (this PCM runs software 2.47), then the zoom add-on (Maps tab, step 5), or the map is blank when zoomed out. Both run on one real 2.47 unit; installing the set on 2.47 has run in the emulator only. A USB stick can also take this PCM to 3.43 (see the PCM-Forge recovery guide). Please send map_check_report.txt to the project."
+  W="READY: use the 3.xx set (this PCM runs software 2.47), then the zoom add-on (Maps tab, step 5), or the map is blank when zoomed out. Both run on one real 2.47 unit; installing the set on 2.47 has run in the emulator only. Please send map_check_report.txt to the project."
   S="READY: 3.xx set (2.47)"; RES=ok; H="READY: 3.xx set (2.47)"; F1="Software 2.47: one real unit tested."; F2="Map: ${MAP#Porsche }"
 elif [ $FAM = 5 ]; then
   W="READY (emulator only): use the 4.xx set (this PCM runs software 4.73). In the emulator it installs from the discs and from the USB stick, and the map, address entry, POI search and routes work, but it is not tested in a car yet. Updating to 4.76 first with Porsche's update disc is the tested way. Please send map_check_report.txt to the project."

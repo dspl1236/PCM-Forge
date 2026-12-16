@@ -341,7 +341,7 @@ def test_247_is_ready_for_the_3xx_set(unit):
     unit.software(SW247)
     text, verdict = unit.run()
     assert "NOTE: software 2.47: the 3.xx set and the zoom add-on run on one real 2.47 unit" in text
-    assert "A USB stick can also take this PCM to 3.43" in verdict
+    assert "to 3.43" not in text            # the stick route to 3.43 stays off the web app for now
     assert unit.screen == "READY: 3.xx set (2.47)"
     assert unit.result[:3] == ["ok", "READY: 3.xx set (2.47)", "Software 2.47: one real unit tested."]
     unit.v6("3", two_file=True)

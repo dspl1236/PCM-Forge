@@ -18,8 +18,7 @@ with the disc that brings it back.
 ## Other software
 
 - **2.47:** it names the 3.xx set. The set and Map Zoom Support work on a real 2.47 unit (both were
-  installed while it ran 3.43); installing the set on 2.47 has run in the emulator only. A USB
-  stick can also take a 2.47 unit to 3.43 ([how](../RECOVERY.md#from-247-to-343-by-usb-stick)).
+  installed while it ran 3.43); installing the set on 2.47 has run in the emulator only.
 - **4.73:** it names the 4.xx set, which is tested on 4.73 in the emulator only (from the discs
   and from the USB stick). Updating to 4.76 first is the tested way.
 - **Any other version:** it says NOT TESTED and names the tested way. Owners of those units can
