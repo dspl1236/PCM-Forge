@@ -47,6 +47,7 @@ The update disc picks the software by hardware ID. If a release has no entry for
 
 - **The 2008 units stop at 1.35.** `PCMG01XX0828` installs from the disc's China folder and `0829` from the Rest of World folder.
 - **The disc never offers 4.xx to an `01` unit, or anything older to an `02` unit.** No hardware ID appears on both sides. Besides the hardware ID, 4.76 also dropped the older FPGA board revision and the 64 MB video-RAM units that 1.xx to 3.xx still supported. Porsche did sign 4.76 for `01` units, though; see [Update discs](#update-discs).
+- **A 2.47 unit stays on 2.47 with the 2015 disc.** It reads only 2.47's own install list (`PCM31RDW200.def`), so the disc reinstalls 2.47 even though the hardware takes 3.43. A USB stick with 3.43's list under that name takes it to 3.43 (done on a real unit): see [From 2.47 to 3.43 by USB stick](guides/RECOVERY.md#from-247-to-343-by-usb-stick).
 - **Earlier releases exist in each line** (4.63, for example); the 2015 disc carries only the last one of each.
 - **Other markets:** China (`CHN`) and Arabic (`ARB`) get their own builds of each version. The feature tables below were read from the Rest of World builds.
 - **Version strings:** `Porsche_PCM3.1_MOPF_SOP_STEP9.6_15245AS9` is 4.76. The build is the `15245A` part: `A` Rest of World / North America, `B` LOW, `C` Arabic, `D` China. 3.43 is build `14181`. Build numbers are dates: `15245` is 2015, week 24, day 5 (12 June 2015); see [RELEASES.md](RELEASES.md#module-versions-are-build-dates).

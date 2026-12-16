@@ -263,7 +263,7 @@ def test_stock_343_is_ready_for_the_3xx_set_and_nothing_changes(unit):
 @pytest.mark.parametrize("size,want", [
     (SW476, "READY: use the 4.xx set (this PCM runs software 4.76)"),
     (SW476_ARB, "READY: use the 4.xx set (this PCM runs software 4.76 (Arabic release))"),
-    (SW247, "READY (emulator only): use the 3.xx set (this PCM runs software 2.47)."),
+    (SW247, "READY: use the 3.xx set (this PCM runs software 2.47), then the zoom add-on"),
     (SW473, "READY (emulator only): use the 4.xx set (this PCM runs software 4.73)."),
     (15000000, "NOT TESTED: software 3.43, PCM3Reload 15000000 bytes. "),
 ])
@@ -276,7 +276,7 @@ def test_software_decides_the_set(unit, size, want):
 @pytest.mark.parametrize("release, want", [
     ("V3.43", "READY: use the 3.xx set (this PCM runs software 3.43)."),
     ("V4.76", "READY: use the 4.xx set (this PCM runs software 4.76)."),
-    ("V2.47", "READY (emulator only): use the 3.xx set (this PCM runs software 2.47)."),
+    ("V2.47", "READY: use the 3.xx set (this PCM runs software 2.47), then the zoom add-on"),
     ("V4.73", "READY (emulator only): use the 4.xx set (this PCM runs software 4.73)."),
     ("V4.63", "NOT TESTED: software 4.63. "),
     ("V1.35", "NOT TESTED: software 1.35. "),
@@ -321,7 +321,7 @@ def test_other_software_is_checked_and_named(unit):
     cfg.write_text(RELEASE_CFG.replace("V3.43", "V4.63"), encoding="utf-8", newline="\n")
     text, verdict = unit.run()
     assert "the tested way is to update the PCM to 4.76 with Porsche's update disc first" in verdict
-    assert "NOTE: the map sets are tested on software 3.43 and 4.76 (and 2.47 and 4.73 in the emulator), not on 4.63." in text
+    assert "NOTE: the map sets are tested on software 3.43 and 4.76 (and 2.47 on one real unit, 4.73 in the emulator), not on 4.63." in text
     assert "current map: Porsche North America 2012" in text          # the drive is still checked
     assert unit.screen == "NOT TESTED: send the report"
     assert unit.result[:3] == ["notready", "NOT TESTED", "No map set is tested on this software."]
@@ -336,14 +336,16 @@ def test_other_software_is_checked_and_named(unit):
 
 
 @needs_shell
-def test_247_is_ready_in_the_emulator_only(unit):
+def test_247_is_ready_for_the_3xx_set(unit):
+    """2.47: the 3.xx set and the zoom add-on run on one real 2.47 unit (installed while it ran 3.43)."""
     unit.software(SW247)
     text, verdict = unit.run()
-    assert "NOTE: on software 2.47 the 3.xx set is tested in the emulator only" in text
-    assert unit.screen == "READY: 3.xx set (2.47, untested)"
-    assert unit.result[:3] == ["ok", "READY: 3.xx set (2.47)", "Software 2.47: emulator-tested only."]
+    assert "NOTE: software 2.47: the 3.xx set and the zoom add-on run on one real 2.47 unit" in text
+    assert "A USB stick can also take this PCM to 3.43" in verdict
+    assert unit.screen == "READY: 3.xx set (2.47)"
+    assert unit.result[:3] == ["ok", "READY: 3.xx set (2.47)", "Software 2.47: one real unit tested."]
     unit.v6("3", two_file=True)
-    # like 3.43, the two-file set needs the zoom add-on (on 2.47: experimental, emulator only)
+    # like 3.43, the two-file set needs the zoom add-on (on 2.47: experimental, one real unit)
     assert unit.run()[1] == ("ZOOM ADD-ON NEEDED: the 6.24 update (3.xx set) is installed, but the zoom add-on "
                              "(experimental on 2.47) is not installed, so the map is blank when zoomed out. See the Maps tab.")
     unit.gd2map(log=GD2MAP_WORKING)

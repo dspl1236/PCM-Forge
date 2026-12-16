@@ -354,14 +354,18 @@ What the market builds change inside *(disc)*:
 
 | From | To | How | Result |
 |---|---|---|---|
-| 3.43 | 2.47 | USB stick, 2.47's install list under 3.43's name | Done. 2.47's start-up, emergency and application images and its FPGA bitstream installed; success message. *(emu)* |
-| 2.47 | 3.43 | Disc, 3.43's install list under 2.47's name | Stopped. It wrote 3.43's emergency module, then the drive-check module failed with error 3019 because `/mnt/share` wasn't mounted, and the FPGA area was left blank. The emulator doesn't run 2.47's mount script yet. A real 2.47 would mount a QNX4 disk and may get past this point, but it can't mount a QNX6 one (below). *(emu)* |
+| 3.43 | 2.47 | USB stick, 2.47's install list under 3.43's name | Done on a real unit and in the emulator. Six modules and 2.47's FPGA bitstream (`D_09285A`), about 12 minutes of flashing; 2.47 then started and mounted the drive. Needs QNX4 data and share partitions (below). |
+| 2.47 | 3.43 | USB stick, 3.43's install list under 2.47's name | Done on a real unit: six modules (emergency, I/O controller, drive check, application, hard-disk, configuration) and 3.43's FPGA bitstream (`D_10395A`), about 12 minutes. In the emulator it stopped at the drive check (error 3019, with the FPGA area left blank) only because the emulator doesn't run 2.47's mount script. |
 | 4.73 | 4.76 | Stock 4.76 disc | Done. Emergency module skipped (same version); I/O controller, application, hard-disk and configuration modules installed. The start-up, application, FPGA and emergency areas then match the 4.76 disc's files byte for byte. *(emu)* |
 
-The two moves between 2.47 and 3.43 haven't been tried on a real PCM yet. 4.73 to 4.76 is
+Both moves between 2.47 and 3.43 ran on a real PCM in December 2026, by USB stick, on a drive
+with QNX4 data and share partitions. On 2.47 the unit started with a white Porsche screen;
+the 3.xx map set, Map Zoom Support and the Toolkit sticks all worked. While 2.47's updater
+flashes, its flash driver prints an `f3s_recover_boot` line for `/HBpersistence` and the
+update history about once a second on the service console; that's normal. 4.73 to 4.76 is
 Porsche's own update; the emulator run started from a real 4.73 unit's flash. How to put
 one release's install list under another's name is in
-[guides/RECOVERY.md](guides/RECOVERY.md).
+[guides/RECOVERY.md](guides/RECOVERY.md#from-247-to-343-by-usb-stick).
 
 **Which install list a unit reads** is set by its running software. The media rules in
 the application image (`mcd.cfg`, section `[SW_UPDATE]`) look for one file name at the
@@ -372,14 +376,20 @@ is what keeps them apart. The hardware ID only splits 1.xx China units (`0828`) 
 rest (`0829`), and LOW (`1220`) from the other 4.76 units (`1221`). *(disc)*
 
 **Going back to 1.35 or 2.47 needs QNX4 data and share partitions.** Those releases can't
-mount QNX6 (above), and no script in the 2.47 or 3.43 update reformats a partition. In the
-emulator, the trip down from 3.43 finished with the disk mounted by 3.43's own mounter.
-On a QNX6 disk, 2.47 would then run without `/mnt/share` and `/mnt/data`, and the trip
-back up would most likely stop at the drive-check module like the run above, with the
-FPGA erased. A unit updated up from 2.x most likely still has QNX4 there; a drive set up
-by 3.xx or later may not (see [Hard drive](VERSIONS.md#hard-drive)). A QNX4 partition has
-`.bitmap` and `.inodes` files at its top, so `ls -a /mnt/data /mnt/share` tells you
-before you start.
+mount QNX6 (above), and no script in the 2.47 or 3.43 update reformats a partition. The
+trip down finishes either way, because 3.43's own updater runs it; on a QNX6 disk, 2.47
+would then run without `/mnt/share` and `/mnt/data`, and the trip back up would most
+likely stop at the drive-check module, with the FPGA erased. A unit updated up from 2.x
+most likely still has QNX4 there; a drive set up by 3.xx or later may not (see
+[Hard drive](VERSIONS.md#hard-drive)). A QNX4 partition has `.bitmap` and `.inodes` files
+at its top, so `ls -a /mnt/data /mnt/share` tells you before you start.
+
+The real unit's data and share partitions were QNX6. They were reformatted as QNX4 on the
+running 3.43 unit, from the service console with the drive's own `dinit` (in
+`/mnt/data/tools`), after unmounting them; the map partition was left alone. 3.43 runs on
+QNX4 data and share, and the next update's hard-disk module filled them again. The
+engineering menu's HDD format item can't do this on a production unit: it calls
+`/sbin/fdisk` and `/sbin/dinit`, and production units have neither there.
 
 Each release's hard-disk module carries a `clean_up_hdd` script. The Rest of World copy is
 the same from 1.35 to 3.43 (dated 2009); 4.76's (dated 2011) also removes two measurement
