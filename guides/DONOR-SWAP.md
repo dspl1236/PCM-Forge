@@ -7,7 +7,7 @@ A used PCM keeps three things from the car it came out of:
 - the donor model's hardware type and software. A Cayenne PCM is a Cayenne unit, even in a 911.
 
 This guide gets all three right using only PCM-Forge, the PCM's own screen and Porsche's own update
-disc. You don't need a dealer tester.
+disc (or the same disc as a USB stick). You don't need a dealer tester.
 
 The same guide with screenshots: [PCM31_Model_Switch_Guide.pdf](PCM31_Model_Switch_Guide.pdf).
 
@@ -15,7 +15,7 @@ The same guide with screenshots: [PCM31_Model_Switch_Guide.pdf](PCM31_Model_Swit
 |---|---|---|
 | 1 | Run Diagnostic Mode and read the donor VIN | Codes must match the VIN stored in the PCM |
 | 2 | Activate with the donor VIN and **your** car's model | Features, boot logo and the engineering menu |
-| 3 | Donor from another model only: switch the hardware type and run Porsche's disc | The cluster map and the model's own software |
+| 3 | Donor from another model only: switch the hardware type and run Porsche's update (disc or USB stick) | The cluster map and the model's own software |
 | 4 | Check the variant coding in the engineering menu | Hybrid screens, steering side, model |
 | 5 | Check the result | Confirms each step took |
 
@@ -62,8 +62,8 @@ Every PCM 3.1 is built for one model. The letter after "PCM" in its name is that
 
 A Cayenne or Panamera PCM in a 911 draws the cluster map for the wrong screen, so the map fills only
 part of the 911's cluster ([issue #87](https://github.com/dspl1236/PCM-Forge/issues/87)). The fix
-has two parts. You change the type in the engineering menu. Porsche's own update disc then installs
-the software that matches the new type.
+has two parts. You change the type in the engineering menu. Porsche's own update, from the disc or a
+USB stick, then installs the software that matches the new type.
 
 This step comes after step 2 because the engineering menu needs the ENGINEERING activation. It comes
 before step 4 because the Vehicle Type coding belongs to the new model.
@@ -71,8 +71,11 @@ before step 4 because the Vehicle Type coding belongs to the new model.
 ### What you need
 
 - Porsche's PCM 3.1 update disc,
-  [PCM_NA_20150721.ISO](https://dl.hausofdub.com/PCM/Update/PCM_NA_20150721.ISO) (4.6 GB). Burn it
-  to a single-layer DVD. It takes 02 units to software 4.76 and 01 units to 3.43.
+  [PCM_NA_20150721.ISO](https://dl.hausofdub.com/PCM/Update/PCM_NA_20150721.ISO) (4.6 GB), burned
+  to a single-layer DVD. **No DVD burner?** The same disc as a USB stick image:
+  [PCM_NA_20150721_USB.zip](https://dl.hausofdub.com/PCM/Update/PCM_NA_20150721_USB.zip) (3.2 GB,
+  for a stick of 8 GB or more; see [Run Porsche's disc](#run-porsches-disc)). It takes 02 units to
+  software 4.76, 01 units on 3.x to 3.43, and older 01 units to 2.47.
 - Steady power for the whole job: a battery charger on the car, or a bench supply that can't drop out.
 - If you can, a backup of the PCM's flash (NOR) first.
 
@@ -83,7 +86,8 @@ The Eeprom page can make a PCM unable to start. Touch **Load E2Prom-File** and *
 - never 01 E2P-Structure (it can change any EEPROM value), 02, 03, 05, 06, 07 or 08, and never
   08's *Save changes to E2P*;
 - never GlobalSettings/ 06 Store or 07 Load;
-- on SoftwareDownload/ only read 05. Never touch 04, 06, 07, 08 or 09.
+- on SoftwareDownload/ only read 05, and press 01 only to start the USB stick. Never touch 04, 06,
+  07, 08 or 09.
 
 If you touch something by mistake, press **BACK** and don't confirm anything.
 
@@ -127,7 +131,7 @@ Then switch the PCM off and on, and check:
 - 04 shows the new value (on 3.43: *Hardware Type: 9622 (PCM3.1 9x1 HD-Radio)*);
 - SoftwareDownload/ 05 shows the new letter (PCM**S**…).
 
-Still the old value or the old letter? The change didn't take. Stop there and don't run the disc.
+Still the old value or the old letter? The change didn't take. Stop there and don't run the update.
 
 ### Run Porsche's disc
 
@@ -147,6 +151,14 @@ Afterwards Kombi/ shows **04 Kombi-Type 9x1** and **11 High Resolution Kombi tru
 
 ![Kombi page after the switch](img/kombi-after-switch.png)
 
+**No DVD burner? The USB stick instead.** Write `PCM_NA_20150721_USB.img` from the zip to a stick of
+8 GB or more with balenaEtcher or Rufus (DD image mode); this erases the stick. With the PCM on, plug
+it in, press **SOUND + SOURCE**, open **SoftwareDownload/** and wait until line 05 shows the PCM's
+name. Then press **01 Start USB-SoftwareUpdate**, confirm the warning and answer **Yes**. From there
+it runs like the disc: the same progress screens (check the name: PCM**S**…), restarts and success
+message. Leave the stick in until the end. A real 3.43 PCM went from 911 back to Cayenne this way.
+More about the stick: [Updating from a USB stick](RECOVERY.md#updating-from-a-usb-stick-instead-of-the-disc).
+
 The ENGINEERING activation survived the update on the real PCM: the engineering menu opened again
 afterwards. The other activations (boot logo, navigation and so on) probably survive too, but that
 isn't confirmed. If anything is missing after the update, run the activation stick from step 2
@@ -159,8 +171,8 @@ disc changes the PCM's software, not the map.
 ### The way back
 
 Set the old value from your photo (4.76: **Set 'E' (0x45) - Cayenne E2**; 3.43: for example **Set
-9621**), restart, check 04 and SoftwareDownload/ 05, then run the same disc again. It names the PCM
-PCM**E**… and puts the Cayenne software back.
+9621**), restart, check 04 and SoftwareDownload/ 05, then run the same disc (or the USB stick)
+again. It names the PCM PCM**E**… and puts the Cayenne software back.
 
 ### What's tested and what isn't
 
@@ -173,6 +185,8 @@ PCM**E**… and puts the Cayenne software back.
   - the 2021/2022 map and Map Zoom Support were still in place and working (Map Update Check);
   - an activation stick for a 911 ran after the switch, and the 911 boot logo showed after a
     restart with INFO + CAR.
+  - the way back by USB stick: the Cayenne type set again, a restart, then the ready-made stick
+    through item 01. It named the PCM PCME01XX0920 and flashed the Cayenne IOC firmware (0112054A).
 - **Tested on a real 4.76 PCM in a 911** (reported in [#87](https://github.com/dspl1236/PCM-Forge/issues/87)):
   - a Cayenne PCM: Set 'S', and after a restart SoftwareDownload/ 05 named it PCMS02XX1221;
   - after Porsche's 4.76 disc, the map filled the 911's cluster screen.
@@ -180,7 +194,8 @@ PCM**E**… and puts the Cayenne software back.
   - Set 'S' and the disc: PCMS02XX1221 and the 911 start-up software, byte for byte;
   - the way back: Set 'E' and the same disc put the Cayenne start-up software back, byte for byte.
 - **Not tested yet:**
-  - Panamera (G) and Macan (C), and any 3.43 number except 9621 → 9622.
+  - Panamera (G) and Macan (C), and any 3.43 number except 9621 → 9622;
+  - a model switch by USB stick on 4.76 hardware.
 
 Reports are welcome; open an issue.
 

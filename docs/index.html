@@ -172,7 +172,7 @@ body::before{content:'';position:fixed;inset:0;background-image:linear-gradient(
     <button class="tab" onclick="switchTab('maps')"><span class="tab-icon">&#128506;</span>Maps</button>
   </div>
   <div class="guides">Guides:
-    <a href="guides/PCM31_Model_Switch_Guide.pdf?v=1.4">Fitting a used PCM, incl. Cayenne &harr; 911 (PDF)</a> &middot;
+    <a href="guides/PCM31_Model_Switch_Guide.pdf?v=1.5">Fitting a used PCM, incl. Cayenne &harr; 911 (PDF)</a> &middot;
     <a href="maps/Maps-NA-2021-2022/PCM31_NA624_USB_Install_Guide.pdf?v=1.2">Map update by USB (PDF)</a>
   </div>
 
@@ -1343,7 +1343,7 @@ function renderPcmIdentity(){
   }
   if(backupPcm.vin&&entered!==backupPcm.vin){
     h+=note('accent',(entered
-      ?'The VIN entered at the top (<code>'+esc(entered)+'</code>) is not the one this PCM stores. If this is a <strong>used PCM from another car</strong>, codes must be made for the PCM\u2019s VIN above, not your car\u2019s (or check for a typo). Step by step: <a href="guides/PCM31_Model_Switch_Guide.pdf?v=1.4" target="_blank" rel="noopener" style="color:var(--accent)">fitting a used PCM (PDF)</a>.'
+      ?'The VIN entered at the top (<code>'+esc(entered)+'</code>) is not the one this PCM stores. If this is a <strong>used PCM from another car</strong>, codes must be made for the PCM\u2019s VIN above, not your car\u2019s (or check for a typo). Step by step: <a href="guides/PCM31_Model_Switch_Guide.pdf?v=1.5" target="_blank" rel="noopener" style="color:var(--accent)">fitting a used PCM (PDF)</a>.'
       :'Codes for this PCM must be made for the VIN it stores.')
       +'<div style="margin-top:10px"><button class="btn btn-accent" onclick="usePcmVin()">Use this PCM\u2019s VIN</button></div>');
   }
