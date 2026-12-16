@@ -268,7 +268,7 @@ def test_update_history_of_other_software_is_refused(unit, rel, head):
 @needs_shell
 @pytest.mark.parametrize("how", ["size", "update history"])
 def test_installs_on_247_as_experimental(unit, how):
-    # 2.47 (experimental, emulator only): by the program size, or on a real unit by the update history
+    # 2.47 (one real unit; this stick not yet on 2.47): by the program size, or on a real unit by the update history
     if how == "size":
         unit.software(SW247)
     else:
@@ -276,7 +276,7 @@ def test_installs_on_247_as_experimental(unit, how):
         unit.release("V2.47")
     assert unit.run("install") == ("restart", "ZOOM ADD-ON INSTALLED")
     rep = (unit.usb / "zoom_addon_report.txt").read_text()
-    assert "software: 2.47" in rep and "NOTE: software 2.47 is experimental" in rep
+    assert "software: 2.47" in rep and "NOTE: software 2.47: the add-on works on one real 2.47 unit" in rep
     assert (unit.d / "gd2map").read_bytes() == BIN.read_bytes()
     assert unit.hook.read_text().splitlines()[-1] == HOOK
     assert unit.run("disable")[1] == "ZOOM ADD-ON SWITCHED OFF" and (unit.d / "off").exists()

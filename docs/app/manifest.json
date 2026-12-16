@@ -51,14 +51,14 @@
       ]
     },
     "map-check": {
-      "version": "1.6.0",
+      "version": "1.7.0",
       "status": "experimental",
       "description": "Shows which map is installed and which 2021/2022 map set fits this PCM. Changes nothing.",
       "for": "Any software",
       "details": {
         "Changes": "Nothing: it only reads, and never reads the VIN or the activation file.",
         "Result": "On the status screen for 20 seconds, and in map_check_report.txt on the stick.",
-        "Tested": "Two real cars (4.76, 4.73), a real 3.43 unit, and the emulator (2.47, 3.43, 4.73, 4.76)."
+        "Tested": "Two real cars (4.76, 4.73), real 3.43 and 2.47 units, and the emulator (2.47, 3.43, 4.73, 4.76)."
       },
       "notes": "guides/toolkit/map-update-check.md",
       "standalone": true,
@@ -73,11 +73,11 @@
       "files": [
         {
           "path": "module.json",
-          "size": 882
+          "size": 890
         },
         {
           "path": "scripts/map_check.sh",
-          "size": 35478
+          "size": 35663
         }
       ]
     },
@@ -372,13 +372,13 @@
       ]
     },
     "zoom-addon": {
-      "version": "1.1.1",
+      "version": "1.1.2",
       "status": "experimental",
       "description": "Without it, roads disappear when you zoom out past about 2 mi on the new 3.xx map set.",
       "for": "3.43 / 2.47 \u00b7 6.24+ maps",
       "details": {
         "Changes": "One small program and one start-up line in /HBpersistence, never the firmware. Switch off and Remove undo it; changes apply after a restart.",
-        "Tested": "A real 3.43 unit (installed through its service console) and the emulator; the stick not yet in a car. 2.47: emulator only.",
+        "Tested": "A real 3.43 unit (installed through its service console) and the emulator; the stick not yet in a car. 2.47: one real unit (installed while it ran 3.43); the stick only in the emulator.",
         "Note": "The stick's screen and the Map Update Check call it the zoom add-on."
       },
       "notes": "guides/toolkit/map-zoom-support.md",
@@ -429,7 +429,7 @@
       "files": [
         {
           "path": "module.json",
-          "size": 3074
+          "size": 3136
         },
         {
           "path": "bin/gd2map",
@@ -445,7 +445,7 @@
         },
         {
           "path": "scripts/zoom_addon.sh",
-          "size": 11470
+          "size": 11514
         }
       ]
     }

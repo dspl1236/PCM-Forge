@@ -1,11 +1,11 @@
 {
     "name": "zoom-addon",
-    "version": "1.1.1",
+    "version": "1.1.2",
     "description": "Without it, roads disappear when you zoom out past about 2 mi on the new 3.xx map set.",
     "for": "3.43 / 2.47 · 6.24+ maps",
     "details": {
         "Changes": "One small program and one start-up line in /HBpersistence, never the firmware. Switch off and Remove undo it; changes apply after a restart.",
-        "Tested": "A real 3.43 unit (installed through its service console) and the emulator; the stick not yet in a car. 2.47: emulator only.",
+        "Tested": "A real 3.43 unit (installed through its service console) and the emulator; the stick not yet in a car. 2.47: one real unit (installed while it ran 3.43); the stick only in the emulator.",
         "Note": "The stick's screen and the Map Update Check call it the zoom add-on."
     },
     "notes": "guides/toolkit/map-zoom-support.md",

@@ -34,7 +34,7 @@ D=$P/gd2map
 H=$P/hdd_ready.sh
 R=$U/zoom_addon_report.txt
 SIZE343=22876160                       # PCM3Reload of software 3.43
-SIZE247=22863872                       # ... and of 2.47 (experimental: emulator only)
+SIZE247=22863872                       # ... and of 2.47 (works on one real unit; this stick not yet run on 2.47)
 GDB=$N/pkgdb/GDB_NA_6_24_0/AJ031_v36a.gdb
 GD2=$N/pkgdb/GDB2_NA_6_24_0/AJ031_v36a.gd2
 LINE='[ -f /HBpersistence/gd2map/run.sh ] && /proc/boot/ksh /HBpersistence/gd2map/run.sh # gd2map'
@@ -76,7 +76,7 @@ case $sz in
   0) case $REL in V3.43) SW=3.43;; V2.47) SW=2.47;; V4*) SW=4;; esac;;
 esac
 rep "software: $SW (PCM3Reload: $sz bytes, 3.43 is $SIZE343, 2.47 is $SIZE247; update history: ${REL:-not found})"
-[ "$SW" = 2.47 ] && rep "NOTE: software 2.47 is experimental: the add-on has run in an emulator of the 2.47 unit, not yet on a real one."
+[ "$SW" = 2.47 ] && rep "NOTE: software 2.47: the add-on works on one real 2.47 unit (installed while it ran 3.43); this stick has not run on a 2.47 yet."
 INST=0; [ -f $D/gd2map ] && INST=1
 rep "installed now: $INST; running now: $(running && echo yes || echo no)"
 [ -f "$LOGF" ] && { rep "this boot's gd2map log:"; cat "$LOGF" >> "$R" 2>/dev/null; }

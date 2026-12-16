@@ -9,9 +9,11 @@ software 3.43. The data is Audi's MMI 3G release of the same map (NAR 6.24.0), c
 the PCM's format. It installs from DVD like a Porsche map update: the PCM software is not
 changed. After the discs, a 3.43 unit also needs the zoom add-on (below).
 
-ONLY FOR SOFTWARE 3.43
+FOR SOFTWARE 3.43 (2.47 ON ONE REAL UNIT)
 Check with the Map Update Check (PCM-Forge Toolkit tab) or INFO > Option > Show System
 Version. Software 4.76 needs the 4.xx set. North America map only.
+On 2.47 the set and the zoom add-on work on a real unit (both were installed while it ran
+3.43); installing the discs on 2.47 has run in the emulator only.
 The PCM must have a working North America map today: the update reuses Porsche's terrain
 data. A blank or replaced drive needs Porsche's terrain discs first (Maps tab, "No map on
 the PCM").
@@ -38,13 +40,13 @@ INSTALL (engine running or a battery charger connected; it takes a while)
 insert the same disc: it carries on where it stopped. A disc refused: stop and take a photo
 of the screen. Nothing is removed until disc 1 starts copying.
 
-THE ZOOM ADD-ON (software 3.43, required)
-Software 3.43 cannot read the new map's second file by itself, so after the discs the road
-map draws only when zoomed in (to about the 2 mi step); further out it is blank. A USB stick
-from the PCM-Forge Maps tab (step 5) installs a small add-on that reads it; after the next
-restart the map has full detail at every zoom step. It adds a small start-up file to the
-PCM's memory, and a second stick removes it again. The Map Update Check reports whether the
-add-on is installed and working.
+THE ZOOM ADD-ON (software 3.43 and 2.47, required)
+Software 3.43 and 2.47 cannot read the new map's second file by themselves, so after the
+discs the road map draws only when zoomed in (to about the 2 mi step); further out it is
+blank. A USB stick from the PCM-Forge Maps tab (step 5) installs a small add-on that reads
+it; after the next restart the map has full detail at every zoom step. It adds a small
+start-up file to the PCM's memory, and a second stick removes it again. The Map Update
+Check reports whether the add-on is installed and working.
 
 TESTED
 On a real PCM 3.1 with software 3.43 on the bench: all six discs from burned DVDs, then the
@@ -52,6 +54,8 @@ zoom add-on over several cold starts, zoom steps from 2 mi out to 500 mi, and a 
 with guidance. On the bench the add-on went in through the service console (that unit's USB
 port is faulty); the USB sticks themselves ran in an emulator of the 3.43 unit. Not yet in a
 car: please report how it went on yours.
+Also on a real 2.47 unit: the bench unit was taken down to 2.47 by USB stick with the set
+and the add-on in place, and the map kept drawing when zoomed out.
 
 GOING BACK
 Porsche's own 2012 map for 3.43 is posted as a restore set (Maps tab, "No map on the PCM, or

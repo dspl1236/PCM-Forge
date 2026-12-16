@@ -63,8 +63,8 @@ rep "stick: $U"
 # 1. The size of PCM3Reload identifies the release exactly, when the file can be
 #    listed. On a real 4.76 unit (958.2, 2026-12-10) it could not be, at either path.
 # 2. Only then the update history names the release (SystemReleaseID V3.43 / V4.76).
-#    FAM: 3 / 4 = 3.43 / 4.76 (tested on real units), 2 = 2.47 (the 3.xx set, tested in the
-#    emulator only), 5 = 4.73 (the 4.xx set, tested in the emulator only: discs and USB stick),
+#    FAM: 3 / 4 = 3.43 / 4.76 (tested on real units), 2 = 2.47 (the 3.xx set: runs on one real
+#    2.47 unit, its install from the discs only in the emulator), 5 = 4.73 (the 4.xx set, tested in the emulator only: discs and USB stick),
 #    1 = any other software (checked and reported, but no set is tested on it),
 #    0 = unknown. SET = the map set for the software: 3 or 4, empty for 1.xx.
 sz=$(size_of "$EXE")
@@ -96,9 +96,9 @@ case $FAM in
 esac
 rep "software: $SW${HOW:+ (from the $HOW)}"
 case $FAM in
-  1) rep "NOTE: the map sets are tested on software 3.43 and 4.76 (and 2.47 and 4.73 in the emulator), not on $SW.";;
+  1) rep "NOTE: the map sets are tested on software 3.43 and 4.76 (and 2.47 on one real unit, 4.73 in the emulator), not on $SW.";;
   5) rep "NOTE: on software 4.73 the 4.xx set is tested in the emulator only: it installs from the discs and from the USB stick, and the map, address entry, POI search and routes work. It has not run on a real 4.73 yet.";;
-  2) rep "NOTE: on software 2.47 the 3.xx set is tested in the emulator only: it installs, and address entry, POI search and routes work. Like 3.43 it needs the zoom add-on, or the map is blank when zoomed out (it drew to the 750 m step); the add-on supports 2.47 too, but has only run in an emulator of the 2.47 unit, not on a real one.";;
+  2) rep "NOTE: software 2.47: the 3.xx set and the zoom add-on run on one real 2.47 unit (both were installed while it ran 3.43); installing the set on 2.47 has run in the emulator only. Like 3.43 it needs the zoom add-on, or the map is blank when zoomed out (it drew to the 750 m step). A USB stick can also take a 2.47 unit to 3.43 (see the PCM-Forge recovery guide).";;
 esac
 rep "update history: SystemReleaseID $REL, HeadunitReleaseID $(val HeadunitReleaseID)"
 if [ "$sz" = 0 ]; then
@@ -490,13 +490,13 @@ elif [ $FAM = 1 ] || { { [ $FAM = 2 ] || [ $FAM = 5 ]; } && [ $EU = 1 ]; }; then
   H="NOT TESTED"
   if [ -n "$SET" ]; then
     T=3.43; [ $SET = 4 ] && T=4.76
-    W="NOT TESTED: software $SW. The map sets are tested on 3.43 and 4.76 (2.47 and 4.73 in the emulator). The nearest is the $SET.xx set, but it is not tested on this software: the tested way is to update the PCM to $T with Porsche's update disc first. Please send map_check_report.txt to the project; it helps to test more versions."
+    W="NOT TESTED: software $SW. The map sets are tested on 3.43 and 4.76 (2.47 on one real unit, 4.73 in the emulator). The nearest is the $SET.xx set, but it is not tested on this software: the tested way is to update the PCM to $T with Porsche's update disc first. Please send map_check_report.txt to the project; it helps to test more versions."
     F2="Tested way: update to $T first."
   else
-    W="NOT TESTED: software $SW. The map sets are tested on 3.43 and 4.76 (2.47 and 4.73 in the emulator), and neither is known to work on this software."
+    W="NOT TESTED: software $SW. The map sets are tested on 3.43 and 4.76 (2.47 on one real unit, 4.73 in the emulator), and neither is known to work on this software."
     # 1.xx: Porsche's update disc takes 0919/0920 units to 2.47; the 2008 units (0828/0829) stop at 1.35
     case $REL/$HW in
-      V1*/*0919|V1*/*0920) W="$W Porsche's update disc takes this unit (${HW}) to software 2.47, where the 3.xx set works in the emulator (not yet in a car)."
+      V1*/*0919|V1*/*0920) W="$W Porsche's update disc takes this unit (${HW}) to software 2.47, where the 3.xx set and the zoom add-on run (tested on one real unit); from 2.47 a USB stick can take it on to 3.43 (see the PCM-Forge recovery guide)."
                            F2="Porsche's disc takes it to 2.47.";;
       V1*/*0828|V1*/*0829) W="$W This unit (${HW}) is a 2008 unit: Porsche's update discs stop at 1.35 for it.";;
     esac
@@ -574,8 +574,8 @@ elif [ $BADP -gt 0 ]; then
   W="NOT READY: $BADP $PW of the Porsche map $AR missing or incomplete. Install $RS first, then the $SET.xx set."
   S="NOT READY: map packs missing"; F1="$BADP Porsche map $PW $AR missing."; F2="Install the restore set first."
 elif [ $FAM = 2 ]; then
-  W="READY (emulator only): use the 3.xx set (this PCM runs software 2.47). In the emulator it installs and address entry, POI search and routes work, but it is not tested in a car yet. Like 3.43 it then needs the zoom add-on (Maps tab, step 5; on 2.47 it has only run in the emulator), or the map is blank when zoomed out. Please send map_check_report.txt to the project."
-  S="READY: 3.xx set (2.47, untested)"; RES=ok; H="READY: 3.xx set (2.47)"; F1="Software 2.47: emulator-tested only."; F2="Map: ${MAP#Porsche }"
+  W="READY: use the 3.xx set (this PCM runs software 2.47), then the zoom add-on (Maps tab, step 5), or the map is blank when zoomed out. Both run on one real 2.47 unit; installing the set on 2.47 has run in the emulator only. A USB stick can also take this PCM to 3.43 (see the PCM-Forge recovery guide). Please send map_check_report.txt to the project."
+  S="READY: 3.xx set (2.47)"; RES=ok; H="READY: 3.xx set (2.47)"; F1="Software 2.47: one real unit tested."; F2="Map: ${MAP#Porsche }"
 elif [ $FAM = 5 ]; then
   W="READY (emulator only): use the 4.xx set (this PCM runs software 4.73). In the emulator it installs from the discs and from the USB stick, and the map, address entry, POI search and routes work, but it is not tested in a car yet. Updating to 4.76 first with Porsche's update disc is the tested way. Please send map_check_report.txt to the project."
   S="READY: 4.xx set (4.73, untested)"; RES=ok; H="READY: 4.xx set (4.73)"; F1="Software 4.73: emulator-tested only."; F2="Map: ${MAP#Porsche }"

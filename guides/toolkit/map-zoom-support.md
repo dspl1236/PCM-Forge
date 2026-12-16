@@ -37,5 +37,7 @@ check with the Map Update Check and install this again if needed.
 - **3.43:** proven on a real 3.43 unit, installed there through the service console: several cold
   starts, every zoom step out to 500 mi, and a 190 mi route. The stick itself has run in an
   emulator of the 3.43 unit, not yet in a car.
-- **2.47:** supported, but has only run in an emulator of the 2.47 unit. Owners of a 2.47 unit can
-  help by sending the report ([issues](https://github.com/dspl1236/PCM-Forge/issues)).
+- **2.47:** works on a real 2.47 unit. The add-on was installed while that unit ran 3.43 and kept
+  working after the unit was taken down to 2.47: the map draws when zoomed out. The stick itself
+  has run on 2.47 only in the emulator. Owners of a 2.47 unit can help by sending the report
+  ([issues](https://github.com/dspl1236/PCM-Forge/issues)).
