@@ -86,6 +86,7 @@ Tested on a bench PCM (`PCME01XX0920`, 3.43) with discs built from Porsche's own
 | Jukebox (music on the PCM) | no | yes, needs 4.xx |
 
 - **The jukebox needs 4.xx software.** Versions 1.xx to 3.xx have no code to use a media partition, so a bigger drive in a `01` unit won't add one.
+- **A bigger jukebox works (4.xx).** naryfa ([#97](https://github.com/dspl1236/PCM-Forge/issues/97)) imaged the original drive, restored it onto a 128 GB SSD with Macrium Reflect and grew the last partition, the jukebox. The PCM still shows 40 GB, but its progress bar measures correctly and the space is usable: over 1,100 WAV songs so far. The music database holds up to 5,000 songs, so naryfa found more than 256 GB pointless.
 - **Filesystems:** 1.xx and 2.xx read only QNX4. 3.xx also reads QNX6 on the data and share partitions, but the maps partition must still be QNX4. 4.xx reads QNX6 on the maps partition too. A drive from a newer unit may not read on an older one.
 - **Units ending `1220`** have no hard drive at all: the `LOW` software keeps everything in flash.
 - **Maps are not on the software update disc.** They come from a separate navigation disc. 4.76 expects map data version 4 to 6. If you put in a blank drive or SSD and run only the software update, everything works except navigation ("loading maps"). Install the maps from the navigation disc too.
