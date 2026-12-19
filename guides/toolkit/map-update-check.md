@@ -15,6 +15,24 @@ It also checks every map pack of the installed map (Porsche's map, the terrain d
 2021/2022 update and the optional satellite view). A pack that is missing or incomplete is listed
 with the disc that brings it back.
 
+## Map files
+
+It also checks the map files themselves, the way the PCM's own map installer checks a file right
+after copying it: the MD5 of three 100 KB pieces of each file (its start, its middle and its end),
+here against the released file. When a copied file fails that check, the installer stops with
+**Error code 1036 (Data error)**, and running the same install again may not copy that file again.
+
+The report lists every map file it checks as OK, DAMAGED (with the piece that differs) or NOT
+READABLE, and names any other file in a pack folder and the map installer's checkpoint files (a
+copy it did not finish). A damaged file makes the verdict DAMAGED MAP FILES: please send
+`map_check_report.txt` to the project before installing again.
+
+It covers every pack of the released sets (the 2021/2022 update, Porsche's 2012 and 2015 maps,
+the terrain and satellite discs), checked or not by a package: after an install stopped with 1036
+the update's packs are on the drive but not registered. It reads 300 KB of each file, so it takes
+seconds (6 seconds for a whole map on a real 3.43 unit). The sums come from the released discs
+(`tools/map-check/make_pack_sums.py`).
+
 ## Other software
 
 - **2.47:** it names the 3.xx set. The set and Map Zoom Support work on a real 2.47 unit (both were
@@ -46,3 +64,7 @@ activation file.
 It has run on two real cars (software 4.76 and 4.73), on a real 3.43 unit (from its service
 console, not a stick), on a real 2.47 unit (from a stick), and in an emulator of the 2.47,
 3.43, 4.73 and 4.76 units.
+
+The map file check (1.8.0) has run on a real 3.43 unit with the 2021/2022 map (21 files, all OK),
+and on images of two factory drives (Porsche's 2012 and 2015 maps: every file matches the released
+discs).

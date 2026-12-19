@@ -14,6 +14,11 @@
 # It lists the terrain folders and pack folders it finds, so a drive with another
 # version of Porsche's Europe map can be compared with the one the update was tested on.
 #
+# It also checks the map files themselves the way the PCM's map installer does after a copy:
+# the MD5 of three 100 KB pieces of each file (its start, middle and end) against the
+# released file. A file that fails there stops an install with "Error code 1036, Data
+# error"; the report names it. That takes seconds: it reads 300 KB of each file.
+#
 # It writes map_check_report.txt to the stick and shows the verdict on the
 # status screen for 20 seconds. The check only reads: it changes no maps, settings
 # or software. (The PCM's own stick launcher keeps a copy of the stick's 82-byte
@@ -25,7 +30,10 @@
 # region), the file list of /mnt/nav, the sizes of the map pack files and the
 # partition size from df, and whether the 3.43 zoom add-on (gd2map) is installed: its folder
 # /HBpersistence/gd2map, its start-up line in /HBpersistence/hdd_ready.sh and its log
-# /dev/shmem/gd2map.log. It never reads the VIN, the activation file or any personal data.
+# /dev/shmem/gd2map.log; for the file check, three 100 KB pieces of each map file it
+# knows, the names of the files in the pack folders and the names of the map installer's
+# checkpoint files (/HBpersistence/lvm). It never reads the VIN, the activation file or
+# any personal data.
 #
 # Usage (the Toolkit's run.sh calls it):  ksh map_check.sh <stick path>
 # MAPCHECK_* variables point the checks at a test tree (tests/test_map_check.py).
@@ -40,6 +48,8 @@ NAVDEV=${MAPCHECK_NAVDEV:-/dev/hd0t79}
 HD=${MAPCHECK_HD:-hd}          # the unit's hexdump (/proc/boot/hd); the tests pass a stand-in
 HOLD=${MAPCHECK_HOLD:-20}      # seconds the verdict stays on the status screen
 GLOG=${MAPCHECK_GDLOG:-/dev/shmem/gd2map.log}   # the zoom add-on's log (this boot only)
+FB=:; [ -x "$FORGEBOX" ] && FB="$FORGEBOX"     # forgebox in RAM (run.sh puts it there), or a no-op
+[ -n "$MAPCHECK_FB" ] && FB=$MAPCHECK_FB
 R=$U/map_check_report.txt
 TMPD=${MAPCHECK_TMP:-/tmp}; [ -z "$MAPCHECK_TMP" ] && [ -d /fs/tmpfs ] && TMPD=/fs/tmpfs
 NEED3=26700      # MB the nav partition needs for the 3.xx set (installed size + 1 GB)
@@ -436,6 +446,157 @@ if [ $HDD = 1 ]; then
   [ $RESTORE = 1 ] && rep "A restore set installs from its disc 1, whichever disc holds the pack."
   [ $TERFIX = 1 ] && rep "The terrain discs install from disc 1, whichever disc holds the pack. They are on the Maps tab of the web app (No map on the PCM)."
 fi
+
+# --- map files: the map installer's own check ---
+# After it copies a pack, the PCM's map installer (vdev-logvolmgr, started with -Q) checks the
+# file against the pack's definition: its size, then the MD5 of three 100 KB pieces (102400
+# bytes at 0, at size/2 and at size - 102401; a file of 100 KB or less whole, three times).
+# A file that fails stops the install with "Error code 1036, Data error". The same check here,
+# against the released files (the sums below, from tools/map-check/make_pack_sums.py), for every
+# pack folder on the drive that the table knows, its package installed or not: an install
+# that stopped with 1036 never registers its packages. It needs forgebox 1.1 (md5sum -s -n).
+Z100=4c6426ac7ef186464ecbb0d81cbfcb1e   # the MD5 of 100 KB of zero bytes
+FCHK=0; FOK=0; FDAM=0; FUNR=0; FINC=0; LVMCP=0; FD=""; FDF=""; FST=none; FMSG=""
+pc() {   # pc FILE OFFSET LENGTH: the MD5 of LENGTH bytes of FILE from OFFSET, or "unreadable"
+  set -- $("$FB" md5sum -s "$2" -n "$3" "$1" < /dev/null 2>/dev/null)
+  echo "${1:-unreadable}"
+}
+others() {   # others FOLDER DATAFILE: any file in a pack folder besides its definition and data
+  x=""
+  for g in "$N/pkgdb/$1"/*; do
+    [ -e "$g" ] || continue
+    case ${g##*/} in "$1.conf"|"$2") ;; *) x="$x ${g##*/}";; esac
+  done
+  [ -n "$x" ] && rep "    also in the folder:$x"
+}
+fc_end() {   # the folder before had no data file of a released size
+  [ "$FST" = open ] || return
+  rep "  $FD/$FDF: INCOMPLETE ($FMSG)"
+  FINC=$((FINC + 1))
+  others "$FD" "$FDF"
+}
+fc() {   # fc FOLDER DATAFILE SIZE START MIDDLE END: one line of the sums table
+  if [ "$1" != "$FD" ]; then
+    fc_end
+    FD=$1; FDF=$2; FST=none
+    [ -d "$N/pkgdb/$1" ] || return
+    FST=open; FMSG="not there"
+  fi
+  [ "$FST" = open ] && [ -f "$N/pkgdb/$1/$2" ] || return
+  f="$N/pkgdb/$1/$2"; s=$(size_of "$f")
+  if [ "$s" != "$3" ]; then FMSG="$s bytes, not the size of a released file"; return; fi
+  FST=done; FCHK=$((FCHK + 1))
+  prog "2/3 Checking map file $FCHK"
+  if [ "$3" -le 102400 ]; then p1=$(pc "$f" 0 "$3"); p2=$p1; p3=$p1
+  else p1=$(pc "$f" 0 102400); p2=$(pc "$f" $(($3 / 2)) 102400); p3=$(pc "$f" $(($3 - 102401)) 102400); fi
+  bad=""
+  if [ "$3" -le 102400 ]; then [ "$p1" = "$4" ] || bad=" whole:$p1"
+  else
+    [ "$p1" = "$4" ] || bad="$bad start:$p1"
+    [ "$p2" = "$5" ] || bad="$bad middle:$p2"
+    [ "$p3" = "$6" ] || bad="$bad end:$p3"
+  fi
+  case "$p1$p2$p3" in
+    *unreadable*) rep "  $1/$2: NOT READABLE (a read failed)"; FUNR=$((FUNR + 1));;
+    *) if [ -z "$bad" ]; then rep "  $1/$2: OK"; FOK=$((FOK + 1))
+       else
+         rep "  $1/$2: DAMAGED (it does not match the released file)"
+         for b in $bad; do
+           l="${b%%:*} piece"; [ "$l" = "whole piece" ] && l="whole file"
+           z=""; [ "${b#*:}" = "$Z100" ] && z=", all zero bytes"
+           rep "    $l: MD5 ${b#*:}$z"
+         done
+         FDAM=$((FDAM + 1))
+       fi;;
+  esac
+  others "$1" "$2"
+}
+# FOLDER DATAFILE SIZE and the MD5s of its start, middle and end pieces: every pack file of the
+# released sets (the 6.24 sets, Porsche's 2012 and 2015 maps and terrain from the restore discs,
+# the satellite disc), the lines of one folder together
+sums() {
+  if [ -n "$MAPCHECK_SUMS" ]; then while read a b c d e g; do fc "$a" "$b" "$c" "$d" "$e" "$g"; done < "$MAPCHECK_SUMS"; return; fi
+  while read a b c d e g; do fc "$a" "$b" "$c" "$d" "$e" "$g"; done <<'SUMS'
+Attention_NA_4_4_1 PN1109NA00A1141A490.5_1.ATLAS 584926240 a954ecadcf4d372b47ca9e40591acd34 f8d1e052b0c6870af84b9d5e0676fc77 34f7ed5f4460daf8de9b81b37bad3243
+Attention_NA_OLD_4_4_1 NA_Q3_2011_R0.lwd 1005568 3b19b845bc0e19e0d604001d2ff30923 30ee5034a2d148a5e6add87ba056ed49 b5ea0ec671830f5e2e04b389261d8b3b
+City_NA_4_4_1 PN1109NA00A11403487.4_2.ATLAS 310797232 d92117bb6702110f8f0307bd4ed7ecaa c1c250d1c3b045b5e391920e06ae3581 8814ede28669ee6551d330e64155e534
+GDB_NA_4_4_2 AN131_v36c.gdb 1302584635 a966ac68bdb6d6c4f61e73f77635b0c5 278ca9675d14040c098ad58976a8d258 195cf9a7446a0de41acd4cb724863706
+LABEL_PCM3_4_0_2 LABELdata.DB 2048 e2a09b032b493fb2f7f96098e4f97083 e2a09b032b493fb2f7f96098e4f97083 e2a09b032b493fb2f7f96098e4f97083
+LIT_NA_4_4_1_A AN131_a_L1.DB 1999992832 c7ea6e32901d56add1af5aab9da578f2 4c1c252b4800e2ab0f5427b9d0ce4da9 c2b647cfad6abfc5a4b17f047f9f8b8c
+LIT_NA_4_4_1_B AN131_a_L2.DB 1081276416 8a4af4f15afac9de9e96db4fd212be95 645d70bd1b9119150d29b11a564c1496 6cd52f1c28849661f486d44d7a67077e
+SDB_PCM3_4_0_2 SP_1884WP_01.DB 11812864 cc8e7b96cbd360bde34c2eb5539d4c3e 15f6594a1fdf8387624f4a2c6eb7b554 9a02bb9a541b126823286c70cf19d587
+SDS_NA_4_4_1 SDS_Data.iso 116883456 85482be6002f916083bf31519e0517bf 73ae0e7e029d3ae013f0e87679e87871 4c6426ac7ef186464ecbb0d81cbfcb1e
+TMC_NA_4_4_1 kN113NAx01t01t01.DB 5955584 623470ae2f558c3f4ce5cc69b1ada935 be6ffe0fcf6da5c8160146e1d7371332 8dac714ad3be9c0977b1ce465e4bcf6d
+XAC_NA_4_4_1 kN113NAx01t01.db 1992142848 bfa6a2ccb61af6829da9de59a4ea4f6a 0f0255683542c5ecd748cd004747b903 d6864df5aef9388ae232b83b1911e85f
+Attention_NA_4_7_1 APN143NA1510P30961b.5_1.ATLAS 641166112 2cb9ca911b2bf7ebac14ebb67ae4615e a3922a2dec8b7410b3c20adeca7e0e9a 6eba7c691b340849948c57d60e8cee6e
+Attention_NA_OLD_4_7_1 NA_Q314_PCM31_DBX00738.lwd 1112064 6e38839719a1257a55d718adf8714c4c 4a42336dbb68d49f8958f2f5229be177 2413a7a82bd5534284891cd36dc9da18
+City_NA_4_7_0 3PN143NA1443P30960a.4_2.ATLAS 1145013264 98399c2da71e526110c1bfc94946e710 40dc19546d4ae2500c1a7721caadfb7c b28577d3899251a12edec89f7a734bf1
+GDB_NA_4_7_1 AN432_v36b.gdb 1834008906 abae4fc2acaefd19e48634776e5da074 d0ddf9f447b5296a90b26919ea6e90eb d5eeb0816428db1c975e967cc7e6e753
+LABEL_NA_4_5_1 LABELdata.DB 2048 e2a09b032b493fb2f7f96098e4f97083 e2a09b032b493fb2f7f96098e4f97083 e2a09b032b493fb2f7f96098e4f97083
+LIT3_NA_4_7_2_A AN432a_L1.DB3 1999978496 8e807b6eb41e2fe9d9ccd09d6f2e9e7f 8485f36795eb72398da81ed2a063b510 446e2b1ec7c6800566db778b866f7c7b
+LIT3_NA_4_7_2_B AN432a_L2.DB3 1999992832 353482d8820b6313ea32b08023f92c27 1cb9e8af45d7275b62196d17828cbe4f 4fde980d63e2b875a02f563e67a25bcd
+LIT3_NA_4_7_2_C AN432a_L3.DB3 456749056 6fa8af4034b9c611b5e45ca5640ff378 a0aa48a839b38f189d7bb2dfe8ca3277 d962df7a21474ab05f65fc979257ad09
+LIT_NA_4_7_2_A AN432z_L1.DB_LIT 1999992832 b6ee987a7d82fa22269fef301b883c8f ec21457a838015383b1ff8a88026926f c17ddc3a31ea0ed4eaeb86ecf25ff494
+LIT_NA_4_7_2_B AN432z_L2.DB_LIT 1422721024 1927b449032f6abe3eeba96bc13425b9 d73823ceabbb358800458feec15be563 2398f29db72ebb8dc1472ae142432046
+SDB_NA_4_5_1 SP_1884WP_01.DB 11812864 cc8e7b96cbd360bde34c2eb5539d4c3e 15f6594a1fdf8387624f4a2c6eb7b554 9a02bb9a541b126823286c70cf19d587
+SDS_NA_4_7_1 SDS_Data.iso 128497664 67125a86450142bb047f3ef56fc1ee7e c5bd1aa9dd2484ad2bab2b7e5a143655 4c6426ac7ef186464ecbb0d81cbfcb1e
+TMC_NA_4_7_1 kN143NAx12t01.db 6275072 6eb3400e76368e72166548eb46fc9727 b518783fc3d1199f043f917ecd796c3f d0b70ac3cf3b31f3d251320c29d79f67
+XAC_NA_4_7_1_A kN143NAx12_0.db 2141562880 b9af48e6b778f0fcba7c9f50856fd6f9 6bcd3dae9eceb21dc7580535e9bfa26e aa7d6bf8ccc3cee02267fd284c090456
+XAC_NA_4_7_1_B kN143NAx12_1.db 195035136 3a427f1d073109fb188f3bb3459fb3d8 6cea83ce3388d1e4c44de8c92937e663 f1199681686dccb64e39dd3d6fab460c
+Terrain_NA_4_0_2A 86_DTM_3G_NT_NAR.4_4.0.ATLAS 2097143696 90bdaf5faea74c479394c14b6395da35 b359a16092c6460d63ceba7cf4257630 3f5ebfdc734326cf4c496a6d3381a3f0
+Terrain_NA_4_0_2B 86_DTM_3G_NT_NAR.4_4.1.ATLAS 2097149808 43526661310554f52a42801df4260acc 92d89f7167a1a7cf32c2e9d3862c23f2 7dbc8f0c16fc02d94ab707b34558b476
+Terrain_NA_4_0_2C 86_DTM_3G_NT_NAR.4_4.2.ATLAS 1202786576 c9a17d3029c6cf5cac3a82936e8c7e50 ccb12c3504362854aa69078a935ae4e9 39a7953dfa9db1427e77c7aa7403c43f
+Satellite_World_1_0_4A PN0809WO00B0926I263.4_4.0.ATLAS 2097122496 57bb1fb756dc7b3535464aeb2238ec09 11d27775f6cfac8d9e4a57d8180c3f47 2fcae456d36b66eee89715a85e0cf4d2
+Satellite_World_1_0_4B PN0809WO00B0926I263.4_4.1.ATLAS 1240262752 1dc3ddddcc4609e1f4ac30bbf8aceb4f 8775e018fdd602168a4b11b2dea79687 a16d0e7d0ae707965d908123e5757cf6
+GDB_NA_6_24_0 AJ031_v36a.gdb 2133257978 9036e46b82214e5f473268605a0b2e7e c5d73801826c45bcedc60e8effce179c b87059ddc6d2516bdbafd51c20a0adbc
+GDB_NA_6_24_0 AJ031_v36a.gdb 2147358156 4e16d4d25b96ce14dc6511539dda7b77 e84fc2afa7c71b8cfba30974b19253c0 da76fd37926337ce749bc71c2493f97f
+LIT_NA_6_24_0_A AJ031Ga_L1.DB_LIT 2146977792 6fd9f6a7b595755e00aff24a249d0d0d add3b7bae5d1a3c1373935604a6cc63f d00d6fa2fe2e4224f63e6d6c432a20e5
+LIT_NA_6_24_0_B AJ031Ga_L2.DB_LIT 2146981888 a920918dc8070d7e1d969c2122ceec26 dab99b973c5448908fefd0120e22099b 358a6409bb36b482d588ee1241483a95
+LIT_NA_6_24_0_C AJ031Ga_L3.DB_LIT 2146998272 399802fba05af2430497b66683e44046 9415f94cb92208fbea295c288158cc25 71664aca53c69947fd16c998c87f4a40
+LIT_NA_6_24_0_D AJ031Ga_L4.DB_LIT 328812544 ba8698b5b90ee020dc83e4c9ff5b9c9a 455f42773471b9d3ac5234a459134bfe cba80e955a90fad569b3d156cb7d10f6
+GDB2_NA_6_24_0 AJ031_v36a.gd2 782338350 460d58588cc2dc85b61a751e6d2d8497 c227a489b7446ef13187db172b96a621 bcc0f24a4009cbe23c94a407e7778cf0
+LIT3_NA_6_24_0_A AJ031Pa_L1.DB3 2146977792 eec6f8d674aea81f7080cb6aaeaa3e82 f654a6c28c5b4a8262bf6b56125a0c1f 93ed7dfb8118cd9997b2d82e578c84e3
+LIT3_NA_6_24_0_B AJ031Pa_L2.DB3 2146985984 b177e56370003a981c9a332fcec0f7d0 6fd0deddff7d36ba5a5eeff645260c89 68f7dc0532881d02f3505b1e673442f9
+LIT3_NA_6_24_0_C AJ031Pa_L3.DB3 2147002368 b0775920becab10d48ccd77aa166f05f a9c15c7fa02ca1e22a99425d177bc5d3 5da13169025bb417a32b53cad64a590b
+LIT3_NA_6_24_0_D AJ031Pa_L4.DB3 1151293440 6c0fba7d3ccda34853290db609b23cc8 5097826bc11b800239606afc89adf2b6 952aac3d3c31de56ecb3c0c12f1cb5af
+Attention_NA_6_24_0_A APN203NA20343P1595a.5_1.0.ATLAS 2097141456 f3894e4126929c1cedc66a8167ae0452 bce01fe6810e471cdfaeb678e7193322 e33865c402b685b29c6690f00088625d
+Attention_NA_6_24_0_B APN203NA20343P1595a.5_1.1.ATLAS 684799712 8f98198208f6ec80018c2aee52c3ec43 04bfdf9a447c03ff374d416104deb991 4588f56f46dc5136fc24e75f1dfd6246
+City_NA_6_24_0 3PN203NA20343H1596a.4_2.ATLAS 950208160 2b0b12fa3110dd9f1135fc3230455b59 fde0145334139c9e45567ccbcd58e4a4 6d0f8efeb23b14d331866af0dc172d8c
+LABEL_NA_6_24_0 LABELdata.DB 2048 e2a09b032b493fb2f7f96098e4f97083 e2a09b032b493fb2f7f96098e4f97083 e2a09b032b493fb2f7f96098e4f97083
+PIT_NA_6_24_0 AJ031a.PIT 11290519 4f6b508ab569fac37ad6fd21f67325cc 4fcb070da1650d1a6985effbe705fe08 678519b542474a16dfaa9927917bc039
+SDB_NA_6_24_0 SP_1884WP_01.DB 11812864 cc8e7b96cbd360bde34c2eb5539d4c3e 15f6594a1fdf8387624f4a2c6eb7b554 9a02bb9a541b126823286c70cf19d587
+SDS_NA_6_24_0 SDS_Data.iso 464660480 6d506a0411000bd0dc586f1cc9411023 ed82c4d66063e03f1b435b9cbaea355e 4c6426ac7ef186464ecbb0d81cbfcb1e
+TMC_NA_6_24_0 kN203NAx01t01.db 10115072 6b0a002406e4bb42ec4f55d6bba9c4bc 5b7bf65cce2f932ce413b7390381cac7 61252a00b269919211d9f5d606efe29d
+XAC_NA_6_24_0_A kN203NAx01_0.db 2141927424 83a4f4a969cfcbc06f6210ec1f5fb1a3 51678de21720af244c54b4ba570fc262 d7ddbc104807591cb1379ae1a3325a60
+XAC_NA_6_24_0_B kN203NAx01_1.db 837376000 6f71af6b3545d8b402c4a6ad9bd51c56 87c5e54b9252d6aa3ea9c3001407ffc0 eea7b3e6ddbdcf0067660c23da324c45
+SUMS
+}
+if [ $HDD = 1 ]; then
+  prog "2/3 Checking the map files"
+  # forgebox 1.1 and newer hash a part of a file; 1.0 and the no-op (no forgebox) don't
+  FBOK=0
+  case $("$FB" md5sum -s 0 -n 0 /dev/null < /dev/null 2>/dev/null) in d41d8cd98f00b204e9800998ecf8427e*) FBOK=1;; esac
+  if [ $FBOK = 0 ]; then
+    rep "map files: not checked (the stick's forgebox cannot hash a part of a file: build the stick again)"
+  else
+    T0=$("$FB" date +%s 2>/dev/null)
+    rep "map files (the map installer's own check: three 100 KB pieces of each file, against the released file):"
+    sums
+    fc_end
+    T1=$("$FB" date +%s 2>/dev/null); DT=""
+    case "$T0:$T1" in [0-9]*:[0-9]*) DT=$((T1 - T0));; esac
+    [ $((FCHK + FINC)) = 0 ] && rep "  (no pack folder of a released map on the drive)"
+    rep "map files: $FCHK checked, $FOK OK, $FDAM damaged, $FUNR not readable; $FINC incomplete${DT:+ (in $DT s)}"
+  fi
+  # the map installer's checkpoint files: a copy it did not finish (it picks it up on the next run)
+  LVMCN=""
+  for g in "$P"/lvm/checkpoints/* "$P"/lvm.checkpoints/*; do
+    [ -f "$g" ] || continue
+    LVMCP=$((LVMCP + 1)); LVMCN="$LVMCN ${g##*/}"
+  done
+  if [ $LVMCP = 0 ]; then rep "map installer checkpoints: none"
+  else rep "map installer checkpoints: $LVMCP, of a copy it did not finish:$LVMCN"; fi
+fi
 rep "map activation: not read. If navigation works today it is active; the web app's Read Stick tab shows its level from a diagnostic or System Info stick."
 
 # --- the 3.43 zoom add-on (gd2map) ---
@@ -506,6 +667,11 @@ elif [ $FAM = 1 ] || { { [ $FAM = 2 ] || [ $FAM = 5 ]; } && [ $EU = 1 ]; }; then
 elif [ $HDD = 0 ]; then
   W="NOT READY: no navigation drive. Units without a hard drive cannot take a map update."
   S="NOT READY: no navigation drive"; F1="This PCM has no navigation drive."
+elif [ $FDAM -gt 0 ]; then
+  FW="files"; AR="do"; [ $FDAM = 1 ] && FW="file" && AR="does"
+  W="DAMAGED MAP FILES: $FDAM map $FW on the drive $AR not match the released files (the report names them). The PCM's map installer stops an install with Error code 1036 (Data error) when a file it has just copied fails this check, and running the same install again may not copy the file again. Please send map_check_report.txt to the project before installing again."
+  [ $LVMCP -gt 0 ] && W="$W The map installer also keeps $LVMCP checkpoint file(s) of a copy it did not finish, so a damaged file may be one it has not finished copying."
+  S="DAMAGED MAP FILES: see the report"; H="DAMAGED MAP FILES"; F1="$FDAM map $FW damaged (error 1036)."; F2="Send the report to the project."
 elif [ $NOMAPS = 1 ]; then
   W="NOT READY: no map is installed. Install $RT first, then the $SET.xx set. ($RS puts Porsche's own map back instead.)"
   S="NOT READY: no map installed"; F1="No map is installed."; F2="Install the terrain discs first."

@@ -78,6 +78,30 @@ def test_a_finished_map_check_stick(tmp_path):
 
 
 @needs_node
+def test_a_map_check_that_found_a_damaged_map_file(tmp_path):
+    report = MAP_REPORT.replace("current map: 6.24 update\n", (
+        "current map: 6.24 update\n"
+        "map files (the map installer's own check: three 100 KB pieces of each file, against the released file):\n"
+        "  LIT3_NA_6_24_0_A/AJ031Pa_L1.DB3: OK\n"
+        "  XAC_NA_6_24_0_A/kN203NAx01_0.db: DAMAGED (it does not match the released file)\n"
+        "    middle piece: MD5 0123456789abcdef0123456789abcdef\n"
+        "  PIT_NA_6_24_0/AJ031a.PIT: NOT READABLE (a read failed)\n"
+        "map files: 3 checked, 1 OK, 1 damaged, 1 not readable; 0 incomplete (in 7 s)\n")).replace(
+        "VERDICT: UP TO DATE: the 6.24 update (4.xx set) is installed.",
+        "VERDICT: DAMAGED MAP FILES: 1 map file on the drive does not match the released files.")
+    out = run(tmp_path, {"pcm-forge-stick.txt": STAMP % "map-check 1.8.0",
+                         "pcm_ran.txt": "PCM-Forge Toolkit: map-check\n[1] Map Update Check: ok\nPCM-Forge Toolkit done\n",
+                         "map_check_report.txt": report})
+    m, = out["S"]["modules"]
+    assert m["report"]["verdict"].startswith("DAMAGED MAP FILES: 1 map file")
+    assert "map files: 3 checked, 1 OK, 1 damaged, 1 not readable; 0 incomplete (in 7 s)" in m["report"]["lines"]
+    assert m["report"]["problems"] == [
+        "XAC_NA_6_24_0_A/kN203NAx01_0.db is damaged: it does not match the released file "
+        "(the PCM\u2019s installer stops on such a file with Error code 1036).",
+        "PIT_NA_6_24_0/AJ031a.PIT could not be read."]
+
+
+@needs_node
 def test_a_stick_pulled_during_system_info(tmp_path):
     out = run(tmp_path, {
         "pcm-forge-stick.txt": STAMP % "flash-backup 1.2.0, sysinfo 3.4.1",

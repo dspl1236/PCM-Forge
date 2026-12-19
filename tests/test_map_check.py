@@ -8,6 +8,7 @@ installed."""
 import hashlib
 import json
 import os
+import random
 import re
 import shutil
 import subprocess
@@ -183,10 +184,16 @@ class Unit:
             # stand-in commands, ahead of the unit's own; in the shell's own path form (no "C:")
             env["MAPCHECK_BIN"] = subprocess.run([SH, "-c", 'cd "$1" && pwd', "x", px(self.bin)],
                                                  capture_output=True, text=True).stdout.strip()
+        if getattr(self, "sums_file", None):
+            env["MAPCHECK_SUMS"] = px(self.sums_file)
+        if getattr(self, "fb", None):
+            env["MAPCHECK_FB"] = subprocess.run([SH, "-c", 'cd "$1" && echo "$(pwd)/$2"', "x", px(self.fb.parent),
+                                                 self.fb.name], capture_output=True, text=True).stdout.strip()
         rep = self.usb / "map_check_report.txt"
         if rep.exists():
             rep.unlink()
-        out = subprocess.run([SH, px(RUN), px(self.usb)], capture_output=True, text=True, timeout=120, env=env)
+        # 300 s: the file check's forgebox stand-in starts Python once per piece, slow on a busy Windows box
+        out = subprocess.run([SH, px(RUN), px(self.usb)], capture_output=True, text=True, timeout=300, env=env)
         assert out.returncode == 0, out.stderr
         text = rep.read_text(encoding="utf-8")
         self.screen = out.stdout.strip().splitlines()[-1]
@@ -448,7 +455,7 @@ def test_status_screen_lines_fit(unit):
     def worst(s):
         for k, v in (("${MAP#Porsche }", "North America 2015"), ("$SW", "4.76 (Arabic release)"),
                      ("$FAM", "4"), ("$SET", "4"), ("$T", "4.76"), ("$V6", "4"), ("$BADU", "12"), ("$BADP", "12"),
-                     ("$PW", "packs"), ("$AR", "are")):
+                     ("$PW", "packs"), ("$AR", "are"), ("$FDAM", "52"), ("$FW", "files")):
             s = s.replace(k, v)
         assert "$" not in s, s
         return len(s)
@@ -881,3 +888,270 @@ def test_nav_mount_unknown_when_df_gives_no_answer(unit):
     standin_commands(unit, df=False)
     text = unit.run()[0]
     assert "nav mount: not known (df gave no answer); the map folder can be read" in text.splitlines()
+
+
+# --- map files: the map installer's own check (three 100 KB pieces of each file)
+
+def _load_make_pack_sums():
+    import importlib.util
+    spec = importlib.util.spec_from_file_location(
+        "make_pack_sums", REPO / "tools" / "map-check" / "make_pack_sums.py")
+    mod = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(mod)
+    return mod
+
+
+MPS = _load_make_pack_sums()
+
+# the forgebox calls map_check.sh makes, off the PCM: md5sum [-s SKIP] [-n BYTES] FILE, date +%s
+FB_STANDIN = r'''
+import hashlib, os, sys, time
+a = sys.argv[1:]
+if a[:1] == ["date"]:
+    print(int(time.time()))
+    sys.exit(0)
+if a[:1] != ["md5sum"]:
+    sys.exit(2)
+a, skip, n = a[1:], 0, None
+if OLD and any(x in ("-s", "-n") for x in a):          # forgebox 1.0 takes no part of a file
+    sys.stderr.write("md5sum: unknown option: s\nusage: md5sum|sha256sum [-c [-q]] [FILE...]\n")
+    sys.exit(2)
+while a and a[0] in ("-s", "-n"):
+    if a[0] == "-s":
+        skip = int(a[1])
+    else:
+        n = int(a[1])
+    a = a[2:]
+path = a[0]
+data = b"" if path in ("/dev/null", "nul") or not os.path.exists(path) and path.endswith("null") else open(path, "rb").read()
+part = data[skip:] if n is None else data[skip:skip + n]
+print(hashlib.md5(part).hexdigest() + "  " + path)
+'''
+
+
+def with_forgebox(unit, old=False):
+    """A forgebox stand-in for the check (old: one that takes no part of a file, as 1.0)."""
+    px = lambda p: Path(p).as_posix()
+    (unit.t / "fb.py").write_text("OLD = %r\n" % old + FB_STANDIN, encoding="utf-8")
+    unit.fb = unit.t / "fb"
+    unit.fb.write_text('#!/bin/sh\nexec "%s" -I -S "%s" "$@"\n' % (px(sys.executable), px(unit.t / "fb.py")),
+                       encoding="utf-8", newline="\n")
+    os.chmod(unit.fb, 0o755)
+
+
+def unit_table(unit):
+    return [tuple(l.split()) for l in unit.packs_file.read_text(encoding="utf-8").splitlines() if l.strip()]
+
+
+def grow(unit, folder, size, seed=0):
+    """Give a pack a data file of SIZE random bytes (more than the 100 KB pieces), the pack table along."""
+    rows = unit_table(unit)
+    datafile = [r for r in rows if r[1] == folder][0][2]
+    (unit.pkgdb / folder / datafile).write_bytes(random.Random(seed).randbytes(size))
+    rows = [(r, d, f, str(size) if d == folder else s, disc) for r, d, f, s, disc in rows]
+    unit.packs_file.write_text("".join(" ".join(r) + "\n" for r in rows), encoding="utf-8", newline="\n")
+    return datafile
+
+
+def write_sums(unit):
+    """MAPCHECK_SUMS as make_pack_sums.py makes it from the released files, which here are the
+    files the stand-in unit holds now (a test damages them afterwards), or zero bytes."""
+    groups = {}
+    for r, d, f, s, disc in unit_table(unit):
+        p = unit.pkgdb / d / f
+        data = p.read_bytes() if p.is_file() and p.stat().st_size == int(s) else bytes(int(s))
+        line = " ".join([d, f, s] + MPS.pieces(lambda off, n, b=data: b[off:off + n], len(data)))
+        group = groups.setdefault(d, [])
+        if line not in group:
+            group.append(line)
+    unit.sums_file = unit.t / "sums.txt"
+    unit.sums_file.write_text("".join(l + "\n" for g in groups.values() for l in g), encoding="utf-8",
+                              newline="\n")
+
+
+def file_section(text):
+    return text.split("map files (the map installer's own check", 1)[1].split("\nmap files: ", 1)[0] + "\n"
+
+
+@needs_shell
+def test_map_files_of_an_installed_update_are_checked_like_the_installer_does(unit):
+    unit.v6("4")
+    unit.software(SW476)
+    grow(unit, "LIT3_NA_6_24_0_A", 300001, seed=1)     # odd size: the middle piece starts at size // 2
+    grow(unit, "GDB_NA_6_24_0", 250000, seed=2)
+    write_sums(unit)
+    with_forgebox(unit)
+    before = unit.snapshot()
+    text, verdict = unit.run()
+    assert verdict == "UP TO DATE: the 6.24 update (4.xx set) is installed."
+    assert unit.snapshot() == before
+    sec = file_section(text)
+    n = 0
+    for r, d, f, s, disc in unit_table(unit):
+        if r in ("U4", "SH", "T", "SAT"):
+            assert "  %s/%s: OK\n" % (d, f) in sec
+            n += 1
+    m = re.search(r"\nmap files: (\d+) checked, (\d+) OK, 0 damaged, 0 not readable; 0 incomplete \(in \d+ s\)\n", text)
+    assert m and m.group(1) == m.group(2) == str(n) == "25", text
+    assert "map installer checkpoints: none\n" in text
+    assert "_4_4_1" not in sec                         # the 2012 map is gone: its folders are not there
+
+
+@needs_shell
+def test_a_damaged_file_is_named_with_the_piece_that_differs(unit):
+    unit.v6("4")
+    unit.software(SW476)
+    f = grow(unit, "LIT3_NA_6_24_0_A", 300001, seed=1)
+    write_sums(unit)
+    with_forgebox(unit)
+    p = unit.pkgdb / "LIT3_NA_6_24_0_A" / f
+    data = bytearray(p.read_bytes())
+    data[150000 + 10] ^= 1                              # in the middle piece (from 300001 // 2)
+    data[300001 - 102401:300001 - 1] = bytes(102400)    # the end piece, never written
+    p.write_bytes(bytes(data))
+    text, verdict = unit.run()
+    mid = hashlib.md5(bytes(data[150000:150000 + 102400])).hexdigest()
+    assert ("  LIT3_NA_6_24_0_A/%s: DAMAGED (it does not match the released file)\n"
+            "    middle piece: MD5 %s\n"
+            "    end piece: MD5 4c6426ac7ef186464ecbb0d81cbfcb1e, all zero bytes\n" % (f, mid)) in text
+    assert "  LIT3_NA_6_24_0_A: OK\n" in text           # its size is right: the pack check passes it
+    assert re.search(r"\nmap files: \d+ checked, \d+ OK, 1 damaged, 0 not readable; 0 incomplete", text)
+    assert verdict.startswith("DAMAGED MAP FILES: 1 map file on the drive does not match the released files "
+                              "(the report names them). The PCM's map installer stops an install with Error code "
+                              "1036 (Data error)")
+    assert verdict.endswith("Please send map_check_report.txt to the project before installing again.")
+    assert unit.screen == "DAMAGED MAP FILES: see the report"
+    assert unit.result == ["notready", "DAMAGED MAP FILES", "1 map file damaged (error 1036).",
+                           "Send the report to the project.", "Details: map_check_report.txt"]
+    # a second one, under 100 KB: the installer hashes it whole
+    small = [r for r in unit_table(unit) if r[1] == "TMC_NA_6_24_0"][0]
+    sp = unit.pkgdb / small[1] / small[2]
+    sp.write_bytes(b"\1" * int(small[3]))
+    text, verdict = unit.run()
+    assert ("  TMC_NA_6_24_0/%s: DAMAGED (it does not match the released file)\n    whole file: MD5 %s\n"
+            % (small[2], hashlib.md5(sp.read_bytes()).hexdigest())) in text
+    assert verdict.startswith("DAMAGED MAP FILES: 2 map files on the drive do not match the released files")
+    assert unit.result[2] == "2 map files damaged (error 1036)."
+
+
+@needs_shell
+def test_an_install_stopped_by_1036_is_checked_without_its_packages(unit):
+    """As on a 4.76 after Error code 1036: the update's packs are on the drive, but none of its
+    packages is registered, and Porsche's map went with the same-type packages ('Loading map')."""
+    unit.v6("4")
+    unit.software(SW476)
+    f = grow(unit, "XAC_NA_6_24_0_A", 220000, seed=3)
+    write_sums(unit)
+    with_forgebox(unit)
+    for pkg in unit.pkgdb.glob("PCM31_NA_*.pkg"):
+        pkg.unlink()
+    p = unit.pkgdb / "XAC_NA_6_24_0_A" / f
+    data = bytearray(p.read_bytes())
+    data[5] ^= 0xff
+    p.write_bytes(bytes(data))
+    text, verdict = unit.run()
+    assert "(no North America or Europe map package)" in text
+    assert "  XAC_NA_6_24_0_A/%s: DAMAGED (it does not match the released file)\n    start piece: MD5 " % f in text
+    assert "  LIT3_NA_6_24_0_B/" in file_section(text)   # every pack folder there is checked
+    assert verdict.startswith("DAMAGED MAP FILES: 1 map file")   # not "no map is installed"
+
+
+@needs_shell
+def test_marker_files_and_checkpoints_are_listed(unit):
+    unit.v6("4")
+    unit.software(SW476)
+    write_sums(unit)
+    with_forgebox(unit)
+    city = [r for r in unit_table(unit) if r[1] == "City_NA_6_24_0"][0]
+    (unit.pkgdb / city[1] / "lvm.unclean").write_text("x\n", encoding="utf-8")
+    cps = unit.hbp / "lvm" / "checkpoints"
+    cps.mkdir(parents=True)
+    (cps / "hash_0x1A.checkpoint").write_bytes(b"x")
+    text, verdict = unit.run()
+    assert "  City_NA_6_24_0/%s: OK\n    also in the folder: lvm.unclean\n" % city[2] in text
+    assert "map installer checkpoints: 1, of a copy it did not finish: hash_0x1A.checkpoint\n" in text
+    assert verdict == "UP TO DATE: the 6.24 update (4.xx set) is installed."   # they alone change nothing
+    (unit.pkgdb / city[1] / city[2]).write_bytes(b"\1" * int(city[3]))
+    verdict = unit.run()[1]
+    assert verdict.startswith("DAMAGED MAP FILES: 1 map file")
+    assert verdict.endswith("The map installer also keeps 1 checkpoint file(s) of a copy it did not finish, "
+                            "so a damaged file may be one it has not finished copying.")
+
+
+@needs_shell
+def test_a_pack_file_of_another_size_or_missing_is_incomplete_in_the_file_check(unit):
+    unit.v6("3")
+    write_sums(unit)
+    with_forgebox(unit)
+    row = [r for r in unit_table(unit) if r[0] == "SH" and r[1] == "XAC_NA_6_24_0_A"][0]
+    (unit.pkgdb / row[1] / row[2]).write_bytes(b"\0" * 10)
+    text = unit.run()[0]
+    assert "  XAC_NA_6_24_0_A/%s: INCOMPLETE (10 bytes, not the size of a released file)\n" % row[2] in text
+    assert re.search(r"\nmap files: \d+ checked, \d+ OK, 0 damaged, 0 not readable; 1 incomplete", text)
+    (unit.pkgdb / row[1] / row[2]).unlink()
+    assert "  XAC_NA_6_24_0_A/%s: INCOMPLETE (not there)\n" % row[2] in unit.run()[0]
+
+
+@needs_shell
+@pytest.mark.parametrize("fb", ["none", "old"])
+def test_without_forgebox_1_1_the_file_check_is_skipped(unit, fb):
+    unit.v6("4")
+    unit.software(SW476)
+    write_sums(unit)
+    if fb == "old":
+        with_forgebox(unit, old=True)
+    text, verdict = unit.run()
+    assert ("map files: not checked (the stick's forgebox cannot hash a part of a file: build the stick again)\n"
+            in text)
+    assert "map files (" not in text
+    assert verdict == "UP TO DATE: the 6.24 update (4.xx set) is installed."
+
+
+def real_sums_table():
+    """The sums table embedded in map_check.sh: [(folder, datafile, size, start, middle, end)]."""
+    text = RUN.read_text(encoding="utf-8")
+    body = text.split("<<'SUMS'\n", 1)[1].split("\nSUMS\n", 1)[0]
+    return [tuple(line.split()) for line in body.splitlines()]
+
+
+def test_sums_table_covers_every_released_pack_file():
+    """Made by tools/map-check/make_pack_sums.py from the released discs (the 6.24 sets, the 2012
+    and 2015 restore sets, the terrain and satellite discs); the Europe sets are not released."""
+    rows = real_sums_table()
+    assert all(len(r) == 6 for r in rows) and len(rows) == 52
+    released = {(d, f, s) for r, d, f, s, disc in real_pack_table()
+                if r in ("N311", "N314", "T", "SAT", "U3", "U3G", "U4", "SH")}
+    assert {r[:3] for r in rows} == released
+    for d, f, s, a, b, c in rows:
+        assert all(re.fullmatch(r"[0-9a-f]{32}", h) for h in (a, b, c)), d
+        if int(s) <= 102400:
+            assert a == b == c, d                       # hashed whole
+    # the lines of one folder together: the check reads the table once
+    order = [r[0] for r in rows]
+    starts = [d for i, d in enumerate(order) if i == 0 or order[i - 1] != d]
+    assert len(starts) == len(set(starts))
+    assert [r[2] for r in rows if r[0] == "GDB_NA_6_24_0"] == ["2133257978", "2147358156"]
+    # the 6.24 set's own pack definitions hold these pieces (check=qa,100,... of TMC and LABEL)
+    assert ("TMC_NA_6_24_0", "kN203NAx01t01.db", "10115072", "6b0a002406e4bb42ec4f55d6bba9c4bc",
+            "5b7bf65cce2f932ce413b7390381cac7", "61252a00b269919211d9f5d606efe29d") in rows
+    assert ("LABEL_NA_6_24_0", "LABELdata.DB", "2048") + ("e2a09b032b493fb2f7f96098e4f97083",) * 3 in rows
+
+
+def test_make_pack_sums_takes_the_installers_pieces(tmp_path, capsys):
+    big = random.Random(5).randbytes(300001)
+    small = random.Random(6).randbytes(2048)
+    reader = lambda b: (lambda off, n: b[off:off + n])
+    assert MPS.pieces(reader(small), len(small)) == [hashlib.md5(small).hexdigest()] * 3
+    assert MPS.pieces(reader(big), len(big)) == [hashlib.md5(big[o:o + 102400]).hexdigest()
+                                                 for o in (0, 150000, 300001 - 102401)]
+    assert MPS.piece_offsets(102400) == [(0, 102400)] * 3
+    assert MPS.piece_offsets(102401) == [(0, 102400), (51200, 102400), (0, 102400)]
+    # a folder that holds pkgdb/ (a stick, a nav partition)
+    d = tmp_path / "pkgdb" / "LABEL_NA_6_24_0"
+    d.mkdir(parents=True)
+    (d / "LABELdata.DB").write_bytes(small)
+    assert MPS.main(["make_pack_sums.py", str(tmp_path)]) == 0
+    out, err = capsys.readouterr()
+    h = hashlib.md5(small).hexdigest()
+    assert out == "LABEL_NA_6_24_0 LABELdata.DB 2048 %s %s %s\n" % (h, h, h)
+    assert "not found: U4 LIT3_NA_6_24_0_A/AJ031Pa_L1.DB3 2146977792\n" in err

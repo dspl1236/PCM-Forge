@@ -56,6 +56,7 @@ Source, build scripts, and engineering-definition files behind the matching
 - **`bt-aux-fix/`** — the retired BT/AUX boot fix: `bt_hook_uninstall.sh` reverts an earlier persistent install
 - **`ioc-probe/`** — BAP/CAN channel-scan scripts + IOC engineering defs
 - **`sysinfo/`** — system-info dump scripts
+- **`map-check/`** — `make_pack_sums.py`: the Map Update Check's sums table (three 100 KB pieces of every released map file, the PCM map installer's own check) from the released discs (`.iso`) or a folder that holds `pkgdb/`
 - **`bench-dongle/`** — the bench-harness dongle firmware (`.ino`)
 
 ## Standalone probes & patchers
