@@ -34,3 +34,12 @@ still shows how far it got.
   interfaces and their versions, which no devctl can list.
 - The Bluetooth bring-up chain (serfpga, phone-db gate, scp_pss, address-book size, boot hook
   and trace profiles): what decides whether the unit can pick Bluetooth at start-up at all.
+- The drive's health (section 22), twice:
+  - the PCM's own `readsmart`, which reads only the factory hard drives it knows;
+  - forgebox `smart` (3.5.0 and newer), which reads any drive, a replacement SSD too: its model,
+    SSD or hard drive, the transfer mode in use, whether it is a SATA drive on an IDE adapter,
+    its own health verdict, every SMART attribute (reallocated and pending sectors, interface
+    CRC errors, unexpected power losses, temperature and so on) and the drive's own error and
+    self-test logs: the last errors it recorded, each with the command and sector it failed on.
+    It only reads. The raw sectors go to `sysinfo_dump/` as `smart_*.bin` with the serial number
+    blanked; `forgebox smart -f DIR` reads them again on a computer.

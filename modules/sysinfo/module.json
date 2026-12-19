@@ -1,10 +1,11 @@
 {
     "name": "sysinfo",
-    "version": "3.4.4",
+    "version": "3.5.0",
     "description": "A full diagnostic report of the PCM, for troubleshooting. Takes several minutes.",
     "for": "PCM 3.1",
     "details": {
         "Changes": "Nothing: it only reads.",
+        "Drive health": "Any drive, a replacement SSD too: its health verdict, every SMART attribute, and its own error and self-test logs (forgebox smart).",
         "On the stick": "Logs, storage, sound profile, activations, software history and a full /HBpersistence backup. It holds your VIN, so don't post it.",
         "Tip": "Wait for DONE on the screen. For a quick VIN and activation check, use the USB Stick tab's Diagnostic mode."
     },

@@ -25,7 +25,7 @@
  * Host test:  gcc -DFB_HOST -O2 forgebox.c -o forgebox_host
  *             (tests/test_forgebox.py builds and runs it)
  */
-#define FB_VERSION "1.1"
+#define FB_VERSION "1.2"
 
 #ifdef FB_HOST                  /* Linux, for the tests */
 #define _DEFAULT_SOURCE
@@ -2120,6 +2120,424 @@ bad:
     return usage("reboot [-t] [-n] [-u PATH] [-d SECONDS] [-w SECONDS]   (-w 1 to 15, default 10)");
 }
 
+/* smart [-d DEVICE | -f DIR] [-o DIR]: the drive's own health record (SMART), on
+   any drive. The PCM's readsmart reads only the factory hard drives it knows; this
+   asks any drive, a replacement SSD too, the standard ATA questions the same way
+   readsmart does: through the disk driver's SCSI pass-through (QNX
+   DCMD_CAM_PASS_THRU), one ATA PASS-THROUGH (16) command each. It only reads:
+   IDENTIFY DEVICE, SMART RETURN STATUS, SMART READ DATA and THRESHOLDS, and the
+   error and self-test logs (SMART READ LOG 01h, 06h). It never prints the serial
+   number. -o DIR keeps the raw sectors for a closer look on a computer, as
+   smart_*.bin (serial number and world wide name blanked); -f DIR reads them
+   instead of a drive (with -o, it keeps a blanked copy of them). */
+#define SM_DCMD_CAM_PASS_THRU 0xc0340c07u   /* __DIOTF(_DCMD_CAM, 7, struct cam_pass_thru) */
+#define SM_HDR 52                           /* sizeof (struct cam_pass_thru), QNX 6.3.2 */
+#define SM_SENSE 22                         /* sense: 8-byte header + the ATA status descriptor */
+
+typedef struct { void *base; unsigned len; } sm_iov_t;     /* QNX iov_t */
+#ifndef FB_HOST
+extern int devctlv(int, int, int, int, const sm_iov_t *, const sm_iov_t *, int *);
+#endif
+
+#ifndef FB_HOST
+static void sm_put32(unsigned char *p, unsigned v)
+{
+    p[0] = (unsigned char)v; p[1] = (unsigned char)(v >> 8);
+    p[2] = (unsigned char)(v >> 16); p[3] = (unsigned char)(v >> 24);
+}
+#endif
+static unsigned sm_w(const unsigned char *s, int w) { return s[2 * w] | (unsigned)s[2 * w + 1] << 8; }
+
+/* One ATA command. With len, the drive sends len bytes (PIO data in); without,
+   it sends none and the 22-byte sense gets its registers (CK_COND). The header
+   is QNX's struct cam_pass_thru: cam_flags +0, cam_status +7, cam_timeout +16,
+   cam_sense_len +20, cam_cdb_len +21, cam_sense_ptr +24, cam_data_ptr +28,
+   cam_dxfer_len +32, cam_cdb +36; the pointers are offsets into the message. */
+static int sm_ata(int fd, int cmd, int feat, int count, int lba_lo,
+                  unsigned char *buf, unsigned len, unsigned char *sense)
+{
+#ifdef FB_HOST
+    (void)fd; (void)cmd; (void)feat; (void)count; (void)lba_lo; (void)buf; (void)len; (void)sense;
+    return -1;
+#else
+    unsigned char h[SM_HDR];
+    sm_iov_t iov[2];
+    int i, rc;
+    for (i = 0; i < SM_HDR; i++) h[i] = 0;
+    if (len) {
+        h[0] = 0x40;                                /* CAM_DIR_IN */
+        sm_put32(h + 28, SM_HDR);
+        sm_put32(h + 32, len);
+    } else {
+        h[0] = 0xC0;                                /* CAM_DIR_NONE */
+        sm_put32(h + 16, 3);                        /* seconds, as readsmart */
+        h[20] = SM_SENSE;
+        sm_put32(h + 24, SM_HDR);
+    }
+    h[21] = 16;                                     /* the CDB: ATA PASS-THROUGH (16) */
+    h[36] = 0x85;
+    h[37] = len ? 0x08 : 0x06;                      /* PIO data in / non-data */
+    h[38] = len ? 0x09 : 0x20;                      /* from the drive / return the registers */
+    h[40] = (unsigned char)feat;
+    h[42] = (unsigned char)count;
+    h[44] = (unsigned char)lba_lo;
+    if (cmd == 0xB0) { h[46] = 0x4F; h[48] = 0xC2; }    /* SMART's own signature */
+    h[50] = (unsigned char)cmd;
+    iov[0].base = h; iov[0].len = SM_HDR;
+    iov[1].base = len ? (void *)buf : (void *)sense;
+    iov[1].len = len ? len : SM_SENSE;
+    rc = devctlv(fd, (int)SM_DCMD_CAM_PASS_THRU, 2, 2, iov, iov, 0);
+    if (rc != 0) return rc;
+    if (len && (h[7] & 0x3f) != 1) return -1;       /* cam_status is not CAM_REQ_CMP */
+    return 0;
+#endif
+}
+
+/* the drive's registers out of the sense: mid and high LBA bytes (the health signature) */
+static int sm_regs(const unsigned char *s, int *mid, int *high)
+{
+    int i;
+    if ((s[0] & 0x7f) == 0x72) {                    /* descriptor format: find the ATA status return */
+        for (i = 8; i + 14 <= SM_SENSE; i += 2 + s[i + 1])
+            if (s[i] == 0x09) { *mid = s[i + 9]; *high = s[i + 11]; return 0; }
+    } else if ((s[0] & 0x7f) == 0x70 || (s[0] & 0x7f) == 0x71) {   /* fixed format (SAT) */
+        *mid = s[10]; *high = s[9];
+        return 0;
+    }
+    return -1;
+}
+
+static const struct { unsigned char id; const char *name; } sm_names[] = {
+    {1, "Read error rate"}, {2, "Throughput performance"}, {3, "Spin-up time"},
+    {4, "Start/stop count"}, {5, "Reallocated sectors"}, {7, "Seek error rate"},
+    {8, "Seek time performance"}, {9, "Power-on hours"}, {10, "Spin retries"},
+    {11, "Calibration retries"}, {12, "Power cycles"}, {13, "Soft read error rate"},
+    {160, "Uncorrectable sectors (SSD)"}, {161, "Valid spare blocks"}, {163, "Initial bad blocks"},
+    {164, "Total erase count"}, {165, "Maximum erase count"}, {166, "Minimum erase count"},
+    {167, "Average erase count"}, {168, "Rated erase count / SATA PHY errors"},
+    {169, "Remaining life (%)"}, {170, "Reserved space left"}, {171, "Program fails"},
+    {172, "Erase fails"}, {173, "Wear levelling count"}, {174, "Unexpected power losses"},
+    {175, "Power loss protection fails"}, {176, "Erase fails (chip)"},
+    {177, "Wear range / wear levelling"}, {178, "Used reserve blocks (chip)"},
+    {179, "Used reserve blocks"}, {180, "Unused reserve blocks"}, {181, "Program fails (total)"},
+    {182, "Erase fails (total)"}, {183, "SATA speed drops / runtime bad blocks"},
+    {184, "End-to-end errors"}, {187, "Uncorrectable errors reported"},
+    {188, "Command timeouts"}, {189, "High fly writes"}, {190, "Airflow temperature"},
+    {191, "Shock errors"}, {192, "Power-off retracts / unsafe shutdowns"},
+    {193, "Load cycles"}, {194, "Temperature"}, {195, "ECC corrections"},
+    {196, "Reallocation events"}, {197, "Pending sectors"}, {198, "Offline uncorrectable"},
+    {199, "Interface CRC errors"}, {200, "Write error rate"}, {201, "Soft read errors"},
+    {202, "Address mark errors / life used (%)"}, {206, "Flying height"},
+    {220, "Disk shift"}, {222, "Loaded hours"}, {223, "Load retries"}, {224, "Load friction"},
+    {225, "Load cycles / host writes"}, {226, "Load-in time"},
+    {230, "Head amplitude / life curve"}, {231, "Life left / temperature"},
+    {232, "Endurance left / reserve left"}, {233, "Media wear / power-on hours"},
+    {234, "Erase count / throttling"}, {235, "Good blocks / power fail backup"},
+    {240, "Head flying hours / transfer errors"}, {241, "Total sectors written"},
+    {242, "Total sectors read"}, {246, "Host sectors written"}, {247, "Host program pages"},
+    {248, "FTL program pages"}, {249, "NAND writes (GiB)"}, {250, "Read error retries"},
+    {254, "Free fall events"},
+};
+
+static const char *sm_name(int id)
+{
+    unsigned i;
+    for (i = 0; i < sizeof sm_names / sizeof sm_names[0]; i++)
+        if (sm_names[i].id == id) return sm_names[i].name;
+    return "(vendor specific)";
+}
+
+static const struct { unsigned char op; const char *name; } sm_cmds[] = {
+    {0x20, "READ SECTORS"}, {0x24, "READ SECTORS EXT"}, {0x25, "READ DMA EXT"},
+    {0x29, "READ MULTIPLE EXT"}, {0x30, "WRITE SECTORS"}, {0x34, "WRITE SECTORS EXT"},
+    {0x35, "WRITE DMA EXT"}, {0x39, "WRITE MULTIPLE EXT"}, {0x40, "READ VERIFY"},
+    {0x60, "READ FPDMA QUEUED"}, {0x61, "WRITE FPDMA QUEUED"}, {0xB0, "SMART"},
+    {0xC4, "READ MULTIPLE"}, {0xC5, "WRITE MULTIPLE"}, {0xC8, "READ DMA"}, {0xCA, "WRITE DMA"},
+    {0xE0, "STANDBY IMMEDIATE"}, {0xE1, "IDLE IMMEDIATE"}, {0xE7, "FLUSH CACHE"},
+    {0xEA, "FLUSH CACHE EXT"}, {0xEC, "IDENTIFY DEVICE"}, {0xEF, "SET FEATURES"},
+};
+
+static void sm_hex2(int v)
+{
+    static const char hx[] = "0123456789abcdef";
+    oputc(hx[(v >> 4) & 15]); oputc(hx[v & 15]);
+}
+
+/* an ATA string (two characters a word, high byte first), trimmed */
+static void sm_str(const unsigned char *id, int w0, int words)
+{
+    char b[96];
+    int i, n = 0;
+    for (i = w0; i < w0 + words; i++) { b[n++] = (char)id[2 * i + 1]; b[n++] = (char)id[2 * i]; }
+    while (n > 0 && (b[n - 1] == ' ' || b[n - 1] == 0)) n--;
+    for (i = 0; i < n && (b[i] == ' ' || b[i] == 0); i++)
+        ;
+    owrite(b + i, n - i);
+}
+
+static int sm_load(const char *dir, const char *name, unsigned char *buf, int len)
+{
+    char p[512];
+    long n = fb_strlen(dir), k = fb_strlen(name), got = 0, r;
+    int fd;
+    if (n + k + 2 > (long)sizeof p) return -1;
+    fb_memcpy(p, dir, n); p[n] = '/'; fb_memcpy(p + n + 1, name, k + 1);
+    if ((fd = open(p, O_RDONLY)) < 0) return -1;
+    while (got < len && (r = read(fd, buf + got, (unsigned)(len - got))) > 0) got += r;
+    close(fd);
+    return got == len ? 0 : -1;
+}
+
+static void sm_save(const char *dir, const char *name, const unsigned char *buf, int len)
+{
+    char p[512];
+    long n = fb_strlen(dir), k = fb_strlen(name);
+    int fd;
+    if (n + k + 2 > (long)sizeof p) return;
+    fb_memcpy(p, dir, n); p[n] = '/'; fb_memcpy(p + n + 1, name, k + 1);
+    if ((fd = open(p, O_WRONLY | O_CREAT | O_TRUNC, 0666)) < 0) { complain(p, FB_ERRNO); return; }
+    wr_all(fd, (const char *)buf, len);
+    close(fd);
+}
+
+/* the IDENTIFY sector without what names this one drive: the serial number,
+   the world wide name and the media serial number; its checksum made good again */
+static void sm_blank(unsigned char *id)
+{
+    int i, sum = 0;
+    for (i = 20; i < 40; i++) id[i] = ' ';                 /* words 10-19 */
+    for (i = 216; i < 224; i++) id[i] = 0;                 /* words 108-111 */
+    for (i = 352; i < 412; i++) id[i] = ' ';               /* words 176-205 */
+    if (id[510] == 0xA5) {
+        for (i = 0; i < 511; i++) sum += id[i];
+        id[511] = (unsigned char)(-sum);
+    }
+}
+
+static unsigned long long sm_raw(const unsigned char *a)
+{
+    unsigned long long v = 0;
+    int i;
+    for (i = 5; i >= 0; i--) v = v << 8 | a[i];
+    return v;
+}
+
+static int ap_smart(int argc, char **argv)
+{
+    const char *dev = "/dev/hd0", *odir = 0, *fdir = 0;
+    static unsigned char id[512], sd[512], th[512], el[512], tl[512];
+    unsigned char sense[SM_SENSE];
+    int c, fd = -1, has_id, has_sd, has_th, has_el, has_tl, has_st, i, j;
+    opt_reset();
+    while ((c = fb_getopt(argc, argv, "d:o:f:")) != 0) {
+        if (c == '?') goto bad;
+        if (c == 'd') dev = g_optarg;
+        else if (c == 'o') odir = g_optarg;
+        else if (c == 'f') fdir = g_optarg;
+    }
+    if (g_optind != argc) goto bad;
+    for (i = 0; i < SM_SENSE; i++) sense[i] = 0;
+
+    if (fdir) {
+        has_id = sm_load(fdir, "smart_identify.bin", id, 512) == 0;
+        has_st = sm_load(fdir, "smart_status.bin", sense, SM_SENSE) == 0;
+        has_sd = sm_load(fdir, "smart_data.bin", sd, 512) == 0;
+        has_th = sm_load(fdir, "smart_thresholds.bin", th, 512) == 0;
+        has_el = sm_load(fdir, "smart_log01.bin", el, 512) == 0;
+        has_tl = sm_load(fdir, "smart_log06.bin", tl, 512) == 0;
+        dev = fdir;
+    } else {
+        if ((fd = open(dev, O_RDONLY)) < 0) { complain(dev, FB_ERRNO); return 1; }
+        has_id = sm_ata(fd, 0xEC, 0, 0, 0, id, 512, 0) == 0;
+        has_st = sm_ata(fd, 0xB0, 0xDA, 0, 0, 0, 0, sense) == 0;
+        has_sd = sm_ata(fd, 0xB0, 0xD0, 0, 0, sd, 512, 0) == 0;
+        has_th = sm_ata(fd, 0xB0, 0xD1, 0, 0, th, 512, 0) == 0;
+        has_el = sm_ata(fd, 0xB0, 0xD5, 1, 0x01, el, 512, 0) == 0;
+        has_tl = sm_ata(fd, 0xB0, 0xD5, 1, 0x06, tl, 512, 0) == 0;
+        close(fd);
+    }
+    oputs("smart: "); oputs(dev); oputc('\n');
+    if (!has_id) {
+        oputs("drive: no answer to IDENTIFY DEVICE (");
+        oputs(fdir ? "no smart_identify.bin" : "this build asks drives on the PCM only, or the driver has no pass-through");
+        oputs(")\n");
+        return 1;
+    }
+
+    /* --- the drive */
+    {
+        unsigned w53 = sm_w(id, 53), w76 = sm_w(id, 76), w82 = sm_w(id, 82), w83 = sm_w(id, 83);
+        unsigned w84 = sm_w(id, 84), w85 = sm_w(id, 85), w88 = sm_w(id, 88), w106 = sm_w(id, 106);
+        unsigned w217 = sm_w(id, 217);
+        unsigned long long sectors, ssize = 512;
+        oputs("drive: "); sm_str(id, 27, 20); oputs(", firmware "); sm_str(id, 23, 4); oputc('\n');
+        if (w83 & 0x0400)
+            sectors = (unsigned long long)sm_w(id, 100) | (unsigned long long)sm_w(id, 101) << 16 |
+                      (unsigned long long)sm_w(id, 102) << 32 | (unsigned long long)sm_w(id, 103) << 48;
+        else
+            sectors = sm_w(id, 60) | (unsigned long long)sm_w(id, 61) << 16;
+        if ((w106 & 0xC000) == 0x4000 && (w106 & 0x1000))
+            ssize = 2ULL * (sm_w(id, 117) | (unsigned long long)sm_w(id, 118) << 16);
+        oputs("capacity: "); oput_ll((long long)(sectors * ssize / 1000000000ULL)); oputs(" GB (");
+        oput_ll((long long)sectors); oputs(" sectors of "); oput_ll((long long)ssize); oputs(" bytes)\n");
+        oputs("type: ");
+        if (w217 == 1) oputs("SSD (no spinning disk)");
+        else if (w217 >= 0x0401 && w217 <= 0xFFFE) { oputs("hard drive, "); oput_ll(w217); oputs(" rpm"); }
+        else oputs("not reported (hard drives older than about 2008 don't say)");
+        oputc('\n');
+        oputs("interface: ");
+        if (w76 != 0 && w76 != 0xFFFF)
+            oputs("SATA (on the PCM's IDE port that means an IDE-to-SATA adapter)");
+        else oputs("parallel ATA (IDE)");
+        oputc('\n');
+        {   /* the mode the PCM's driver set: UDMA (word 88), else multiword DMA (word 63), else PIO */
+            unsigned w63 = sm_w(id, 63);
+            int sel = -1, top = -1, mw = -1;
+            if (w53 & 4)
+                for (i = 0; i < 7; i++) {
+                    if (w88 & (1u << i)) top = i;
+                    if (w88 & (0x100u << i)) sel = i;
+                }
+            for (i = 0; i < 3; i++) if (w63 & (0x100u << i)) mw = i;
+            oputs("transfer mode: ");
+            if (sel >= 0) { oputs("UDMA "); oput_ll(sel); }
+            else if (mw >= 0) { oputs("multiword DMA "); oput_ll(mw); }
+            else oputs("PIO (no DMA)");
+            oputs(" in use");
+            if (top >= 0) { oputs(" (the drive can do up to UDMA "); oput_ll(top); oputc(')'); }
+            oputc('\n');
+        }
+        oputs("SMART: ");
+        if (!(w82 & 1)) oputs("not supported by this drive");
+        else if (!(w85 & 1)) oputs("supported, but switched off on this drive");
+        else oputs("supported and on");
+        if (w84 & 1) oputs("; it keeps an error log");
+        if (w84 & 2) oputs("; it can test itself");
+        oputc('\n');
+    }
+
+    /* --- the drive's own verdict */
+    {
+        int mid, high;
+        oputs("health: ");
+        if (!has_st || sm_regs(sense, &mid, &high) < 0) {
+            oputs("no answer");
+            if (has_st) { oputs(" (sense"); for (i = 0; i < SM_SENSE; i++) { oputc(' '); sm_hex2(sense[i]); } oputc(')'); }
+        } else if (mid == 0x4F && high == 0xC2) oputs("PASSED (the drive's own verdict)");
+        else if (mid == 0xF4 && high == 0x2C) oputs("FAILING: the drive says an attribute is past its threshold");
+        else { oputs("no verdict (registers "); sm_hex2(mid); oputc(' '); sm_hex2(high); oputc(')'); }
+        oputc('\n');
+    }
+
+    /* --- the attributes: number, name, value, worst, threshold, raw */
+    if (has_sd) {
+        oputs("attributes (number, name, value / worst / threshold, raw):\n");
+        for (i = 0; i < 30; i++) {
+            const unsigned char *a = sd + 2 + 12 * i;
+            int thr = -1;
+            if (!a[0]) continue;
+            if (has_th)
+                for (j = 0; j < 30; j++)
+                    if (th[2 + 12 * j] == a[0]) thr = th[3 + 12 * j];
+            oput_pad(a[0], 5); oputc(' ');
+            {
+                const char *nm = sm_name(a[0]);
+                long n = fb_strlen(nm);
+                oputs(nm); oputc(' ');
+                for (j = (int)n; j < 38; j++) oputc('.');
+            }
+            oput_pad(a[3], 4); oput_pad(a[4], 4);
+            if (thr >= 0) oput_pad(thr, 4); else oputs("   -");
+            oputs("  ");
+            if (a[0] == 194 || a[0] == 190) {        /* three 16-bit words: now, lowest, highest */
+                int now = (short)(a[5] | a[6] << 8), lo = (short)(a[7] | a[8] << 8), hi = (short)(a[9] | a[10] << 8);
+                oput_ll(now); oputs(" C now");
+                if ((lo || hi) && lo > -100 && lo < 150 && hi > -100 && hi < 150 && lo <= hi) {
+                    oputs(", lowest "); oput_ll(lo); oputs(" C, highest "); oput_ll(hi); oputs(" C");
+                }
+            } else oput_ll((long long)sm_raw(a + 5));
+            if (thr > 0 && a[3] <= thr) oputs("  AT OR BELOW THRESHOLD");
+            oputc('\n');
+        }
+    } else oputs("attributes: no answer to SMART READ DATA\n");
+
+    /* --- the error log: the last errors, the command each was on */
+    if (has_el) {
+        int idx = el[1], total = el[452] | el[453] << 8;
+        oputs("error log: ");
+        if (!idx || !total) oputs("no errors recorded\n");
+        else {
+            oputs("the drive counted "); oput_ll(total); oputs(" error(s) since it was made; the last ones:\n");
+            for (i = 0; i < 5 && i < total; i++) {
+                int e = 1 + (idx - 1 - i + 10) % 5;          /* most recent first */
+                const unsigned char *s = el + 2 + 90 * (e - 1), *d = s + 60, *cmd = 0;
+                unsigned long ts = 0;
+                long lba = (long)(d[6] & 0x0F) << 24 | (long)d[5] << 16 | (long)d[4] << 8 | d[3];
+                for (j = 0; j < 5; j++) {                     /* the command it failed on: the latest */
+                    const unsigned char *k = s + 12 * j;
+                    unsigned long t = k[8] | (unsigned long)k[9] << 8 | (unsigned long)k[10] << 16 | (unsigned long)k[11] << 24;
+                    int empty = 1, m;
+                    for (m = 0; m < 12; m++) if (k[m]) empty = 0;
+                    if (!empty && (!cmd || t >= ts)) { cmd = k; ts = t; }
+                }
+                oputs("  at power-on hour "); oput_ll(d[28] | d[29] << 8); oputs(": ");
+                if (cmd) {
+                    unsigned m;
+                    const char *nm = 0;
+                    for (m = 0; m < sizeof sm_cmds / sizeof sm_cmds[0]; m++) if (sm_cmds[m].op == cmd[7]) nm = sm_cmds[m].name;
+                    oputs(nm ? nm : "command"); oputs(" (0x"); sm_hex2(cmd[7]); oputc(')');
+                }
+                oputs(" at sector "); oput_ll(lba); oputs(": error 0x"); sm_hex2(d[1]);
+                if (d[1] & 0x80) oputs(" interface CRC (ICRC: cable or adapter)");
+                if (d[1] & 0x40) oputs(" unreadable (UNC)");
+                if (d[1] & 0x10) oputs(" sector not found (IDNF)");
+                if (d[1] & 0x04) oputs(" aborted (ABRT)");
+                if (d[1] & 0x01) oputs(" address mark (AMNF)");
+                oputs(", status 0x"); sm_hex2(d[7]);
+                oputc('\n');
+            }
+        }
+    } else oputs("error log: no answer to SMART READ LOG 01h\n");
+
+    /* --- the self-test log */
+    if (has_tl) {
+        static const char *res[16] = { "completed without error", "aborted by the host", "interrupted by a reset",
+            "fatal error", "unknown failure", "electrical failure", "servo failure", "read failure",
+            "handling damage", "", "", "", "", "", "", "in progress" };
+        int n = 0, last = tl[508];
+        oputs("self-test log:");
+        for (i = 0; i < 21 && last >= 1 && last <= 21; i++) {
+            int e = 1 + (last - 1 - i + 42) % 21;
+            const unsigned char *t = tl + 2 + 24 * (e - 1);
+            int empty = 1;
+            for (j = 0; j < 24; j++) if (t[j]) empty = 0;
+            if (empty) break;
+            if (!n++) oputc('\n');
+            if (n > 3) continue;
+            oputs("  at power-on hour "); oput_ll(t[2] | t[3] << 8); oputs(": ");
+            oputs((t[0] & 0x7f) == 1 ? "short test" : (t[0] & 0x7f) == 2 ? "extended test" :
+                  (t[0] & 0x7f) == 3 ? "conveyance test" : "test");
+            oputs(", "); oputs(res[t[1] >> 4][0] ? res[t[1] >> 4] : "result code");
+            oputc('\n');
+        }
+        if (!n) oputs(" no test run\n");
+        else if (n > 3) { oputs("  ("); oput_ll(n - 3); oputs(" earlier)\n"); }
+    } else oputs("self-test log: no answer to SMART READ LOG 06h\n");
+
+    if (odir) {
+        sm_blank(id);
+        sm_save(odir, "smart_identify.bin", id, 512);
+        if (has_st) sm_save(odir, "smart_status.bin", sense, SM_SENSE);
+        if (has_sd) sm_save(odir, "smart_data.bin", sd, 512);
+        if (has_th) sm_save(odir, "smart_thresholds.bin", th, 512);
+        if (has_el) sm_save(odir, "smart_log01.bin", el, 512);
+        if (has_tl) sm_save(odir, "smart_log06.bin", tl, 512);
+    }
+    return has_sd ? 0 : 1;
+bad:
+    return usage("smart [-d DEVICE | -f DIR] [-o DIR]   (DEVICE: /dev/hd0)");
+}
+
 /* ------------------------------------------------------------------ main */
 
 typedef struct { const char *name; int (*fn)(int, char **); const char *help; } applet_t;
@@ -2138,6 +2556,7 @@ static const applet_t applets[] = {
     { "rmdir",     ap_rmdir,     "DIR..." },
     { "seq",       ap_seq,       "[-s SEP] [-w] [FIRST [STEP]] LAST" },
     { "sha256sum", ap_sha256sum, "[-c [-q]] [-s SKIP] [-n BYTES] [FILE...]" },
+    { "smart",     ap_smart,     "[-d DEVICE | -f DIR] [-o DIR]" },
     { "sort",      ap_sort,      "[-n] [-r] [-u] [-f] [-t CHAR] [-k FIELD[,FIELD]] [FILE...]" },
     { "stat",      ap_stat,      "[-L] [-c FORMAT] FILE..." },
     { "strings",   ap_strings,   "[-n MIN] [-t d|o|x] [FILE...]" },
