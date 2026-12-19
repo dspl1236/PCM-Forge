@@ -59,6 +59,9 @@ DRIVE_ONLY = {
 _FB_SRC = (REPO / "tools" / "sh4-toolchain" / "forgebox.c").read_text(encoding="utf-8")
 _FB_TABLE = _FB_SRC[_FB_SRC.index("static const applet_t applets[] = {"):]
 APPLETS = set(re.findall(r'\{\s*"(\w+)",\s*ap_', _FB_TABLE[:_FB_TABLE.index("};")]))
+# forgebox's own options, which a script may ask too: which applets this copy has, its version
+FB_OPTIONS = {"--list", "--version"}
+assert all(o in _FB_SRC for o in FB_OPTIONS)
 # A call to forgebox, standing as a word of its own: "$FB", $FB, "$FORGEBOX" or "${TMPD}/forgebox".
 # _strip turns it into FB_WORD, which no list holds; the word after it is the applet.
 FB_CALL = re.compile(r'(?<![^\s;|&(])(?:"\$\{?(?:FB|FORGEBOX)\}?"|\$(?:FB|FORGEBOX)\b|"\$\{TMPD\}/forgebox")(?=\s|$)')
@@ -176,7 +179,7 @@ def problems(text):
             words = seg.split()
             k = words.index(FB_WORD) + 1
             app = words[k] if k < len(words) else ""
-            if app not in APPLETS:
+            if app not in APPLETS | FB_OPTIONS:
                 bad.append(f"{n}: forgebox has no applet {app!r}: {seg[:80]}")
         elif w in MISSING and not quiet:
             bad.append(f"{n}: {w} is on no PCM 3.1 version: {seg[:80]}")
@@ -229,8 +232,9 @@ def test_the_scripts_use_forgebox():
                 words = seg.split()
                 used.add(words[words.index(FB_WORD) + 1])
     # run.sh checks that it runs; the stamps on reports and backups; sync after writing; checksums
-    assert {"basename", "date", "sync", "md5sum"} <= used <= APPLETS
-    assert len(APPLETS) == 26 and {"reboot", "tail", "head", "sha256sum"} <= APPLETS
+    # and System Info: --list (does this copy have smart?), then smart under timeout
+    assert {"basename", "date", "sync", "md5sum", "timeout", "--list"} <= used <= APPLETS | FB_OPTIONS
+    assert len(APPLETS) == 27 and {"reboot", "tail", "head", "sha256sum", "smart"} <= APPLETS
 
 
 # --- the checker itself ---

@@ -40,3 +40,5 @@ int *__get_errno_ptr(void)                         { return 0; }
 int  spawnvp(int m, const char *f, char * const *a) { return -1; }
 int  waitpid(int p, int *s, int o)                 { return -1; }
 int  kill(int p, int s)                            { return -1; }
+/* forgebox smart: the disk driver's SCSI pass-through, as the PCM's readsmart does */
+int  devctlv(int f, int d, int sp, int rp, const void *sv, const void *rv, int *i) { return -1; }

@@ -708,6 +708,20 @@ ls -la /HBpersistence/HBProdSMARTData*.txt >> "$LOG" 2>&1
 for f in /HBpersistence/HBProdSMARTData*.txt; do
     [ -f "$f" ] && cp "$f" "$DUMPDIR/" 2>/dev/null
 done
+# Our own reader as well (forgebox 1.2 smart): readsmart reads only the factory hard
+# drives, so a replacement SSD gets nothing from it. forgebox asks any drive the same
+# standard questions (read-only ATA commands, through the same disk driver) and also
+# reads the drive's own error log and self-test log. At most 20 s. The raw sectors go
+# to sysinfo_dump/ as smart_*.bin (the serial number blanked), for a closer look.
+case $("$FB" --list 2>/dev/null) in
+    *"  smart "*)
+        if [ -e /dev/hd0 ]; then
+            echo "  -- forgebox smart (any drive, with its error and self-test logs) --" >> "$LOG"
+            "$FB" timeout 20 "$FB" smart -o "$DUMPDIR" < /dev/null >> "$LOG" 2>&1 ||
+                echo "  (forgebox smart: no full answer from the drive)" >> "$LOG"
+        fi;;
+    *)  echo "  (forgebox smart: not in this stick's forgebox; build the stick again for it)" >> "$LOG";;
+esac
 echo "" >> "$LOG"
 
 echo "=== System Info complete ===" >> "$LOG"

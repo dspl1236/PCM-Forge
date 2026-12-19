@@ -12,6 +12,7 @@
 import hashlib
 import os
 import random
+import re
 import shutil
 import struct
 import subprocess
@@ -29,17 +30,17 @@ CROSS_VERSIONS = ("13.3.0", "2.42")     # sh4-linux-gnu-gcc and -ld the shipped 
 
 # What forgebox may import: every one is exported by the libc.so.2 of 1.35,
 # 2.47, 3.43 and 4.76 (each version's IFS1 /proc/boot/libc.so.2, checked 2026-12-14;
-# lseek 2026-12-19, in the Arabic 4.76 too).
+# lseek and devctlv 2026-12-19, in the Arabic 4.76 too).
 LIBC_ALL_VERSIONS = {
     "__get_errno_ptr", "__set_fpscr", "_init_libc", "access", "alarm", "close", "devctl",
-    "exit", "free", "getenv", "gmtime", "kill", "localtime", "lseek", "lstat", "malloc", "memcmp",
+    "devctlv", "exit", "free", "getenv", "gmtime", "kill", "localtime", "lseek", "lstat", "malloc", "memcmp",
     "memcpy", "memmove", "memset", "open", "read", "readlink", "realloc", "rmdir", "signal",
     "spawnvp", "stat", "strerror", "strftime", "sync", "time", "uname", "usleep", "waitpid",
     "write",
 }
 
 APPLETS = ["basename", "cmp", "cut", "date", "dirname", "env", "head", "md5sum", "printf",
-           "readlink", "reboot", "rmdir", "seq", "sha256sum", "sort", "stat", "strings", "sync",
+           "readlink", "reboot", "rmdir", "seq", "sha256sum", "smart", "sort", "stat", "strings", "sync",
            "tail", "tee", "timeout", "tr", "uname", "uniq", "wc", "which"]
 
 Result = namedtuple("Result", "rc out err")
@@ -339,6 +340,190 @@ def test_checksum_part_options_are_checked(fb, tmp_path):
     for bad in (["-s", "-1"], ["-n", "x"], ["-s", "1k"], ["-s"], ["-c", "-s", "1"], ["-c", "-n", "1"]):
         r = fb("md5sum", *(bad + [p]))
         assert r.rc == 2 and "usage: md5sum|sha256sum" in r.err, (bad, r)
+
+
+# --- smart: the drive's own health record
+
+SMART_DIR = ROOT / "tests" / "data" / "smart" / "toshiba_mk4050gac"   # the 3.43 bench unit's drive (serial blanked)
+
+
+def _ata_str(text, words):
+    text = text.ljust(2 * words)
+    return b"".join(bytes([ord(text[2 * i + 1]), ord(text[2 * i])]) for i in range(words))
+
+
+def _identify(model, fw, serial, sata=False, rpm=0, udma=None, mwdma=None, sectors=250069680):
+    """An IDENTIFY DEVICE sector (ATA words, little endian, checksum made good)."""
+    w = [0] * 256
+    w[0], w[49], w[53] = 0x0040, 0x0F00, 0x0007
+    w[60], w[61] = sectors & 0xFFFF, (sectors >> 16) & 0xFFFF
+    w[63] = 0x0007 | ((0x100 << mwdma) if mwdma is not None else 0)
+    w[76] = 0x010E if sata else 0
+    w[80], w[82], w[83], w[84], w[85], w[87] = 0x01F0, 0x746B, 0x7400, 0x4163, 0x7469, 0x4163
+    w[88] = 0x007F | ((0x100 << udma) if udma is not None else 0)
+    for i in range(4):
+        w[100 + i] = (sectors >> (16 * i)) & 0xFFFF
+    w[106] = 0x4000
+    w[108:112] = [0x5002, 0x538E, 0x40A0, 0xB0C1]
+    w[217] = rpm
+    b = bytearray(b"".join(struct.pack("<H", x) for x in w))
+    b[20:40], b[46:54], b[54:94] = _ata_str(serial, 10), _ata_str(fw, 4), _ata_str(model, 20)
+    b[510] = 0xA5
+    b[511] = (-sum(b[:511])) & 0xFF
+    return bytes(b)
+
+
+def _attrs(rows, thresholds=False):
+    """SMART READ DATA (or THRESHOLDS) sector: rows of (id, value, worst, raw) or (id, threshold)."""
+    b = bytearray(512)
+    b[0] = 0x10
+    for i, r in enumerate(rows):
+        o = 2 + 12 * i
+        if thresholds:
+            b[o], b[o + 1] = r
+        else:
+            b[o], b[o + 3], b[o + 4] = r[0], r[1], r[2]
+            b[o + 5:o + 11] = r[3].to_bytes(6, "little")
+    return bytes(b)
+
+
+def _error_log(errors, total):
+    """SMART READ LOG 01h: errors = [(hours, command, error, status, lba)], oldest first."""
+    b = bytearray(512)
+    b[0], b[1] = 1, len(errors)
+    for n, (hours, cmd, err, status, lba) in enumerate(errors):
+        e = 2 + 90 * n
+        for j, t in enumerate((1000, 2000, 3000)):          # three commands before, the failing one last
+            k = e + 12 * j
+            b[k + 7] = 0xEC if j < 2 else cmd
+            b[k + 8:k + 12] = t.to_bytes(4, "little")
+        d = e + 60
+        b[d + 1], b[d + 3], b[d + 4], b[d + 5] = err, lba & 0xFF, (lba >> 8) & 0xFF, (lba >> 16) & 0xFF
+        b[d + 6], b[d + 7] = 0xE0 | ((lba >> 24) & 0x0F), status
+        b[d + 28:d + 30] = hours.to_bytes(2, "little")
+    b[452:454] = total.to_bytes(2, "little")
+    return bytes(b)
+
+
+def _selftest_log(tests):
+    """SMART READ LOG 06h: tests = [(kind, result, hours)], oldest first."""
+    b = bytearray(512)
+    b[0] = 1
+    for n, (kind, result, hours) in enumerate(tests):
+        t = 2 + 24 * n
+        b[t], b[t + 1] = kind, result << 4
+        b[t + 2:t + 4] = hours.to_bytes(2, "little")
+    b[508] = len(tests)
+    return bytes(b)
+
+
+def _fixed_sense(mid, high):
+    s = bytearray(22)
+    s[0], s[9], s[10] = 0x70, high, mid
+    return bytes(s)
+
+
+def _ssd_dir(tmp_path, serial="SSD-SERIAL-0042"):
+    d = tmp_path / "ssd"
+    d.mkdir()
+    files = {
+        "smart_identify.bin": _identify("Test SSD 128GB", "T1.0", serial, sata=True, rpm=1, udma=5),
+        "smart_status.bin": _fixed_sense(0xF4, 0x2C),
+        "smart_data.bin": _attrs([(5, 5, 5, 220), (9, 99, 99, 1234), (12, 99, 99, 456),
+                                  (174, 100, 100, 17), (194, 70, 60, 30 | (20 << 16) | (55 << 32)),
+                                  (199, 100, 100, 37), (241, 100, 100, 70000000)]),
+        "smart_thresholds.bin": _attrs([(5, 10), (9, 0), (12, 0), (174, 0), (194, 0), (199, 0), (241, 0)],
+                                       thresholds=True),
+        "smart_log01.bin": _error_log([(1000, 0xC8, 0x40, 0x51, 1234), (1001, 0xCA, 0x84, 0x51, 98765432)], 2),
+        "smart_log06.bin": _selftest_log([(1, 0, 900), (2, 7, 950)]),
+    }
+    for name, data in files.items():
+        (d / name).write_bytes(data)
+    return d
+
+
+def test_smart_reads_a_real_drives_sectors(fb):
+    r = fb("smart", "-f", fb.path(SMART_DIR))
+    assert r.rc == 0, r
+    out = r.out
+    assert "drive: TOSHIBA MK4050GAC, firmware TG104A\n" in out
+    assert "capacity: 40 GB (78140160 sectors of 512 bytes)\n" in out
+    assert "interface: parallel ATA (IDE)\n" in out
+    assert "transfer mode: multiword DMA 2 in use (the drive can do up to UDMA 5)\n" in out
+    assert "health: PASSED (the drive's own verdict)\n" in out
+    assert "    9 Power-on hours ........................  82  82   0  7207\n" in out
+    assert "  194 Temperature ........................... 100 100   0  43 C now, lowest -16 C, highest 64 C\n" in out
+    assert "  199 Interface CRC errors .................. 200 200   0  0\n" in out
+    assert "error log: no errors recorded\n" in out and "self-test log: no test run\n" in out
+    assert "THRESHOLD" not in out
+
+
+def test_smart_on_an_ssd_behind_an_adapter(fb, tmp_path):
+    out = fb("smart", "-f", fb.path(_ssd_dir(tmp_path))).out
+    assert "drive: Test SSD 128GB, firmware T1.0\n" in out
+    assert "capacity: 128 GB (250069680 sectors of 512 bytes)\n" in out
+    assert "type: SSD (no spinning disk)\n" in out
+    assert "interface: SATA (on the PCM's IDE port that means an IDE-to-SATA adapter)\n" in out
+    assert "transfer mode: UDMA 5 in use (the drive can do up to UDMA 6)\n" in out
+    assert "health: FAILING: the drive says an attribute is past its threshold\n" in out
+    assert "    5 Reallocated sectors ...................   5   5  10  220  AT OR BELOW THRESHOLD\n" in out
+    assert "  174 Unexpected power losses ............... 100 100   0  17\n" in out
+    assert "  194 Temperature ...........................  70  60   0  30 C now, lowest 20 C, highest 55 C\n" in out
+    assert "  199 Interface CRC errors .................. 100 100   0  37\n" in out
+    assert "error log: the drive counted 2 error(s) since it was made; the last ones:\n" in out
+    assert ("  at power-on hour 1001: WRITE DMA (0xca) at sector 98765432: error 0x84 interface CRC "
+            "(ICRC: cable or adapter) aborted (ABRT), status 0x51\n") in out
+    assert "  at power-on hour 1000: READ DMA (0xc8) at sector 1234: error 0x40 unreadable (UNC), status 0x51\n" in out
+    assert out.index("hour 1001") < out.index("hour 1000")          # the most recent first
+    assert ("self-test log:\n  at power-on hour 950: extended test, read failure\n"
+            "  at power-on hour 900: short test, completed without error\n") in out
+    assert "SSD-SERIAL" not in out
+
+
+def test_smart_keeps_the_sectors_without_the_serial_number(fb, tmp_path):
+    src = _ssd_dir(tmp_path)
+    keep = tmp_path / "keep"
+    keep.mkdir()
+    first = fb("smart", "-f", fb.path(src), "-o", fb.path(keep))
+    assert first.rc == 0
+    assert sorted(os.listdir(keep)) == sorted(os.listdir(src))
+    ident = (keep / "smart_identify.bin").read_bytes()
+    assert ident[20:40] == b" " * 20                            # the serial number
+    assert ident[216:224] == bytes(8)                           # the world wide name
+    assert ident[510] == 0xA5 and sum(ident) % 256 == 0         # the checksum adds up again
+    assert _ata_str("SSD-SERIAL-0042", 10) in (src / "smart_identify.bin").read_bytes()   # it was there
+    for name in os.listdir(src):
+        if name != "smart_identify.bin":
+            assert (keep / name).read_bytes() == (src / name).read_bytes()
+    again = fb("smart", "-f", fb.path(keep)).out
+    assert again.replace(fb.path(keep), "X") == first.out.replace(fb.path(src), "X")
+
+
+def test_smart_blanks_the_serial_number_in_what_it_keeps():
+    # the bench fixture went through -o on the PCM: its serial number is spaces, its WWN zero,
+    # and the sector's checksum still adds up
+    d = (SMART_DIR / "smart_identify.bin").read_bytes()
+    assert d[20:40] == b" " * 20 and d[216:224] == bytes(8) and d[352:412] == b" " * 60
+    assert d[510] == 0xA5 and sum(d) % 256 == 0
+
+
+def test_smart_usage(fb, tmp_path):
+    assert fb("smart", "-x").rc == 2
+    assert fb("smart", "extra").rc == 2
+    r = fb("smart", "-f", fb.path(tmp_path))                    # nothing there
+    assert r.rc == 1 and "drive: no answer to IDENTIFY DEVICE (no smart_identify.bin)" in r.out
+    r = fb("smart", "-d", fb.path(tmp_path / "nodisk"))         # off the PCM: no such device
+    assert r.rc == 1 and "smart: " in r.err
+
+
+def test_smart_source_only_reads():
+    """The applet sends only IDENTIFY DEVICE (0xEC) and SMART (0xB0) with the read
+    features: RETURN STATUS (DA), READ DATA (D0), READ THRESHOLDS (D1), READ LOG (D5)."""
+    src = SRC.read_text(encoding="utf-8")
+    body = src[src.index("static int ap_smart("):src.index("------ main */")]
+    calls = re.findall(r"sm_ata\(fd, (0x[0-9A-F]+), (0x[0-9A-F]+|0)", body)
+    assert sorted(set(calls)) == [("0xB0", "0xD0"), ("0xB0", "0xD1"), ("0xB0", "0xD5"), ("0xB0", "0xDA"), ("0xEC", "0")]
+    assert "O_RDONLY" in body and "O_RDWR" not in body
 
 
 # --- strings
