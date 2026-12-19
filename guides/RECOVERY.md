@@ -227,35 +227,52 @@ should carry your `.def` twice: under its own name, and a copy renamed to `HBUPD
 Porsche's 2015 disc can't do this: a 2.47 unit reads only `PCM31RDW200.def`, 2.47's own
 install list, so the disc just reinstalls 2.47. **Experimental:** a stick can, because the
 unit installs whatever list sits under that name, as long as it lists the unit's hardware
-ID. In December 2026 a real unit went from 3.43 down to 2.47 and back up to 3.43 this way.
-*That unit was taken down to 2.47 first; a car that came with 2.47 hasn't tried it yet. If
-you have one and would like to, please get in touch
-([issues](https://github.com/dspl1236/PCM-Forge/issues)).*
+ID. Two real units so far (December 2026): one went from 3.43 down to 2.47 and back up to
+3.43; one car that came with 2.47 reached 3.43 but ended with error 2302 (the speech data).
+Running the same stick again should clear that error; so far that is shown in the emulator.
+Results from more cars are welcome ([issues](https://github.com/dspl1236/PCM-Forge/issues)).
+
+**Step by step, with screenshots:** [PCM31_247_to_343_USB_Guide.pdf](PCM31_247_to_343_USB_Guide.pdf).
 
 **The stick.** FAT32. From the 2015 update disc (`PCM_NA_20150721.ISO`; Windows opens an ISO
 with a double click), copy to the stick's root:
 
 - the `PCM31RDW300` folder, unchanged;
-- `PCM31RDW300.def`, renamed to `PCM31RDW200.def`.
+- `PCM31RDW300.def`, unchanged;
+- a second copy of `PCM31RDW300.def`, renamed to `PCM31RDW200.def`.
+
+Keep both names. A 2.47 unit reads `PCM31RDW200.def`, so that copy does the upgrade. If the
+upgrade ends with an error, the unit may be on 3.43 already and reads `PCM31RDW300.def`, so the
+same stick runs again. To check the stick: `PCM31RDW300` holds 614 files in 166 folders
+(560,851,921 bytes), and both lists have the SHA-256
+`8413d610c17b62fe3fe3745071fa530887066888e2bda52f1f542decca4cd801`. A ready-made image of
+this stick exists for testers: ask in the [issues](https://github.com/dspl1236/PCM-Forge/issues).
 
 3.43's list covers every Rest of World unit 2.47 runs on (`PCME` and `PCMG`, `01XX0919` and
 `01XX0920`). China and Arabic units read their own lists; those haven't been tried.
 
 **Before you start:** run the Flash Backup stick (the update rewrites most of the flash), keep
-the engine running or a charger connected, and activate **ENGINEERING**.
+the engine running or a charger connected, switch the audio to the radio with nothing else in
+the USB port, and activate **ENGINEERING**.
 
 **On the unit**, as for any stick update above: SOURCE + SOUND, **SoftwareDownload**, wait for
 **05 Versions of PCM…**, then **01 Start USB-SoftwareUpdate**. The prompt offers
 `PCM31_V343_RDW`. All six modules go in (emergency image, I/O controller, drive check,
 application, hard-disk module, configuration) in about 12 minutes of flashing; the PCM
-restarts twice and ends with the success message.
+restarts twice and ends with the success message. Instead of the normal update screen, the
+blue *Emergency Update* screen may come up; one car did that. Let it run.
+
+**If it ends with an error:** photograph it, confirm it, and run the same stick again. The
+version screen can still say V2.47 after an error even though the software is 3.43: it shows
+the last update that ended without one.
 
 **The drive needs nothing.** 2.47 reads only QNX4 partitions, so a 2.47 car's drive is QNX4
 already, and 3.43 reads QNX4 too. (Going the other way, from 3.43 to 2.47, needs QNX4 data
 and share partitions; see [RELEASES.md](../RELEASES.md#updating-across-releases).)
 
 **You may not need 3.43 for the new maps:** the 3.xx map set and Map Zoom Support also work on
-2.47 (one real unit so far).
+2.47 (one real unit so far). A car still on its first map may need Porsche's terrain discs
+first: run the Map Update Check.
 
 ## 5. After an update
 
