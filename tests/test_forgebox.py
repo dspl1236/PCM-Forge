@@ -28,10 +28,11 @@ BIN = ROOT / "core" / "bin" / "forgebox"
 CROSS_VERSIONS = ("13.3.0", "2.42")     # sh4-linux-gnu-gcc and -ld the shipped binary was built with
 
 # What forgebox may import: every one is exported by the libc.so.2 of 1.35,
-# 2.47, 3.43 and 4.76 (each version's IFS1 /proc/boot/libc.so.2, checked 2026-12-14).
+# 2.47, 3.43 and 4.76 (each version's IFS1 /proc/boot/libc.so.2, checked 2026-12-14;
+# lseek 2026-12-19, in the Arabic 4.76 too).
 LIBC_ALL_VERSIONS = {
     "__get_errno_ptr", "__set_fpscr", "_init_libc", "access", "alarm", "close", "devctl",
-    "exit", "free", "getenv", "gmtime", "kill", "localtime", "lstat", "malloc", "memcmp",
+    "exit", "free", "getenv", "gmtime", "kill", "localtime", "lseek", "lstat", "malloc", "memcmp",
     "memcpy", "memmove", "memset", "open", "read", "readlink", "realloc", "rmdir", "signal",
     "spawnvp", "stat", "strerror", "strftime", "sync", "time", "uname", "usleep", "waitpid",
     "write",
@@ -309,6 +310,35 @@ def test_checksum_files_and_check_mode(fb, tmp_path):
     assert s.out == hashlib.sha256(b"hello\n").hexdigest() + "  " + pb + "\n"
     assert fb("sha256sum", "-c", fb.path(_file(tmp_path, "s.sha", s.out))).out == pb + ": OK\n"
     assert fb("md5sum", "-c", fb.path(_file(tmp_path, "empty.md5", ""))).rc == 1
+
+
+def _part(data, skip, n):
+    return data[skip:] if n is None else data[skip:skip + n]
+
+
+# the Map Update Check's three pieces of a file (start, middle, end: 102400 bytes at
+# 0, size/2 and size - 102401), and the edges: past the end, nothing, one byte
+@pytest.mark.parametrize("skip,n", [(0, 102400), (150000, 102400), (197599, 102400), (299999, 5),
+                                    (299999, 102400), (300000, 10), (400000, 10), (0, 0),
+                                    (7, None), (0, 1)])
+def test_checksum_of_a_part_of_a_file(fb, tmp_path, skip, n):
+    data = random.Random(skip).randbytes(300000)
+    p = fb.path(_file(tmp_path, "piece.bin", data))
+    args = ["-s", skip] + ([] if n is None else ["-n", n])
+    want = _part(data, skip, n)
+    assert fb("md5sum", *args, p) == Result(0, "%s  %s\n" % (hashlib.md5(want).hexdigest(), p), "")
+    assert fb("sha256sum", *args, p).out == "%s  %s\n" % (hashlib.sha256(want).hexdigest(), p)
+    # from a pipe it reads past the skipped bytes instead of seeking
+    assert fb("md5sum", *args, stdin=data).out == hashlib.md5(want).hexdigest() + "  -\n"
+
+
+def test_checksum_part_options_are_checked(fb, tmp_path):
+    p = fb.path(_file(tmp_path, "x", "hello\n"))
+    assert fb("md5sum", "-n", "3", p).out == hashlib.md5(b"hel").hexdigest() + "  " + p + "\n"
+    assert fb("md5sum", "-s", "0", "-n", "0", p).out == hashlib.md5(b"").hexdigest() + "  " + p + "\n"
+    for bad in (["-s", "-1"], ["-n", "x"], ["-s", "1k"], ["-s"], ["-c", "-s", "1"], ["-c", "-n", "1"]):
+        r = fb("md5sum", *(bad + [p]))
+        assert r.rc == 2 and "usage: md5sum|sha256sum" in r.err, (bad, r)
 
 
 # --- strings

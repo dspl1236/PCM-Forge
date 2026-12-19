@@ -25,7 +25,7 @@
  * Host test:  gcc -DFB_HOST -O2 forgebox.c -o forgebox_host
  *             (tests/test_forgebox.py builds and runs it)
  */
-#define FB_VERSION "1.0"
+#define FB_VERSION "1.1"
 
 #ifdef FB_HOST                  /* Linux, for the tests */
 #define _DEFAULT_SOURCE
@@ -47,6 +47,7 @@
 #define O_APPEND 0x08
 #define O_CREAT  0x100
 #define O_TRUNC  0x200
+#define SEEK_CUR 1
 #define X_OK     1
 #define WNOHANG  0x40
 #define P_NOWAIT 1
@@ -66,6 +67,7 @@ extern int   open(const char *, int, ...);
 extern int   read(int, void *, unsigned);
 extern int   write(int, const void *, unsigned);
 extern int   close(int);
+extern long  lseek(int, long, int);     /* 32-bit offsets: QNX4 and FAT32 files are below 2 GB */
 extern void *malloc(unsigned);
 extern void *realloc(void *, unsigned);
 extern void  free(void *);
@@ -321,6 +323,24 @@ static long rd_chunk(rd_t *r, char **p)            /* whatever is buffered next 
     n = r->len - r->pos;
     r->pos = r->len;
     return n;
+}
+/* Move a reader on by n bytes before its first read: one seek where the file
+   allows it, else read past them (a pipe). Past the end leaves nothing to read. */
+static void rd_skip(rd_t *r, long long n)
+{
+    long k;
+#ifdef FB_HOST
+    if (lseek(r->fd, (off_t)n, SEEK_CUR) >= 0) return;
+#else
+    if (n <= 0x7fffffffLL && lseek(r->fd, (long)n, SEEK_CUR) >= 0) return;
+#endif
+    while (n > 0) {
+        if (r->pos >= r->len && !rd_fill(r)) return;
+        k = r->len - r->pos;
+        if (k > n) k = (long)n;
+        r->pos += k;
+        n -= k;
+    }
 }
 /* The next line with its '\n' (the last line may have none): its length, 0
    at the end. *p stays good until the next call. */
@@ -1219,7 +1239,9 @@ static void h_final(hctx_t *h, const halg_t *a, unsigned char *out)
         out[i] = (unsigned char)(a->big ? w >> (24 - 8 * (i % 4)) : w >> (8 * (i % 4)));
     }
 }
-static int h_file(const halg_t *a, const char *name, unsigned char *out, int quiet_open)
+/* the checksum of a file, or of len bytes of it from skip on (len < 0: to its end) */
+static int h_file(const halg_t *a, const char *name, unsigned char *out, int quiet_open,
+                  long long skip, long long len)
 {
     hctx_t h;
     char *p;
@@ -1232,8 +1254,13 @@ static int h_file(const halg_t *a, const char *name, unsigned char *out, int qui
     }
     r = rd_open(name);
     if (!r) return -1;
+    if (skip > 0) rd_skip(r, skip);
     h_init(&h, a);
-    while ((k = rd_chunk(r, &p)) > 0) h_update(&h, a, (unsigned char *)p, (unsigned long)k);
+    while (len != 0 && (k = rd_chunk(r, &p)) > 0) {
+        if (len > 0 && k > len) k = (long)len;
+        h_update(&h, a, (unsigned char *)p, (unsigned long)k);
+        if (len > 0) len -= k;
+    }
     if (rd_close(r, name)) return -1;
     h_final(&h, a, out);
     return 0;
@@ -1272,7 +1299,7 @@ static int h_check(const halg_t *a, const char *listname, int quiet, long long *
         if (!ok) { malformed++; continue; }
         name = p + a->outlen * 2 + 2;
         p[n] = 0;
-        if (h_file(a, name, got, 1) < 0) {
+        if (h_file(a, name, got, 1, 0, -1) < 0) {
             oputs(name); oputs(": FAILED open or read\n");
             (*unread)++;
             continue;
@@ -1293,17 +1320,27 @@ static int h_check(const halg_t *a, const char *listname, int quiet, long long *
     }
     return rd_close(r, listname);
 }
+/* -s SKIP -n BYTES: the checksum of a part of each file, as the Map Update Check
+   takes the three 100 KB pieces the PCM's map installer checks */
 static int ap_sum(int argc, char **argv, const halg_t *a)
 {
-    int c, check = 0, quiet = 0, rc = 0, i, nf;
+    int c, check = 0, quiet = 0, part = 0, rc = 0, i, nf;
+    long long skip = 0, len = -1;
     char **files;
     unsigned char d[32];
     opt_reset();
-    while ((c = fb_getopt(argc, argv, "cbtq")) != 0) {
-        if (c == '?') return usage("md5sum|sha256sum [-c [-q]] [FILE...]");
+    while ((c = fb_getopt(argc, argv, "cbtqs:n:")) != 0) {
+        if (c == '?') goto bad;
         if (c == 'c') check = 1;
         else if (c == 'q') quiet = 1;
+        else if (c == 's' || c == 'n') {
+            long long v;
+            if (parse_ll(g_optarg, &v) < 0 || v < 0) { complain2("not a byte count", g_optarg); goto bad; }
+            if (c == 's') skip = v; else len = v;
+            part = 1;
+        }
     }
+    if (check && part) goto bad;
     files = file_args(argc, argv, &nf);
     if (check) {
         long long bad = 0, unread = 0, good = 0;
@@ -1325,13 +1362,15 @@ static int ap_sum(int argc, char **argv, const halg_t *a)
         return rc || bad || unread ? 1 : 0;
     }
     for (i = 0; i < nf; i++) {
-        if (h_file(a, files[i], d, 0) < 0) { rc = 1; continue; }
+        if (h_file(a, files[i], d, 0, skip, len) < 0) { rc = 1; continue; }
         hex_out(d, a->outlen);
         oputs("  ");
         oputs(files[i]);
         oputc('\n');
     }
     return rc;
+bad:
+    return usage("md5sum|sha256sum [-c [-q]] [-s SKIP] [-n BYTES] [FILE...]");
 }
 static int ap_md5sum(int argc, char **argv) { return ap_sum(argc, argv, &alg_md5); }
 static int ap_sha256sum(int argc, char **argv) { return ap_sum(argc, argv, &alg_sha256); }
@@ -2092,13 +2131,13 @@ static const applet_t applets[] = {
     { "dirname",   ap_dirname,   "NAME" },
     { "env",       ap_env,       "" },
     { "head",      ap_head,      "[-n LINES | -LINES] [-c BYTES] [FILE...]" },
-    { "md5sum",    ap_md5sum,    "[-c [-q]] [FILE...]" },
+    { "md5sum",    ap_md5sum,    "[-c [-q]] [-s SKIP] [-n BYTES] [FILE...]" },
     { "printf",    ap_printf,    "FORMAT [ARG...]" },
     { "readlink",  ap_readlink,  "LINK" },
     { "reboot",    ap_reboot,    "[-t] [-n] [-u PATH] [-d SECONDS] [-w SECONDS]" },
     { "rmdir",     ap_rmdir,     "DIR..." },
     { "seq",       ap_seq,       "[-s SEP] [-w] [FIRST [STEP]] LAST" },
-    { "sha256sum", ap_sha256sum, "[-c [-q]] [FILE...]" },
+    { "sha256sum", ap_sha256sum, "[-c [-q]] [-s SKIP] [-n BYTES] [FILE...]" },
     { "sort",      ap_sort,      "[-n] [-r] [-u] [-f] [-t CHAR] [-k FIELD[,FIELD]] [FILE...]" },
     { "stat",      ap_stat,      "[-L] [-c FORMAT] FILE..." },
     { "strings",   ap_strings,   "[-n MIN] [-t d|o|x] [FILE...]" },
